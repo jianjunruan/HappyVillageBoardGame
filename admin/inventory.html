@@ -7,8 +7,11 @@
   <meta name="robots" content="noindex">
   <link rel="icon" href="../images/favicon-48.png" type="image/png">
   <link rel="apple-touch-icon" href="../images/apple-touch-icon.png">
-  <link rel="stylesheet" href="../css/style.css?v=1.4.1">
+  <link rel="stylesheet" href="../css/style.css?v=1.4.2">
   <style>
+    /* 规则书上传: the file input stays inside its label, invisible but tappable (see pick() below) */
+    .book-pick { position: relative; overflow: hidden; display: inline-block; }
+    .book-file { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 0; }
     label { font-size: 0.9rem; }
     .hint { font-weight: 400; color: var(--muted); font-size: 0.85rem; }
     button.btn { padding: 8px 14px; border-radius: 10px; border: 1px solid var(--accent); background: var(--accent); color: #fff; font: inherit; cursor: pointer; }
@@ -176,10 +179,10 @@
     </div>
   </main>
 
-  <script src="../js/config.js?v=1.4.1"></script>
-  <script src="../js/loans.js?v=1.4.1"></script>
-  <script src="../js/announce.js?v=1.4.1"></script>
-  <script src="../js/rulebook-share.js?v=1.4.1"></script>
+  <script src="../js/config.js?v=1.4.2"></script>
+  <script src="../js/loans.js?v=1.4.2"></script>
+  <script src="../js/announce.js?v=1.4.2"></script>
+  <script src="../js/rulebook-share.js?v=1.4.2"></script>
   <script>
     (() => {
       const $ = (id) => document.getElementById(id);
@@ -326,19 +329,20 @@
           esc,
         })}</select>`;
       }
+      // The file input sits inside its label (not hidden, and no file-type filter): phones (iPhone, WeChat on Android)
+      // only open the file picker for a tap on the input itself, and a PDF-only filter can leave nothing to pick there.
+      const pick = (label) => `<label class="link-btn book-pick">${label}<input type="file" data-book-file class="book-file"></label>`;
       function bookCell(g) {
         const id = g.id, b = books[id], base = baseBook(g);
         const mb = b && b.size ? ` <small class="muted">${(b.size / 1048576).toFixed(1)} MB</small>` : "";
         const baseName = base && nameZh(games.find((x) => x.id === base));
         return (b
-          ? `<a href="${esc(HVLoans.rulebookUrl(id, b))}" target="_blank" rel="noopener">📖 欢乐小镇规则书 View</a>${mb} · <button class="link-btn" type="button" data-book-pick>替换 Replace</button>`
+          ? `<a href="${esc(HVLoans.rulebookUrl(id, b))}" target="_blank" rel="noopener">📖 欢乐小镇规则书 View</a>${mb} · ${pick("替换 Replace")}`
           : base
-            ? `<a href="${esc(HVLoans.rulebookUrl(base, books[base]))}" target="_blank" rel="noopener" title="基础版 Base game">↪ 用《${esc(baseName)}》欢乐小镇规则书</a> · <button class="link-btn" type="button" data-book-pick>⬆ 上传自己的 Upload own</button>`
-            : `<button class="link-btn" type="button" data-book-pick>⬆ 上传 Upload</button>`) +
-          `<input type="file" accept="application/pdf,.pdf" data-book-file hidden>`;
+            ? `<a href="${esc(HVLoans.rulebookUrl(base, books[base]))}" target="_blank" rel="noopener" title="基础版 Base game">↪ 用《${esc(baseName)}》欢乐小镇规则书</a> · ${pick("⬆ 上传自己的 Upload own")}`
+            : pick("⬆ 上传 Upload"));
       }
       $("rows").addEventListener("click", (e) => {
-        if (e.target.closest("[data-book-pick]")) e.target.closest("td").querySelector("[data-book-file]").click();
         if (e.target.closest("[data-share-pick]")) {
           const td = e.target.closest("td"), g = gameById(td.closest("tr").dataset.id);
           td.innerHTML = shareSelect(g);

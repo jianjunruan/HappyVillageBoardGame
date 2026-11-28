@@ -352,7 +352,10 @@ window.HVLoans = (() => {
     // Uploads (or replaces) a game's rulebook. Admins only (Storage policies in schema.sql).
     async uploadRulebook(gameId, file) {
       if (!file) throw Object.assign(new Error("No file"), { code: "rulebook-none" });
-      if (file.type !== "application/pdf" && !/\.pdf$/i.test(file.name)) throw Object.assign(new Error("Not a PDF"), { code: "rulebook-not-pdf" });
+      // Phones don't always say a file is a PDF (no type, or a name without ".pdf"), so also look at its first bytes.
+      const looksPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name || "") ||
+        (await file.slice(0, 5).text().catch(() => "")) === "%PDF-";
+      if (!looksPdf) throw Object.assign(new Error("Not a PDF"), { code: "rulebook-not-pdf" });
       if (file.size > RULEBOOK_MAX) throw Object.assign(new Error("Too big"), { code: "rulebook-too-big" });
       await storage(`/object/${rulebookPath(gameId)}`, {
         method: "POST",
