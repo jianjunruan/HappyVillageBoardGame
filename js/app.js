@@ -397,7 +397,7 @@
         esc,
       });
       admin += `<form class="loan-form rulebook-form" data-rulebook>${baseHint}
-             <label>📖 ${esc(t("rulebookLabel"))}<input name="file" type="file" accept="application/pdf,.pdf" required></label>
+             <label>📖 ${esc(t("rulebookLabel"))}<input name="file" type="file" required></label>
              <button class="btn ghost" type="submit">${esc(t(has ? "rulebookReplace" : "rulebookUpload"))}</button>
              ${has ? `<button class="link-btn" type="button" data-rulebook-delete>${esc(t("rulebookDelete"))}</button>` : ""}
            </form>
