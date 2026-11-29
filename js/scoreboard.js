@@ -34,7 +34,8 @@
 //   favLabel      { zh, en }       (one cards field) adds a "favourite …" column to the players table
 //   allowCustom   (cards) true: players can also type a name that isn't in the list (saved as that text)
 //   groups        (cards) [{ key, label: { zh, en } }]: headings in the picker; each option names its group with "group"
-//   options       [{ key, name: { zh, en }, img, icon, color, rows: [{ label: { zh, en }, text: { zh, en } }], summary: { zh, en }, note: { zh, en } }]
+//   options       [{ key, name: { zh, en }, img, icon, color, team, rows: [{ label: { zh, en }, text: { zh, en } }], summary: { zh, en }, note: { zh, en } }]
+//                 team: (games scored by sides) picking this option also puts the player on that side, e.g. a role
 //                 img: picture; icon: emoji when there's no picture; color: accent colour;
 //                 rows: text on the card (cards); summary: one line shown on the button once picked (default: last row);
 //                 note: line shown under the swatches once picked
@@ -544,7 +545,14 @@
       if (b.dataset.win) return pickOne(() => (F.players[+b.dataset.win].won = !F.players[+b.dataset.win].won), `[data-win="${b.dataset.win}"]`);
       if (b.dataset.team) {
         const pl = F.players[+b.dataset.team];
-        return pickOne(() => (pl.team = pl.team === b.dataset.v ? "" : b.dataset.v), `[data-team="${b.dataset.team}"][data-v="${b.dataset.v}"]`);
+        return pickOne(() => {
+          pl.team = pl.team === b.dataset.v ? "" : b.dataset.v;
+          // A role from the other side no longer fits: clear it (the side wins over the role).
+          for (const f of pFields()) {
+            const o = (f.options || []).find((x) => x.key === pl[f.key]);
+            if (o && o.team && o.team !== pl.team) pl[f.key] = "";
+          }
+        }, `[data-team="${b.dataset.team}"][data-v="${b.dataset.v}"]`);
       }
       if (b.dataset.winteam) return pickOne(() => (F.res.team = F.res.team === b.dataset.winteam ? "" : b.dataset.winteam), `[data-winteam="${b.dataset.winteam}"]`);
       if (b.dataset.coop) return pickOne(() => (F.res.coop = F.res.coop === b.dataset.coop ? "" : b.dataset.coop), `[data-coop="${b.dataset.coop}"]`);
@@ -640,6 +648,9 @@
     const dlg = $("sb-pick");
     const choose = (v) => {
       F.players[pick.i][pick.field.key] = v;
+      // An option that belongs to a side (e.g. 阿瓦隆's 梅林 → 正义方) puts the player on that side.
+      const o = pick.field.options.find((x) => x.key === v);
+      if (o && o.team && MODE() === "teams" && teamOf(o.team)) F.players[pick.i].team = o.team;
       clearMsg();
       store();
       dlg.close();
