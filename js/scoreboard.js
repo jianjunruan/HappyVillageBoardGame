@@ -8,7 +8,8 @@
 //   mode:         "high" (default: each player's score, highest wins) | "low" (lowest score wins) |
 //                 "win" (no scores: tick who won) | "teams" (each player picks a side, then which side won) |
 //                 "coop" (everyone wins or loses together; optional team score)
-//   teams:        (teams) [{ key, zh, en, color }]
+//   teams:        (teams) [{ key, zh, en, color, solo }]; solo: true for a side without teammates (e.g. 风声's 特工):
+//                 when it wins, the scorer also ticks which of its players won (one or more)
 //   score:        (coop) { zh, en, min, max }: an optional score for the whole team (e.g. Hanabi 0–25)
 //   "none" means the game isn't scored (no 🧮 button). Records save the method in details.mode (not for "high"), and
 //   players[].total is the score, or 1 / 0 (won / lost) without scores; top_score is the winning value either way, so a
@@ -96,6 +97,10 @@
       teamLabel: "阵营",
       whoWon: "哪一方获胜？",
       teamWon: "🏆 {team}获胜！",
+      soloWho: "哪位{team}获胜？（可以选一位或几位）",
+      soloWon: "🏆 {team}获胜：{names}",
+      needSoloWinner: "请选择是哪位{team}获胜。",
+      soloNone: "还没有玩家选了{team}。",
       coopResult: "结果",
       coopWin: "✅ 合作成功",
       coopLose: "❌ 合作失败",
@@ -207,6 +212,10 @@
       teamLabel: "Side",
       whoWon: "Which side won?",
       teamWon: "🏆 {team} won!",
+      soloWho: "Which {team} won? (one or more)",
+      soloWon: "🏆 {team} won: {names}",
+      needSoloWinner: "Pick which {team} won.",
+      soloNone: "Nobody picked {team} yet.",
       coopResult: "Result",
       coopWin: "✅ We won",
       coopLose: "❌ We lost",
@@ -284,6 +293,8 @@
   const MODE = () => CFG.mode || "high";
   const SCORED = () => MODE() === "high" || MODE() === "low"; // each player has a score
   const teamOf = (key) => (CFG.teams || []).find((t) => t.key === key);
+  // A side marked "solo" (e.g. 风声's 特工) has no teammates: when it wins, only the players ticked as winners win.
+  const soloWin = () => MODE() === "teams" && Boolean(teamOf(F.res.team) && teamOf(F.res.team).solo);
   const recMode = (r) => (r.details && r.details.mode) || "high";
   const gFields = () => CFG.gameFields || [];
   const optOf = (field, key) => (field.options || []).find((o) => o.key === key);
@@ -426,11 +437,20 @@
       .join("")}</div>`;
   }
 
+  // Which of the players on the winning solo side won (each one plays alone).
+  function soloHtml() {
+    const t = teamOf(F.res.team);
+    const on = F.players.map((p, i) => ({ p, i })).filter((x) => x.p.team === t.key);
+    if (!on.length) return `<p class="sb-hint">${esc(tr("soloNone", { team: L(t) }))}</p>`;
+    return `<h3 id="solo-l" class="sb-solo-h">${esc(tr("soloWho", { team: L(t) }))}</h3><div class="sb-chips sb-result" role="group" aria-labelledby="solo-l">${on
+      .map((x) => `<button type="button" class="sb-chip${x.p.won ? " is-on" : ""}" data-win="${x.i}" aria-pressed="${Boolean(x.p.won)}" style="--c:${esc(t.color || "var(--accent)")}">🏆 ${esc(x.p.name.trim() || "#" + (x.i + 1))}</button>`)
+      .join("")}</div>`;
+  }
   function resultHtml() {
     if (MODE() === "teams")
       return `<h2 id="res-l">${esc(tr("whoWon"))}</h2><div class="sb-chips sb-result" role="group" aria-labelledby="res-l">${CFG.teams
         .map((t) => `<button type="button" class="sb-chip${F.res.team === t.key ? " is-on" : ""}" data-winteam="${esc(t.key)}" aria-pressed="${F.res.team === t.key}" style="--c:${esc(t.color || "var(--accent)")}">🏆 ${esc(L(t))}</button>`)
-        .join("")}</div>`;
+        .join("")}</div>${soloWin() ? soloHtml() : ""}`;
     if (MODE() === "coop") {
       const c = CFG.coopScore;
       return `<h2 id="res-l">${esc(tr("coopResult"))}</h2><div class="sb-chips sb-result" role="group" aria-labelledby="res-l">
@@ -671,6 +691,7 @@
     }
     if (MODE() === "win" && !F.players.some((p) => p.won)) return tr("needWinner");
     if (MODE() === "teams" && !teamOf(F.res.team)) return tr("needWinTeam");
+    if (soloWin() && !F.players.some((p) => p.team === F.res.team && p.won)) return tr("needSoloWinner", { team: L(teamOf(F.res.team)) });
     if (MODE() === "coop") {
       if (!F.res.coop) return tr("needCoop");
       const c = CFG.coopScore;
@@ -683,7 +704,7 @@
   function toRecord() {
     const mode = MODE();
     // Without scores, total is 1 for a winner and 0 otherwise, and the winning value (top_score) is 1.
-    const won = (p) => (mode === "win" ? p.won : mode === "teams" ? p.team === F.res.team : F.res.coop === "yes");
+    const won = (p) => (mode === "win" ? p.won : mode === "teams" ? p.team === F.res.team && (!soloWin() || p.won) : F.res.coop === "yes");
     const players = F.players.map((p) => {
       const out = { name: p.name.trim().slice(0, 30), total: SCORED() ? Number(p.score) : won(p) ? 1 : 0 };
       if (mode === "teams") out.team = p.team;
@@ -840,7 +861,9 @@
     if (!scored) sorted.sort((a, b) => (b.total === r.top_score) - (a.total === r.top_score) || (mode === "teams" ? String(a.team).localeCompare(String(b.team)) : 0) || a.i - b.i);
     const tm = (p) => (mode === "teams" && teamOf(p.team) ? `<span class="sb-tag-plain sb-team" style="--c:${esc(teamOf(p.team).color || "var(--accent)")}">${esc(L(teamOf(p.team)))}</span>` : "");
     const headline =
-      mode === "teams" ? tr("teamWon", { team: teamOf(details.winTeam) ? L(teamOf(details.winTeam)) : details.winTeam || "" })
+      mode === "teams" && teamOf(details.winTeam) && teamOf(details.winTeam).solo
+        ? tr("soloWon", { team: L(teamOf(details.winTeam)), names: joinNames(String(r.winner).split("、")) })
+      : mode === "teams" ? tr("teamWon", { team: teamOf(details.winTeam) ? L(teamOf(details.winTeam)) : details.winTeam || "" })
       : mode === "coop" ? `${tr(details.won ? "coopWin" : "coopLose")}${details.score != null && CFG.coopScore ? ` · ${L(CFG.coopScore)} ${details.score}` : ""}`
       : tr("won", { names: joinNames(String(r.winner).split("、")) });
     const gameTags = gFields()

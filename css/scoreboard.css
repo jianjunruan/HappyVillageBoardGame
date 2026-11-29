@@ -145,6 +145,9 @@ i.sb-dot { width: 14px; height: 14px; vertical-align: -2px; margin: 0 9px 0 3px;
 .sb-win:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .sb-result { margin-bottom: 8px; }
 .sb-result .sb-chip { font-weight: 700; }
+/* 风声 特工 etc.: which of the winning solo side won */
+.sb-solo-h { margin: 10px 0 6px; font-size: 0.98rem; }
+.sb-hint { margin: 6px 0; color: var(--muted); font-size: 0.88rem; }
 .sb-coop-score { max-width: 220px; margin-top: 10px; }
 .sb-coop-score input { width: 100%; }
 .sb-team { padding: 0 8px; border-radius: 999px; border: 1px solid var(--c); color: var(--c); font-size: 0.78rem; font-weight: 600; }
