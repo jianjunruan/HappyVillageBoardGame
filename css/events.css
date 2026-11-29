@@ -165,6 +165,10 @@ dialog.ev-sheet { width: min(560px, calc(100vw - 16px)); padding: 16px; }
 .ev-score-row span { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
 .ev-score-row select { flex: none; max-width: 55%; padding: 8px 10px; color: var(--text); }
 .ev-score-row input { width: 110px; flex: none; padding: 8px 10px; font-size: 1.05rem; text-align: right; color: var(--text); }
+/* with a role (阿瓦隆 身份): name on its own line on phones, then the role and the side */
+.ev-score-row.has-role { flex-wrap: wrap; }
+.ev-score-row.has-role select { flex: 1 1 130px; max-width: none; }
+@media (max-width: 520px) { .ev-score-row.has-role span { flex-basis: 100%; } }
 
 /* games played at a table (对局) */
 .ev-games { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--border); display: grid; gap: 8px; }

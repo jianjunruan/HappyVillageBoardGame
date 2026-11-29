@@ -197,6 +197,8 @@
       optional: "（可不填）",
       teamWon: "🏆 {team}获胜",
       soloWho: "哪位{team}获胜？（可以选一位或几位）",
+      pickRole: "{field}（可不选）",
+      roleOf: "{name}的{field}",
       soloWon: "🏆 {team}获胜：{names}",
       needSoloWinner: "请勾选是哪位{team}获胜。",
       soloNone: "还没有玩家选了{team}。",
@@ -670,6 +672,8 @@
       optional: " (optional)",
       teamWon: "🏆 {team} won",
       soloWho: "Which {team} won? (one or more)",
+      pickRole: "{field} (optional)",
+      roleOf: "{name}'s {field}",
       soloWon: "🏆 {team} won: {names}",
       needSoloWinner: "Tick which {team} won.",
       soloNone: "Nobody picked {team} yet.",
@@ -1438,6 +1442,43 @@
     const t = ((g && scoringOf(g).teams) || []).find((x) => x.key === key);
     return t ? (lang() === "zh" ? t.zh : t.en) : key || "";
   };
+  // A game's scoreboard config (js/scoreboards/<id>.js, the same file score.html uses), loaded once when needed, for
+  // its roles: a player choice whose options each belong to a side (e.g. 阿瓦隆's 身份). undefined while loading.
+  const boardCfgs = {};
+  const boardLoading = {};
+  function boardConfig(id) {
+    if (id in boardCfgs) return boardCfgs[id];
+    if (!boardLoading[id]) {
+      boardLoading[id] = new Promise((ok) => {
+        const prev = window.HVScoreboard;
+        window.HVScoreboard = { register: (k, c) => (boardCfgs[k] = c) };
+        const el = document.createElement("script");
+        el.src = `js/scoreboards/${encodeURIComponent(id)}.js?v=${encodeURIComponent((window.HV_CONFIG && HV_CONFIG.version) || "")}`;
+        el.onload = el.onerror = () => {
+          if (prev) window.HVScoreboard = prev;
+          if (!(id in boardCfgs)) boardCfgs[id] = null; // most games have no config file
+          ok();
+        };
+        document.head.append(el);
+      }).then(() => {
+        if (D && D.mode === "score") {
+          readForm();
+          renderDialog();
+        } else if (ev) render();
+      });
+    }
+    return undefined;
+  }
+  const roleField = (g) => {
+    if (!g || scoringOf(g).mode !== "teams") return null;
+    const cfg = boardConfig(recordGameId(g));
+    return (cfg && (cfg.playerFields || []).find((f) => (f.options || []).some((o) => o.team))) || null;
+  };
+  const roleOf = (rf, key) => (rf && key ? (rf.options || []).find((o) => o.key === key) : null);
+  const roleName = (rf, key) => {
+    const o = roleOf(rf, key);
+    return o ? (lang() === "zh" ? o.name.zh : o.name.en || o.name.zh) : key || "";
+  };
   const hostOf = (t) => (t.host_player != null ? t.host_player : t.event_players[0] && t.event_players[0].id);
   const iHostOf = (t) => hostOf(t) != null && mine.has(hostOf(t));
   const pendingGame = (t) => [...(t.event_games || [])].reverse().find((x) => x.game_scores.pending);
@@ -1466,7 +1507,9 @@
       : mode === "teams" ? tr("teamWon", { team: sideName(g, det.winTeam) })
       : mode === "coop" ? `${tr(det.won ? "coopWin" : "coopLose")}${det.score != null ? ` · ${det.score}` : ""}`
       : `🏆 ${String(r.winner).split("、").join(lang() === "zh" ? "、" : ", ")}`;
-    const val = (p) => (pending ? "–" : scored ? tr("points", { n: p.total }) : mode === "teams" ? sideName(g, p.team) : mode === "win" && won(p) ? tr("winTag") : "");
+    const rf = mode === "teams" ? roleField(g) : null;
+    const side = (p) => (rf && p[rf.key] ? `${roleName(rf, p[rf.key])} · ${sideName(g, p.team)}` : sideName(g, p.team));
+    const val = (p) => (pending ? "–" : scored ? tr("points", { n: p.total }) : mode === "teams" ? side(p) : mode === "win" && won(p) ? tr("winTag") : "");
     // the button follows how the game is scored now (a game with no result yet has no method saved)
     const gmode = (g && scoringOf(g).mode) || "high";
     const fillKey = gmode === "high" || gmode === "low" ? ["fillScores", "editScores"] : ["fillResult", "editResult"];
@@ -2571,15 +2614,28 @@
       body = `<fieldset class="ev-field"><legend>${esc(tr("winWho"))}</legend><div class="ev-leave-list">${players
         .map((p, i) => `<label class="ev-leave-opt"><input type="checkbox" name="w${i}"${D.won[i] ? " checked" : ""}><span>${esc(p.name)}</span></label>`)
         .join("")}</div></fieldset>`;
-    else if (D.mode2 === "teams")
+    else if (D.mode2 === "teams") {
+      // With roles (e.g. 阿瓦隆's 身份), picking a role also picks its side.
+      const rf = roleField(g);
+      const nm = (x) => (lang() === "zh" ? x.zh : x.en);
+      const roleSel = (i) =>
+        rf
+          ? `<select name="r${i}" aria-label="${esc(tr("roleOf", { name: players[i].name, field: lang() === "zh" ? rf.label.zh : rf.label.en }))}"><option value="">${esc(tr("pickRole", { field: lang() === "zh" ? rf.label.zh : rf.label.en }))}</option>${(sc.teams || [])
+              .map((x) => `<optgroup label="${esc(nm(x))}">${rf.options
+                .filter((o) => o.team === x.key)
+                .map((o) => `<option value="${esc(o.key)}"${D.roles[i] === o.key ? " selected" : ""}>${esc(lang() === "zh" ? o.name.zh : o.name.en || o.name.zh)}</option>`)
+                .join("")}</optgroup>`)
+              .join("")}</select>`
+          : "";
       body = `<div class="ev-score-list">${players
-        .map((p, i) => `<label class="ev-score-row"><span>${esc(p.name)}</span><select name="t${i}" aria-label="${esc(tr("sideOf", { name: p.name }))}"><option value="">${esc(tr("pickSide"))}</option>${(sc.teams || [])
-          .map((x) => `<option value="${esc(x.key)}"${D.teams[i] === x.key ? " selected" : ""}>${esc(lang() === "zh" ? x.zh : x.en)}</option>`)
-          .join("")}</select></label>`)
+        .map((p, i) => `<div class="ev-score-row${rf ? " has-role" : ""}"><span>${esc(p.name)}</span>${roleSel(i)}<select name="t${i}" aria-label="${esc(tr("sideOf", { name: p.name }))}"><option value="">${esc(tr("pickSide"))}</option>${(sc.teams || [])
+          .map((x) => `<option value="${esc(x.key)}"${D.teams[i] === x.key ? " selected" : ""}>${esc(nm(x))}</option>`)
+          .join("")}</select></div>`)
         .join("")}</div>
         <fieldset class="ev-field"><legend>${esc(tr("whichSide"))}</legend><div class="ev-leave-list">${(sc.teams || [])
           .map((x) => radio("winteam", x.key, "🏆 " + (lang() === "zh" ? x.zh : x.en), D.winTeam === x.key))
           .join("")}</div></fieldset>${soloPick(sc, players)}`;
+    }
     else if (D.mode2 === "coop")
       body = `<fieldset class="ev-field"><legend>${esc(tr("coopResult"))}</legend><div class="ev-leave-list">${radio("coop", "yes", tr("coopWin"), D.coop === "yes")}${radio("coop", "no", tr("coopLose"), D.coop === "no")}</div></fieldset>
         ${sc.score ? `<label class="ev-field"><span>${esc(lang() === "zh" ? sc.score.zh : sc.score.en)}${esc(tr("optional"))}</span><input name="cs" type="number" step="1" min="${sc.score.min ?? 0}" max="${sc.score.max ?? 9999}" value="${esc(D.coopScore)}"></label>` : ""}`;
@@ -2623,7 +2679,7 @@
       D.err = msg;
       renderDialog();
     };
-    let totals = [], teams = null, details = mode === "high" ? null : { mode };
+    let totals = [], teams = null, fields = null, details = mode === "high" ? null : { mode };
     if (mode === "high" || mode === "low") {
       for (let i = 0; i < players.length; i++) {
         const v = String(D.vals[i] ?? "").trim();
@@ -2647,6 +2703,8 @@
       const solo = soloSide(sc, D.winTeam);
       if (solo && !teams.some((k, i) => k === D.winTeam && D.won[i])) return stop(tr("needSoloWinner", { team: lang() === "zh" ? solo.zh : solo.en }));
       totals = teams.map((k, i) => (k === D.winTeam && (!solo || D.won[i]) ? 1 : 0));
+      const rf = roleField(g);
+      if (rf) fields = players.map((_, i) => ({ [rf.key]: D.roles[i] || "" }));
       details.winTeam = D.winTeam;
     } else if (mode === "coop") {
       if (!D.coop) return stop(tr("needCoopEv"));
@@ -2660,7 +2718,7 @@
       }
     }
     await submit(async () => {
-      if (!(await HVLoans.setGameScores(gm.score_id, token(), totals, teams, details))) throw Object.assign(new Error("not allowed"), { code: "score-not-allowed" });
+      if (!(await HVLoans.setGameScores(gm.score_id, token(), totals, teams, details, fields))) throw Object.assign(new Error("not allowed"), { code: "score-not-allowed" });
       flash = { text: tr("scoresSaved"), ok: true };
     });
   }
@@ -2820,6 +2878,7 @@
       if (D.mode2 === "win") D.won = D.won.map((_, i) => Boolean(f.elements["w" + i] && f.elements["w" + i].checked));
       if (D.mode2 === "teams") {
         D.teams = D.teams.map((_, i) => v("t" + i) || "");
+        if (f.elements.r0) D.roles = D.roles.map((_, i) => v("r" + i) || "");
         D.winTeam = (f.querySelector("input[name=winteam]:checked") || {}).value || "";
         // a solo side's winners (only those shown are ticked; the others don't win)
         D.won = D.won.map((_, i) => Boolean(f.elements["w" + i] && f.elements["w" + i].checked));
@@ -3247,6 +3306,7 @@
           vals: r.players.map((p) => (same ? String(p.total) : "")),
           won: r.players.map((p) => same && p.total === r.top_score),
           teams: r.players.map((p) => (same && p.team) || ""),
+          roles: r.players.map((p) => p.role || ""), // the role field's saved value (阿瓦隆: "role")
           winTeam: (same && det.winTeam) || "",
           coop: same && typeof det.won === "boolean" ? (det.won ? "yes" : "no") : "",
           coopScore: same && det.score != null ? String(det.score) : "",
@@ -3308,8 +3368,19 @@
   dlg.addEventListener("change", async (e) => {
     if (!D) return;
     const t = e.target;
+    // Scoring a game with sides and roles: a role picks its side; a side that doesn't fit the role clears the role.
+    if (D.mode === "score" && D.mode2 === "teams" && /^[rt]\d+$/.test(t.name || "")) {
+      readForm();
+      const i = Number(t.name.slice(1));
+      const tb = ev && ev.event_tables.find((x) => x.id === D.table);
+      const rf = tb && tb.game_id && roleField(gameById(tb.game_id));
+      const o = roleOf(rf, D.roles[i]);
+      if (t.name[0] === "r" && o && o.team) D.teams[i] = o.team;
+      if (t.name[0] === "t" && o && o.team && o.team !== D.teams[i]) D.roles[i] = "";
+      return renderDialog();
+    }
     // Scoring a game with sides: who can be ticked as a solo winner depends on the sides picked.
-    const sideChange = D.mode === "score" && D.mode2 === "teams" && (t.name === "winteam" || /^t\d+$/.test(t.name || ""));
+    const sideChange = D.mode === "score" && D.mode2 === "teams" && t.name === "winteam";
     if (t.name === "slot" || t.hasAttribute("data-guest-how") || sideChange) {
       readForm();
       return renderDialog();

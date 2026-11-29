@@ -568,8 +568,13 @@ window.HVLoans = (() => {
     // The host, an admin, or a signed-in player in that game: one whole number per player, in the record's order (their
     // score, or 1 / 0 for won / lost); teams: each player's side; details: { mode, winTeam, won, score } (see schema.sql).
     // Returns false if this browser / account may not.
-    setGameScores: (scoreId, token, totals, teams, details) =>
-      request("/rest/v1/rpc/set_event_game_scores", { method: "POST", admin: "ifSignedIn", body: { p_score: scoreId, p_token: token, p_totals: totals, p_teams: teams || null, p_details: details || null } }),
+    // fields: optional choices per player, e.g. [{ role: "merlin" }, …] ("" takes one away); left out when null.
+    setGameScores: (scoreId, token, totals, teams, details, fields = null) =>
+      request("/rest/v1/rpc/set_event_game_scores", {
+        method: "POST",
+        admin: "ifSignedIn",
+        body: { p_score: scoreId, p_token: token, p_totals: totals, p_teams: teams || null, p_details: details || null, ...(fields ? { p_fields: fields } : {}) },
+      }),
     // The host or an admin, while no scores are in. Returns false if it isn't possible.
     cancelGame: (scoreId, token) =>
       request("/rest/v1/rpc/cancel_event_game", { method: "POST", admin: "ifSignedIn", body: { p_score: scoreId, p_token: token } }),
