@@ -887,11 +887,13 @@ $$;
 -- Fills in (or corrects) a game's result: p_totals is one whole number per player, in the record's order: their score,
 -- or 1 (won) / 0 for games without scores. p_details says how the game is won: { "mode": "low" | "win" | "teams" |
 -- "coop", "winTeam": side, "won": true/false, "score": team score } (null or no mode = highest score wins);
--- p_teams: each player's side (mode "teams"). Works out the winner. Returns false if the caller may not
+-- p_teams: each player's side (mode "teams"). p_fields: optional choices per player, one small object each, e.g.
+-- { "role": "merlin" } (阿瓦隆's 身份); "" takes a choice away. Works out the winner. Returns false if the caller may not
 -- (see can_score_event_game).
 drop function if exists public.set_event_game_scores(bigint, text, jsonb);
+drop function if exists public.set_event_game_scores(bigint, text, jsonb, jsonb, jsonb);
 create or replace function public.set_event_game_scores(p_score bigint, p_token text, p_totals jsonb,
-  p_teams jsonb default null, p_details jsonb default null)
+  p_teams jsonb default null, p_details jsonb default null, p_fields jsonb default null)
 returns boolean
 language plpgsql
 security definer
@@ -903,6 +905,9 @@ declare
   v jsonb;
   pl jsonb;
   tm text;
+  fx jsonb;
+  fk text;
+  fv jsonb;
   top integer;
   win text;
   mode text := coalesce(p_details ->> 'mode', 'high');
@@ -953,6 +958,21 @@ begin
         raise exception 'pick a side for every player' using errcode = 'HVG07';
       end if;
       pl := pl || jsonb_build_object('team', tm);
+    end if;
+    if p_fields is not null then
+      fx := p_fields -> i;
+      if fx is not null and jsonb_typeof(fx) <> 'null' then
+        if jsonb_typeof(fx) <> 'object' or pg_column_size(fx) > 400 then
+          raise exception 'player choices must be small objects' using errcode = 'HVG07';
+        end if;
+        for fk, fv in select key, value from jsonb_each(fx) loop
+          if fk in ('name', 'total', 'team') or char_length(fk) not between 1 and 20 or jsonb_typeof(fv) <> 'string'
+             or char_length(fv #>> '{}') > 40 then
+            raise exception 'player choices are short texts' using errcode = 'HVG07';
+          end if;
+          pl := case when (fv #>> '{}') = '' then pl - fk else pl || jsonb_build_object(fk, fv) end;
+        end loop;
+      end if;
     end if;
     outp := outp || jsonb_build_array(pl);
   end loop;
@@ -1042,11 +1062,11 @@ $$;
 
 revoke execute on function public.can_score_event_game(bigint, text, bigint, text, jsonb) from public, anon, authenticated;
 revoke execute on function public.start_event_game(bigint, text, bigint[], text) from public;
-revoke execute on function public.set_event_game_scores(bigint, text, jsonb, jsonb, jsonb) from public;
+revoke execute on function public.set_event_game_scores(bigint, text, jsonb, jsonb, jsonb, jsonb) from public;
 revoke execute on function public.cancel_event_game(bigint, text) from public;
 revoke execute on function public.add_event_table_player(bigint, text, text, bigint) from public;
 grant execute on function public.start_event_game(bigint, text, bigint[], text) to anon, authenticated;
-grant execute on function public.set_event_game_scores(bigint, text, jsonb, jsonb, jsonb) to anon, authenticated;
+grant execute on function public.set_event_game_scores(bigint, text, jsonb, jsonb, jsonb, jsonb) to anon, authenticated;
 grant execute on function public.cancel_event_game(bigint, text) to anon, authenticated;
 grant execute on function public.add_event_table_player(bigint, text, text, bigint) to anon, authenticated;
 
