@@ -196,6 +196,10 @@
       coopLose: "❌ 合作失败",
       optional: "（可不填）",
       teamWon: "🏆 {team}获胜",
+      soloWho: "哪位{team}获胜？（可以选一位或几位）",
+      soloWon: "🏆 {team}获胜：{names}",
+      needSoloWinner: "请勾选是哪位{team}获胜。",
+      soloNone: "还没有玩家选了{team}。",
       winTag: "获胜",
       needWinnerEv: "请勾选至少一位获胜的玩家。",
       needSide: "请给 {name} 选择阵营。",
@@ -665,6 +669,10 @@
       coopLose: "❌ We lost",
       optional: " (optional)",
       teamWon: "🏆 {team} won",
+      soloWho: "Which {team} won? (one or more)",
+      soloWon: "🏆 {team} won: {names}",
+      needSoloWinner: "Tick which {team} won.",
+      soloNone: "Nobody picked {team} yet.",
       winTag: "Won",
       needWinnerEv: "Tick at least one winner.",
       needSide: "Pick a side for {name}.",
@@ -1453,6 +1461,8 @@
     const won = (p) => !pending && p.total === r.top_score && (mode !== "coop" || det.won);
     if (!pending) list.sort((a, b) => (scored ? (mode === "low" ? a.total - b.total : b.total - a.total) : won(b) - won(a)) || a.i - b.i);
     const state = pending ? tr("pendingScores")
+      : mode === "teams" && g && soloSide(scoringOf(g), det.winTeam)
+        ? tr("soloWon", { team: sideName(g, det.winTeam), names: String(r.winner).split("、").join(lang() === "zh" ? "、" : ", ") })
       : mode === "teams" ? tr("teamWon", { team: sideName(g, det.winTeam) })
       : mode === "coop" ? `${tr(det.won ? "coopWin" : "coopLose")}${det.score != null ? ` · ${det.score}` : ""}`
       : `🏆 ${String(r.winner).split("、").join(lang() === "zh" ? "、" : ", ")}`;
@@ -2569,7 +2579,7 @@
         .join("")}</div>
         <fieldset class="ev-field"><legend>${esc(tr("whichSide"))}</legend><div class="ev-leave-list">${(sc.teams || [])
           .map((x) => radio("winteam", x.key, "🏆 " + (lang() === "zh" ? x.zh : x.en), D.winTeam === x.key))
-          .join("")}</div></fieldset>`;
+          .join("")}</div></fieldset>${soloPick(sc, players)}`;
     else if (D.mode2 === "coop")
       body = `<fieldset class="ev-field"><legend>${esc(tr("coopResult"))}</legend><div class="ev-leave-list">${radio("coop", "yes", tr("coopWin"), D.coop === "yes")}${radio("coop", "no", tr("coopLose"), D.coop === "no")}</div></fieldset>
         ${sc.score ? `<label class="ev-field"><span>${esc(lang() === "zh" ? sc.score.zh : sc.score.en)}${esc(tr("optional"))}</span><input name="cs" type="number" step="1" min="${sc.score.min ?? 0}" max="${sc.score.max ?? 9999}" value="${esc(D.coopScore)}"></label>` : ""}`;
@@ -2586,6 +2596,18 @@
         ${errLine()}
         <div class="form-actions"><button class="btn ghost" type="button" data-close>${esc(tr("cancel"))}</button><button class="btn" type="submit"${busy ? " disabled" : ""}>${esc(busy ? tr("saving") : tr("scoreSave"))}</button></div>
       </form>`;
+  }
+  // A winning side marked "solo" (e.g. 风声's 特工) has no teammates: tick which of its players won.
+  const soloSide = (sc, key) => (sc.teams || []).find((x) => x.key === key && x.solo);
+  function soloPick(sc, players) {
+    const side = soloSide(sc, D.winTeam);
+    if (!side) return "";
+    const name = lang() === "zh" ? side.zh : side.en;
+    const on = players.map((p, i) => ({ p, i })).filter((x) => D.teams[x.i] === side.key);
+    if (!on.length) return `<p class="ev-hint">${esc(tr("soloNone", { team: name }))}</p>`;
+    return `<fieldset class="ev-field"><legend>${esc(tr("soloWho", { team: name }))}</legend><div class="ev-leave-list">${on
+      .map((x) => `<label class="ev-leave-opt"><input type="checkbox" name="w${x.i}"${D.won[x.i] ? " checked" : ""}><span>🏆 ${esc(x.p.name)}</span></label>`)
+      .join("")}</div></fieldset>`;
   }
   async function submitScores() {
     readForm();
@@ -2622,7 +2644,9 @@
       if (missing >= 0) return stop(tr("needSide", { name: players[missing].name }));
       if (!keys.includes(D.winTeam)) return stop(tr("needWinSide"));
       teams = players.map((_, i) => D.teams[i]);
-      totals = teams.map((k) => (k === D.winTeam ? 1 : 0));
+      const solo = soloSide(sc, D.winTeam);
+      if (solo && !teams.some((k, i) => k === D.winTeam && D.won[i])) return stop(tr("needSoloWinner", { team: lang() === "zh" ? solo.zh : solo.en }));
+      totals = teams.map((k, i) => (k === D.winTeam && (!solo || D.won[i]) ? 1 : 0));
       details.winTeam = D.winTeam;
     } else if (mode === "coop") {
       if (!D.coop) return stop(tr("needCoopEv"));
@@ -2797,6 +2821,8 @@
       if (D.mode2 === "teams") {
         D.teams = D.teams.map((_, i) => v("t" + i) || "");
         D.winTeam = (f.querySelector("input[name=winteam]:checked") || {}).value || "";
+        // a solo side's winners (only those shown are ticked; the others don't win)
+        D.won = D.won.map((_, i) => Boolean(f.elements["w" + i] && f.elements["w" + i].checked));
       }
       if (D.mode2 === "coop") {
         D.coop = (f.querySelector("input[name=coop]:checked") || {}).value || "";
@@ -3282,7 +3308,9 @@
   dlg.addEventListener("change", async (e) => {
     if (!D) return;
     const t = e.target;
-    if (t.name === "slot" || t.hasAttribute("data-guest-how")) {
+    // Scoring a game with sides: who can be ticked as a solo winner depends on the sides picked.
+    const sideChange = D.mode === "score" && D.mode2 === "teams" && (t.name === "winteam" || /^t\d+$/.test(t.name || ""));
+    if (t.name === "slot" || t.hasAttribute("data-guest-how") || sideChange) {
       readForm();
       return renderDialog();
     }
