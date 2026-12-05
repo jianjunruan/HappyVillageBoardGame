@@ -286,6 +286,34 @@ p.ev-tpl { margin: 0; color: var(--muted); }
 .ev-vote:disabled { border-color: var(--border); color: var(--muted); cursor: not-allowed; }
 .ev-wish-count { color: var(--muted); font-size: 0.85rem; font-weight: 600; }
 
+/* polls on wishes (期望活动投票) */
+.ev-poll { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg, transparent); }
+.ev-poll.is-closed { opacity: 0.85; }
+.ev-poll-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0; font-size: 0.78rem; }
+.ev-poll-tag { padding: 0 8px; border-radius: 999px; background: var(--accent); color: #fff; font-weight: 700; }
+.ev-poll-sub { color: var(--muted); font-weight: 600; }
+.ev-poll-sub.is-closed { color: var(--danger); }
+.ev-poll-q { margin: 6px 0 8px; font-size: 0.95rem; overflow-wrap: anywhere; }
+.ev-poll-opts { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.ev-poll-row { display: flex; justify-content: space-between; gap: 8px; font-size: 0.86rem; }
+.ev-poll-label { overflow-wrap: anywhere; min-width: 0; }
+.ev-poll-label small { color: var(--accent); font-weight: 700; }
+.ev-poll-n { flex: none; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ev-poll-bar { height: 6px; margin-top: 3px; border-radius: 999px; background: var(--accent-soft); overflow: hidden; }
+.ev-poll-bar i { display: block; height: 100%; border-radius: inherit; background: var(--accent); opacity: 0.55; }
+.ev-poll-opt.is-mine .ev-poll-bar i { opacity: 1; }
+.ev-poll-others { margin-top: 8px; font-size: 0.85rem; }
+.ev-poll-others summary { color: var(--accent); cursor: pointer; font-weight: 600; }
+.ev-poll-others ul { margin: 6px 0 0; padding-left: 18px; }
+.ev-poll-others li { overflow-wrap: anywhere; white-space: pre-line; }
+.ev-poll-act { margin-top: 8px; }
+.ev-poll .ev-admin-row { margin: 6px 0 0; }
+.ev-poll-other-in { margin-top: -2px; }
+.ev-poll-optlist { display: grid; gap: 6px; margin-bottom: 6px; }
+.ev-poll-optin { display: flex; align-items: center; gap: 6px; }
+.ev-poll-optin input { flex: 1; min-width: 0; }
+.ev-poll-optin .ev-x { font-size: 1rem; padding: 6px; }
+
 /* 往期活动 pages */
 .ev-pager { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 14px 0 4px; flex-wrap: wrap; }
 .ev-pager span { color: var(--muted); font-size: 0.9rem; }

@@ -609,6 +609,26 @@ window.HVLoans = (() => {
       if (!rows.length) throw Object.assign(new Error("Nothing updated"), { code: "nothing-updated" });
     },
     deleteWish: (id) => adminDelete("event_wishes", id),
+    // ---------- polls on event wishes (期望活动投票) ----------
+    // [{ id, wish_id, question, options: [text], allow_other, multi, closed, created_at }], oldest first.
+    wishPolls: () => request("/rest/v1/event_wish_polls?select=id,wish_id,question,options,allow_other,multi,closed,created_at&order=id.asc"),
+    // [{ poll, voters, counts: [n per option], other_count, others: [text], mine: { choices, other } | null }].
+    wishPollResults: () => request("/rest/v1/rpc/event_wish_poll_results", { method: "POST", admin: "ifSignedIn", body: {} }),
+    // Signed-in players. choices: option indexes; other: the "其他" text. No choices and no text takes the answer back.
+    answerWishPoll: (id, choices, other) =>
+      request("/rest/v1/rpc/answer_event_wish_poll", { method: "POST", admin: true, body: { p_poll: id, p_choices: choices, p_other: other || "" } }),
+    // Admins. fields: { wish_id (new only), question, options, allow_other, multi, closed }. With an id it changes that one.
+    async saveWishPoll(fields, id = null) {
+      const rows = await request(id ? `/rest/v1/event_wish_polls?id=eq.${encodeURIComponent(id)}&select=id` : "/rest/v1/event_wish_polls?select=id", {
+        method: id ? "PATCH" : "POST",
+        admin: true,
+        prefer: "return=representation",
+        body: fields,
+      });
+      if (!rows.length) throw Object.assign(new Error("Nothing saved"), { code: "nothing-updated" });
+      return rows[0];
+    },
+    deleteWishPoll: (id) => adminDelete("event_wish_polls", id),
     // ---------- announcements (滚动通告, js/announce.js) ----------
     // Current ones for `today` ("YYYY-MM-DD", the visitor's own day): [{ id, body, starts_on, ends_on }], in order.
     announcements: (today) =>
