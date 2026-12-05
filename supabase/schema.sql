@@ -1274,6 +1274,140 @@ grant execute on function public.toggle_event_wish_vote(bigint, text) to anon, a
 grant execute on function public.my_event_wish_state(text) to anon, authenticated;
 
 -- ---------------------------------------------------------------------------------------------------------------
+-- Polls on event wishes (期望活动投票): an admin asks a question about a wish (e.g. "哪天方便？") with a few options,
+-- optionally an "其他" option the player fills in themselves, and single or multiple choice. Signed-in players answer
+-- once per poll (and can change or take back their answer while it's open). Everyone sees the counts and the "其他"
+-- texts (without names). Admins create, change, close and delete polls.
+create or replace function public.event_poll_options_ok(p text[])
+returns boolean
+language sql
+immutable
+set search_path = ''
+as $$
+  select cardinality(p) between 1 and 12
+     and not exists (select 1 from unnest(p) o where o is null or char_length(trim(o)) not between 1 and 80);
+$$;
+
+create table if not exists public.event_wish_polls (
+  id bigint generated always as identity primary key,
+  wish_id bigint not null references public.event_wishes (id) on delete cascade,
+  question text not null check (char_length(trim(question)) between 1 and 200),
+  options text[] not null check (public.event_poll_options_ok(options)),
+  allow_other boolean not null default false,  -- an "其他" choice the player types in
+  multi boolean not null default false,        -- more than one choice allowed
+  closed boolean not null default false,       -- 已结束: no new answers or changes
+  created_at timestamptz not null default now()
+);
+create index if not exists event_wish_polls_by_wish on public.event_wish_polls (wish_id, id);
+
+-- One answer per account per poll. choices: indexes into the poll's options (0-based); other: the "其他" text
+-- (empty when not chosen). Never readable from the website; the functions below use it.
+create table if not exists public.event_wish_poll_answers (
+  id bigint generated always as identity primary key,
+  poll_id bigint not null references public.event_wish_polls (id) on delete cascade,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  choices smallint[] not null default '{}',
+  other text not null default '' check (char_length(other) <= 100),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create unique index if not exists event_wish_poll_answers_one on public.event_wish_poll_answers (poll_id, user_id);
+alter table public.event_wish_poll_answers enable row level security;  -- no policies, no grants
+revoke all on public.event_wish_poll_answers from anon, authenticated;
+
+-- A signed-in player answers a poll, changes their answer, or takes it back (no choices and no "其他" text).
+-- Errors: HVW05 not signed in, HVW08 poll not found, HVW06 poll closed, HVW07 answer doesn't fit the poll,
+-- HVW01 too many answers just now.
+create or replace function public.answer_event_wish_poll(p_poll bigint, p_choices smallint[], p_other text)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  p public.event_wish_polls;
+  ch smallint[];
+  oth text := trim(coalesce(p_other, ''));
+  n integer;
+begin
+  if auth.uid() is null then
+    raise exception 'sign in first' using errcode = 'HVW05';
+  end if;
+  select * into p from public.event_wish_polls where id = p_poll;
+  if p.id is null then
+    raise exception 'poll not found' using errcode = 'HVW08';
+  end if;
+  if p.closed then
+    raise exception 'this poll is closed' using errcode = 'HVW06';
+  end if;
+  select coalesce(array_agg(distinct c order by c), '{}') into ch from unnest(coalesce(p_choices, '{}')) c;
+  n := cardinality(ch) + (case when oth <> '' then 1 else 0 end);
+  if exists (select 1 from unnest(ch) c where c is null or c < 0 or c >= cardinality(p.options))
+     or (oth <> '' and not p.allow_other)
+     or char_length(oth) > 100
+     or (not p.multi and n > 1) then
+    raise exception 'answer does not fit the poll' using errcode = 'HVW07';
+  end if;
+  if n = 0 then
+    delete from public.event_wish_poll_answers where poll_id = p_poll and user_id = auth.uid();
+    return true;
+  end if;
+  perform pg_advisory_xact_lock(hashtext('hv-event-wish-poll-answers'));
+  if (select count(*) from public.event_wish_poll_answers where updated_at > now() - interval '1 minute') >= 120 then
+    raise exception 'Too many answers just now, try again in a minute' using errcode = 'HVW01';
+  end if;
+  insert into public.event_wish_poll_answers (poll_id, user_id, choices, other)
+  values (p_poll, auth.uid(), ch, oth)
+  on conflict (poll_id, user_id) do update set choices = excluded.choices, other = excluded.other, updated_at = now();
+  return true;
+end;
+$$;
+
+-- Every poll's results: [{ "poll": id, "voters": n, "counts": [n per option], "other_count": n,
+-- "others": ["text", …] (newest first), "mine": { "choices": [..], "other": "" } or null }].
+create or replace function public.event_wish_poll_results()
+returns jsonb
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'poll', p.id,
+    'voters', (select count(*) from public.event_wish_poll_answers a where a.poll_id = p.id),
+    'counts', (select coalesce(jsonb_agg((select count(*) from public.event_wish_poll_answers a
+                                          where a.poll_id = p.id and (i - 1)::smallint = any (a.choices)) order by i), '[]'::jsonb)
+               from generate_series(1, cardinality(p.options)) i),
+    'other_count', (select count(*) from public.event_wish_poll_answers a where a.poll_id = p.id and a.other <> ''),
+    'others', (select coalesce(jsonb_agg(a.other order by a.updated_at desc), '[]'::jsonb)
+               from public.event_wish_poll_answers a where a.poll_id = p.id and a.other <> ''),
+    'mine', (select jsonb_build_object('choices', to_jsonb(a.choices), 'other', a.other)
+             from public.event_wish_poll_answers a where a.poll_id = p.id and auth.uid() is not null and a.user_id = auth.uid())
+  ) order by p.id), '[]'::jsonb)
+  from public.event_wish_polls p;
+$$;
+
+alter table public.event_wish_polls enable row level security;
+drop policy if exists "Anyone can view event wish polls" on public.event_wish_polls;
+create policy "Anyone can view event wish polls" on public.event_wish_polls for select using (true);
+drop policy if exists "Admins can add event wish polls" on public.event_wish_polls;
+create policy "Admins can add event wish polls" on public.event_wish_polls for insert to authenticated with check (public.is_admin());
+drop policy if exists "Admins can change event wish polls" on public.event_wish_polls;
+create policy "Admins can change event wish polls" on public.event_wish_polls
+  for update to authenticated using (public.is_admin()) with check (public.is_admin());
+drop policy if exists "Admins can delete event wish polls" on public.event_wish_polls;
+create policy "Admins can delete event wish polls" on public.event_wish_polls for delete to authenticated using (public.is_admin());
+revoke all on public.event_wish_polls from anon, authenticated;
+grant select on public.event_wish_polls to anon, authenticated;
+grant insert (wish_id, question, options, allow_other, multi, closed) on public.event_wish_polls to authenticated;  -- admins only (policy)
+grant update (question, options, allow_other, multi, closed) on public.event_wish_polls to authenticated;           -- admins only (policy)
+grant delete on public.event_wish_polls to authenticated;                                                          -- admins only (policy)
+revoke execute on function public.answer_event_wish_poll(bigint, smallint[], text) from public;
+revoke execute on function public.event_wish_poll_results() from public;
+grant execute on function public.answer_event_wish_poll(bigint, smallint[], text) to anon, authenticated;
+grant execute on function public.event_wish_poll_results() to anon, authenticated;
+
+-- ---------------------------------------------------------------------------------------------------------------
 -- Game wishes (想玩桌游, wishgames.html): signed-in players can suggest a board game they'd like to play here (their name, the
 -- game, a short description, and one optional photo). Everyone can see them and add a "我也想玩 +1" vote. Like event
 -- wishes, the person who suggested one can change or delete it, from the same browser or account.

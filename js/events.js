@@ -310,6 +310,50 @@
       errWishDeclined: "这个期望活动没有被采纳，不能再 +1。",
       wishDeleteConfirm: "删除期望活动「{title}」？",
       needWishTitle: "请填写期望活动名称。",
+      pollAdd: "🗳️ 发起投票",
+      pollTitleNew: "发起投票：{title}",
+      pollTitleEdit: "修改投票",
+      pollQ: "投票问题",
+      pollQPh: "例如：哪天举办比较方便？",
+      pollOpts: "选项",
+      pollOptPh: "选项 {n}",
+      pollOptAdd: "＋ 加一个选项",
+      pollOptRemove: "删除选项 {n}",
+      pollOther: "加一个「其他」选项，让大家自由填写",
+      pollMulti: "可以多选",
+      pollClosedField: "结束投票（不能再投或修改）",
+      pollLockedHint: "已经有 {n} 人投票：已有的选项只能改字（比如改错别字），不能删除，但可以加新选项。",
+      pollNeedQ: "请填写投票问题。",
+      pollNeedOpts: "至少要有两个选项（「其他」也算一个）。",
+      pollSave: "💾 保存",
+      pollSaved: "✓ 投票已保存",
+      pollTag: "🗳️ 投票",
+      pollClosedTag: "已结束",
+      pollMultiTag: "可多选",
+      pollVoters: "{n} 人参与",
+      pollOtherLabel: "其他",
+      pollOtherPh: "请填写你的想法",
+      pollOthersShow: "看看大家填的「其他」（{n}）",
+      pollMine: "我选的",
+      pollVote: "🗳️ 去投票",
+      pollChange: "修改我的投票",
+      pollSignIn: "👤 登录后投票",
+      pollSubmit: "🗳️ 提交投票",
+      pollWithdraw: "撤回我的投票",
+      pollPick: "请至少选一项。",
+      pollPickOne: "这个投票只能选一项。",
+      pollNeedOther: "选了「其他」，请写一下你的想法。",
+      pollThanks: "✓ 谢谢，你的投票已提交！",
+      pollWithdrawn: "✓ 已撤回你的投票",
+      pollEdit: "修改投票",
+      pollClose: "结束投票",
+      pollReopen: "重新开放",
+      pollDelete: "删除投票",
+      pollDeleteConfirm: "删除投票「{q}」？大家的投票也会一起删除。",
+      pollDeleted: "✓ 已删除投票",
+      errPollClosed: "这个投票已经结束了。",
+      errPollBad: "投票内容和选项对不上，请刷新页面再试。",
+      errPollGone: "找不到这个投票，可能已经被删除了。",
       errWishFlood: "刚才提交的人太多了，请一分钟后再试。",
       changeHost: "更换房主",
       hostTitle: "「{game}」的房主",
@@ -785,6 +829,50 @@
       errWishDeclined: "This suggestion was declined, so it can't get more +1s.",
       wishDeleteConfirm: "Delete the suggestion \"{title}\"?",
       needWishTitle: "Please enter the event name.",
+      pollAdd: "🗳️ Start a poll",
+      pollTitleNew: "Poll on: {title}",
+      pollTitleEdit: "Edit poll",
+      pollQ: "Question",
+      pollQPh: "e.g. Which day suits you best?",
+      pollOpts: "Options",
+      pollOptPh: "Option {n}",
+      pollOptAdd: "+ Add an option",
+      pollOptRemove: "Remove option {n}",
+      pollOther: "Add an \"Other\" option people can fill in",
+      pollMulti: "Allow more than one choice",
+      pollClosedField: "Close the poll (no new votes or changes)",
+      pollLockedHint: "{n} people have voted: existing options can be reworded (e.g. typos) but not removed. You can still add options.",
+      pollNeedQ: "Please enter the question.",
+      pollNeedOpts: "Please give at least two options (\"Other\" counts as one).",
+      pollSave: "💾 Save",
+      pollSaved: "✓ Poll saved",
+      pollTag: "🗳️ Poll",
+      pollClosedTag: "Closed",
+      pollMultiTag: "Multiple choice",
+      pollVoters: "{n} voted",
+      pollOtherLabel: "Other",
+      pollOtherPh: "Tell us your idea",
+      pollOthersShow: "See the \"Other\" answers ({n})",
+      pollMine: "my choice",
+      pollVote: "🗳️ Vote",
+      pollChange: "Change my vote",
+      pollSignIn: "👤 Sign in to vote",
+      pollSubmit: "🗳️ Send my vote",
+      pollWithdraw: "Take back my vote",
+      pollPick: "Please choose at least one.",
+      pollPickOne: "This poll takes only one choice.",
+      pollNeedOther: "You chose \"Other\": please write your idea.",
+      pollThanks: "✓ Thanks, your vote was sent!",
+      pollWithdrawn: "✓ Your vote was taken back",
+      pollEdit: "Edit poll",
+      pollClose: "Close poll",
+      pollReopen: "Reopen",
+      pollDelete: "Delete poll",
+      pollDeleteConfirm: "Delete the poll \"{q}\"? Everyone's votes go with it.",
+      pollDeleted: "✓ Poll deleted",
+      errPollClosed: "This poll is closed.",
+      errPollBad: "The vote doesn't match the poll's options. Please reload the page and try again.",
+      errPollGone: "This poll can't be found; it may have been deleted.",
       errWishFlood: "Too many suggestions just now. Please try again in a minute.",
       changeHost: "Change host",
       hostTitle: "Host of {game}",
@@ -1112,6 +1200,9 @@
     if (code === "HVW01") return tr("errWishFlood");
     if (code === "HVW02") return tr("errWishDeclined");
     if (code === "HVW05") return tr("errWishSignIn");
+    if (code === "HVW06") return tr("errPollClosed");
+    if (code === "HVW07") return tr("errPollBad");
+    if (code === "HVW08") return tr("errPollGone");
     if (code === "wish-not-mine") return tr("wishNotMine");
     if (code === "note-not-mine") return tr("noteNotMine");
     if (code === "qr-not-image") return tr("qrNotImage");
@@ -1186,6 +1277,8 @@
   }
   let wishMine = new Set(); // ids this browser / account suggested
   let wishVoted = new Set(); // ids this browser / account gave a +1
+  let polls = []; // polls on wishes (期望活动投票): [{ id, wish_id, question, options, allow_other, multi, closed }]
+  let pollRes = new Map(); // poll id → { voters, counts, other_count, others, mine }
   async function load() {
     loadErr = null;
     try {
@@ -1196,12 +1289,18 @@
       } else if (EVENT_ID == null) {
         let st;
         let count;
-        [events, wishes, st, count] = await Promise.all([
+        let pl;
+        let pr;
+        [events, wishes, st, count, pl, pr] = await Promise.all([
           HVLoans.events(todayYmd()),
           HVLoans.wishes().catch(() => null),
           HVLoans.wishState(token()).catch(() => null),
           HVLoans.pastEvents(todayYmd(), 0, 0).then((r) => r.total, () => 0), // just the count
+          HVLoans.wishPolls().catch(() => []), // (not set up yet: no polls)
+          HVLoans.wishPollResults().catch(() => []),
         ]);
+        polls = pl || [];
+        pollRes = new Map((pr || []).map((r) => [Number(r.poll), r]));
         pastSt.total = count;
         pastSt.cache = {}; // things may have changed (e.g. after an admin edit)
         if (pastSt.open) await loadPast();
@@ -1336,7 +1435,8 @@
          st !== "adopted" && `<button class="link-btn" type="button" data-wish-note-for="adopted" data-id="${w.id}">${esc(tr("wishAdopt"))}</button>`,
          st !== "rejected" && `<button class="link-btn" type="button" data-wish-note-for="rejected" data-id="${w.id}">${esc(tr("wishReject"))}</button>`,
          st !== "open" && `<button class="link-btn" type="button" data-wish-status="open" data-id="${w.id}">${esc(tr("wishReopen"))}</button>`,
-         `<button class="link-btn" type="button" data-wish-note-for="" data-id="${w.id}">${esc(tr("wishNoteBtn"))}</button>`]
+         `<button class="link-btn" type="button" data-wish-note-for="" data-id="${w.id}">${esc(tr("wishNoteBtn"))}</button>`,
+         `<button class="link-btn" type="button" data-poll-add="${w.id}">${esc(tr("pollAdd"))}</button>`]
           .filter(Boolean).join("")
       : "";
     const own = mineW ? `<button class="link-btn" type="button" data-wish-edit="${w.id}">${esc(tr("wishEdit"))}</button>` : "";
@@ -1348,9 +1448,157 @@
       ${w.admin_note ? `<p class="wish-admin-note">${esc(tr("wishAdminNote", { note: w.admin_note }))}</p>` : ""}
       ${w.description ? `<p class="ev-wish-desc">${esc(w.description)}</p>` : ""}
       <p class="ev-wish-by">${esc(w.name ? tr("wishBy", { name: w.name, date: fmtDate(w.created_at.slice(0, 10)) }) : tr("wishByAnon", { date: fmtDate(w.created_at.slice(0, 10)) }))}</p>
+      ${polls.filter((p) => p.wish_id === w.id).map(pollBlock).join("")}
       <div class="ev-wish-vote">${voteBtn}<span class="ev-wish-count">${esc(tr("votes", { n: w.votes || 0 }))}</span></div>
       ${admin || own || del ? `<p class="ev-admin-row">${own}${admin}${del}</p>` : ""}
     </article>`;
+  }
+  // ---------- polls on wishes (期望活动投票) ----------
+  const pollResOf = (p) => pollRes.get(p.id) || { voters: 0, counts: [], other_count: 0, others: [], mine: null };
+  // A poll under a wish: the question, a bar per option (everyone sees the counts), the "其他" texts folded away.
+  function pollBlock(p) {
+    const r = pollResOf(p);
+    const mine = r.mine;
+    const picked = new Set(((mine && mine.choices) || []).map(Number));
+    const total = Number(r.voters) || 0;
+    const bar = (label, n, me) => {
+      const pct = total ? Math.round((Number(n) / total) * 100) : 0;
+      return `<li class="ev-poll-opt${me ? " is-mine" : ""}">
+        <div class="ev-poll-row"><span class="ev-poll-label">${esc(label)}${me ? ` <small>✓ ${esc(tr("pollMine"))}</small>` : ""}</span><span class="ev-poll-n">${Number(n) || 0} · ${pct}%</span></div>
+        <div class="ev-poll-bar" aria-hidden="true"><i style="width:${pct}%"></i></div>
+      </li>`;
+    };
+    const rows = p.options.map((o, i) => bar(o, r.counts[i] || 0, picked.has(i)));
+    if (p.allow_other) rows.push(bar(tr("pollOtherLabel"), r.other_count || 0, Boolean(mine && mine.other)));
+    const others = r.others || [];
+    let act = "";
+    if (!p.closed) {
+      act = HVLoans.userId
+        ? `<button class="btn btn-sm${mine ? " ghost" : ""}" type="button" data-poll-vote="${p.id}">${esc(tr(mine ? "pollChange" : "pollVote"))}</button>`
+        : `<a class="btn ghost btn-sm" href="account.html?next=${encodeURIComponent("events.html#wishes")}">${esc(tr("pollSignIn"))}</a>`;
+    }
+    const admin = isAdmin
+      ? `<p class="ev-admin-row">
+          <button class="link-btn" type="button" data-poll-edit="${p.id}">${esc(tr("pollEdit"))}</button>
+          <button class="link-btn" type="button" data-poll-closed="${p.closed ? 0 : 1}" data-id="${p.id}">${esc(tr(p.closed ? "pollReopen" : "pollClose"))}</button>
+          <button class="link-btn" type="button" data-poll-delete="${p.id}">${esc(tr("pollDelete"))}</button>
+        </p>`
+      : "";
+    return `<section class="ev-poll${p.closed ? " is-closed" : ""}">
+      <p class="ev-poll-tags"><span class="ev-poll-tag">${esc(tr("pollTag"))}</span>${p.multi ? `<span class="ev-poll-sub">${esc(tr("pollMultiTag"))}</span>` : ""}${p.closed ? `<span class="ev-poll-sub is-closed">${esc(tr("pollClosedTag"))}</span>` : ""}<span class="ev-poll-sub">${esc(tr("pollVoters", { n: total }))}</span></p>
+      <h4 class="ev-poll-q">${esc(p.question)}</h4>
+      <ul class="ev-poll-opts">${rows.join("")}</ul>
+      ${others.length ? `<details class="ev-poll-others"><summary>${esc(tr("pollOthersShow", { n: others.length }))}</summary><ul>${others.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></details>` : ""}
+      ${act ? `<div class="ev-poll-act">${act}</div>` : ""}
+      ${admin}
+    </section>`;
+  }
+  // A player answers (or changes / takes back) their vote.
+  function openPollVote(id) {
+    const p = polls.find((x) => x.id === id);
+    if (!p) return;
+    if (!HVLoans.userId) return void (location.href = `account.html?next=${encodeURIComponent("events.html#wishes")}`);
+    const mine = pollResOf(p).mine;
+    const picks = new Set(((mine && mine.choices) || []).map(String));
+    if (mine && mine.other) picks.add("other");
+    openDialog({ mode: "pollvote", id, picks, other: (mine && mine.other) || "", had: Boolean(mine), err: "" });
+  }
+  function renderPollVoteForm() {
+    const p = polls.find((x) => x.id === D.id);
+    if (!p) return closeDialog();
+    const type = p.multi ? "checkbox" : "radio";
+    const opt = (value, label) =>
+      `<label class="ev-leave-opt"><input type="${type}" name="pick" value="${value}"${D.picks.has(value) ? " checked" : ""}><span>${esc(label)}</span></label>`;
+    const list = p.options.map((o, i) => opt(String(i), o));
+    if (p.allow_other)
+      list.push(`<label class="ev-leave-opt ev-poll-other-opt"><input type="${type}" name="pick" value="other"${D.picks.has("other") ? " checked" : ""}><span>${esc(tr("pollOtherLabel"))}</span></label>
+        <input class="ev-poll-other-in" name="other" maxlength="100" placeholder="${esc(tr("pollOtherPh"))}" value="${esc(D.other)}" aria-label="${esc(tr("pollOtherLabel"))}">`);
+    dlg.innerHTML = `${head(p.question)}
+      <form class="ev-form" data-pollvote-form novalidate>
+        ${p.multi ? `<p class="ev-hint">${esc(tr("pollMultiTag"))}</p>` : ""}
+        <fieldset class="ev-field" aria-label="${esc(p.question)}"><div class="ev-leave-list">${list.join("")}</div></fieldset>
+        ${errLine()}
+        <div class="form-actions">${D.had ? `<button class="btn ghost" type="button" data-poll-withdraw${busy ? " disabled" : ""}>${esc(tr("pollWithdraw"))}</button>` : `<button class="btn ghost" type="button" data-close>${esc(tr("cancel"))}</button>`}<button class="btn" type="submit"${busy ? " disabled" : ""}>${esc(busy ? tr("saving") : tr("pollSubmit"))}</button></div>
+      </form>`;
+  }
+  async function submitPollVote(withdraw) {
+    readForm();
+    const p = polls.find((x) => x.id === D.id);
+    if (!p) return closeDialog();
+    D.err = "";
+    let choices = [];
+    let other = "";
+    if (!withdraw) {
+      choices = [...D.picks].filter((x) => x !== "other").map(Number);
+      other = D.picks.has("other") ? String(D.other || "").trim().slice(0, 100) : "";
+      if (!D.picks.size) D.err = tr("pollPick");
+      else if (!p.multi && D.picks.size > 1) D.err = tr("pollPickOne");
+      else if (D.picks.has("other") && !other) D.err = tr("pollNeedOther");
+      if (D.err) return renderDialog();
+    }
+    await submit(async () => {
+      await HVLoans.answerWishPoll(p.id, choices, other);
+      flash = { text: tr(withdraw ? "pollWithdrawn" : "pollThanks"), ok: true };
+    });
+  }
+  // Admins: a new poll on a wish, or change one.
+  function openPollForm(wishId, p) {
+    const r = p ? pollResOf(p) : null;
+    openDialog({
+      mode: "poll",
+      id: p ? p.id : null,
+      wish: p ? p.wish_id : wishId,
+      question: p ? p.question : "",
+      options: p ? [...p.options] : ["", ""],
+      allowOther: p ? p.allow_other : false,
+      multi: p ? p.multi : false,
+      closed: p ? p.closed : false,
+      // once people have voted, the options they voted for keep their place (answers point at them by position)
+      voters: r ? Number(r.voters) || 0 : 0,
+      locked: r && Number(r.voters) ? p.options.length : 0,
+      err: "",
+    });
+  }
+  function renderPollForm() {
+    const w = (wishes || []).find((x) => x.id === D.wish);
+    const opts = D.options
+      .map((o, i) => `<div class="ev-poll-optin"><input name="opt${i}" maxlength="80" placeholder="${esc(tr("pollOptPh", { n: i + 1 }))}" value="${esc(o)}">${
+        i >= D.locked && D.options.length > 1 ? `<button class="ev-x" type="button" data-poll-opt-remove="${i}" aria-label="${esc(tr("pollOptRemove", { n: i + 1 }))}">✕</button>` : ""
+      }</div>`)
+      .join("");
+    dlg.innerHTML = `${head(D.id ? tr("pollTitleEdit") : tr("pollTitleNew", { title: w ? w.title : "" }))}
+      <form class="ev-form" data-poll-form novalidate>
+        <label class="ev-field"><span>${esc(tr("pollQ"))}</span><input name="question" maxlength="200" placeholder="${esc(tr("pollQPh"))}" value="${esc(D.question)}" required autofocus></label>
+        <fieldset class="ev-field"><legend>${esc(tr("pollOpts"))}</legend>
+          ${D.locked ? `<p class="ev-hint">${esc(tr("pollLockedHint", { n: D.voters }))}</p>` : ""}
+          <div class="ev-poll-optlist">${opts}</div>
+          ${D.options.length < 12 ? `<button class="link-btn" type="button" data-poll-opt-add>${esc(tr("pollOptAdd"))}</button>` : ""}
+        </fieldset>
+        <label class="ev-check"><input type="checkbox" name="other"${D.allowOther ? " checked" : ""}> <span>${esc(tr("pollOther"))}</span></label>
+        <label class="ev-check"><input type="checkbox" name="multi"${D.multi ? " checked" : ""}> <span>${esc(tr("pollMulti"))}</span></label>
+        ${D.id ? `<label class="ev-check"><input type="checkbox" name="closed"${D.closed ? " checked" : ""}> <span>${esc(tr("pollClosedField"))}</span></label>` : ""}
+        ${errLine()}
+        <div class="form-actions"><button class="btn ghost" type="button" data-close>${esc(tr("cancel"))}</button><button class="btn" type="submit"${busy ? " disabled" : ""}>${esc(busy ? tr("saving") : tr("pollSave"))}</button></div>
+      </form>`;
+  }
+  async function submitPoll() {
+    readForm();
+    D.err = "";
+    const question = String(D.question || "").trim().slice(0, 200);
+    // Empty options are dropped, except ones people already voted for (they must keep their place).
+    const options = D.options.map((o, i) => [String(o || "").trim().slice(0, 80), i]).filter(([o, i]) => o || i < D.locked);
+    if (!question) D.err = tr("pollNeedQ");
+    else if (options.some(([o]) => !o)) D.err = tr("pollNeedOpts");
+    else if (options.length + (D.allowOther ? 1 : 0) < 2 || !options.length) D.err = tr("pollNeedOpts");
+    if (D.err) return renderDialog();
+    const fields = { question, options: options.map(([o]) => o), allow_other: D.allowOther, multi: D.multi };
+    const id = D.id;
+    if (id) fields.closed = D.closed;
+    else fields.wish_id = D.wish;
+    await submit(async () => {
+      await HVLoans.saveWishPoll(fields, id);
+      flash = { text: tr("pollSaved"), ok: true };
+    });
   }
   // Most votes first (the server's order); declined ones at the end.
   const wishOrder = (list) => [...list.filter((w) => w.status !== "rejected"), ...list.filter((w) => w.status === "rejected")];
@@ -1889,6 +2137,8 @@
     if (D.mode === "host") return renderHostForm();
     if (D.mode === "wish") return renderWishForm();
     if (D.mode === "wishnote") return renderWishNoteForm();
+    if (D.mode === "poll") return renderPollForm();
+    if (D.mode === "pollvote") return renderPollVoteForm();
     if (D.mode === "start") return renderStartForm();
     if (D.mode === "add") return renderAddForm();
     if (D.mode === "score") return renderScoreForm();
@@ -2868,6 +3118,17 @@
     if (D.mode === "host") D.host = (f.querySelector("input[name=host]:checked") || {}).value || "";
     if (D.mode === "wish") Object.assign(D, { name: v("name"), title: v("title"), desc: v("desc") });
     if (D.mode === "wishnote") D.note = v("wnote");
+    if (D.mode === "poll") {
+      D.question = v("question");
+      D.options = D.options.map((_, i) => v("opt" + i) || "");
+      D.allowOther = f.elements.other.checked;
+      D.multi = f.elements.multi.checked;
+      if (f.elements.closed) D.closed = f.elements.closed.checked;
+    }
+    if (D.mode === "pollvote") {
+      D.picks = new Set([...f.querySelectorAll("input[name=pick]:checked")].map((x) => x.value));
+      if (f.elements.other) D.other = v("other");
+    }
     if (D.mode === "start") {
       D.picked = new Set([...f.querySelectorAll("input[name=pick]:checked")].map((x) => x.value));
       D.add = v("addname") || "";
@@ -3236,6 +3497,18 @@
       }, tr("wishDeleted"));
     }
     if (b.dataset.wishVote) return void toggleVote(Number(b.dataset.wishVote), b);
+    if (b.dataset.pollAdd) return openPollForm(Number(b.dataset.pollAdd), null);
+    if (b.dataset.pollVote) return openPollVote(Number(b.dataset.pollVote));
+    if (b.dataset.pollEdit) {
+      const p = polls.find((x) => x.id === Number(b.dataset.pollEdit));
+      return p ? openPollForm(null, p) : undefined;
+    }
+    if (b.dataset.pollClosed) return void act(() => HVLoans.saveWishPoll({ closed: b.dataset.pollClosed === "1" }, Number(b.dataset.id)));
+    if (b.dataset.pollDelete) {
+      const p = polls.find((x) => x.id === Number(b.dataset.pollDelete));
+      if (!p || !confirm(tr("pollDeleteConfirm", { q: p.question }))) return;
+      return void act(() => HVLoans.deleteWishPoll(p.id), tr("pollDeleted"));
+    }
     if (b.hasAttribute("data-edit-event")) return openEventForm(ev);
     if (b.hasAttribute("data-delete-event")) {
       if (!confirm(tr("deleteEventConfirm", { title: ev.title }))) return;
@@ -3410,6 +3683,21 @@
     if (attBtn && D && D.mode === "people") return void cycleAttendance(attBtn);
     if (e.target.closest("[data-tpl-save]") && D) return void saveTemplate();
     if (e.target.closest("[data-start-add]") && D) return void startAdd();
+    if (D && D.mode === "poll" && e.target.closest("[data-poll-opt-add]")) {
+      readForm();
+      if (D.options.length < 12) D.options.push("");
+      renderDialog();
+      const last = dlg.querySelector(`input[name=opt${D.options.length - 1}]`);
+      if (last) last.focus();
+      return;
+    }
+    if (D && D.mode === "poll" && e.target.closest("[data-poll-opt-remove]")) {
+      readForm();
+      const i = Number(e.target.closest("[data-poll-opt-remove]").dataset.pollOptRemove);
+      if (i >= D.locked) D.options.splice(i, 1);
+      return renderDialog();
+    }
+    if (D && D.mode === "pollvote" && e.target.closest("[data-poll-withdraw]")) return void submitPollVote(true);
     if (D && D.mode === "feedback") {
       const star = e.target.closest("[data-fb-star]"), like = e.target.closest("[data-fb-like]"), again = e.target.closest("[data-fb-again]");
       const who = e.target.closest("[data-fb-who]");
@@ -3490,6 +3778,11 @@
   });
   dlg.addEventListener("input", (e) => {
     if (!D) return;
+    if (D.mode === "pollvote" && e.target.name === "other") {
+      const box = dlg.querySelector("input[name=pick][value=other]");
+      if (box && e.target.value.trim()) box.checked = true; // typing an idea picks "其他" (a radio drops the others)
+      return;
+    }
     if (e.target.id === "ev-search") {
       D.q = e.target.value;
       $("ev-pick-list").innerHTML = pickList();
@@ -3520,6 +3813,8 @@
     if (f.hasAttribute("data-host-form")) return void submitHost();
     if (f.hasAttribute("data-wish-form")) return void submitWish();
     if (f.hasAttribute("data-wishnote-form")) return void submitWishNote();
+    if (f.hasAttribute("data-poll-form")) return void submitPoll();
+    if (f.hasAttribute("data-pollvote-form")) return void submitPollVote(false);
     if (f.hasAttribute("data-start-form")) return void submitStart();
     if (f.hasAttribute("data-add-form")) return void submitAdd();
     if (f.hasAttribute("data-score-form")) return void submitScores();
