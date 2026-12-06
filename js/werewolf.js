@@ -288,6 +288,20 @@
       pubBearQuiet: "🐻 熊没有咆哮",
       deal: "🃏 发身份",
       dealHint: "先选身份，再点座位号。或者直接随机发牌。",
+      dealLater: "还有 {n} 人没设身份：也可以直接开始，夜里轮到谁睁眼时再点他设身份。",
+      startLater: "先开始，边玩边设身份",
+      assignWho: "🎭 还不知道谁是{role}：请点睁眼的玩家。",
+      assignWolves: "🎭 还没设完狼人：先选身份，再点睁眼的狼人。点好后按「狼人点好了」。",
+      wolvesDone: "狼人点好了",
+      assignSkip: "先跳过",
+      assignTitle: "🎭 设身份（还有 {n} 人没设）",
+      assignHint: "选身份，再点座位（设错了可以撤销）。所有神职和狼人设好后，剩下的人自动成为平民。",
+      unknownRole: "未设",
+      unknownPill: "❔ 未设 {n}",
+      unknownCheck: "⚠️ {s} 还没设身份，结果按好人算：请先在下方设好他的身份。",
+      e_role: "🎭 {s} 的身份是{role}",
+      e_startLater: "（身份边玩边设）",
+      e_autoRole: "🎭 剩下的 {list} 都是{role}",
       clear: "清除",
       random: "🎲 随机发牌",
       start: "开始游戏 · 天黑请闭眼",
@@ -829,6 +843,20 @@
       pubBearQuiet: "🐻 The bear didn't growl",
       deal: "🃏 Deal roles",
       dealHint: "Pick a role, then tap seats. Or deal at random.",
+      dealLater: "{n} players have no role yet: you can start anyway and set each role at night when that player wakes up.",
+      startLater: "Start now, set roles as you go",
+      assignWho: "🎭 Who is the {role}? Tap the player who woke up.",
+      assignWolves: "🎭 Not all wolves are set: pick a role, then tap the wolves who woke up. Then press \"Wolves done\".",
+      wolvesDone: "Wolves done",
+      assignSkip: "Skip for now",
+      assignTitle: "🎭 Set roles ({n} not set)",
+      assignHint: "Pick a role, then tap a seat (undo if you get one wrong). Once every god and wolf is set, everyone left becomes a villager.",
+      unknownRole: "not set",
+      unknownPill: "❔ Not set {n}",
+      unknownCheck: "⚠️ {s} has no role yet, so this counts them as good: set their role below first.",
+      e_role: "🎭 {s} is the {role}",
+      e_startLater: " (roles set during the game)",
+      e_autoRole: "🎭 Everyone left ({list}) is a {role}",
       clear: "Clear",
       random: "🎲 Deal at random",
       start: "Start · night falls",
@@ -1161,7 +1189,7 @@
   };
   const rn = (r) => (r === "vil" && S && S.cfg && BOARDS[S.cfg.board] && BOARDS[S.cfg.board].sheep ? tr("sheep") : r && ROLES[r] ? ROLES[r][lang()] : "?");
   const boardName = (b) => (BOARDS[b] ? BOARDS[b][lang()] : "");
-  const sideOf = (r) => (ROLES[r] ? ROLES[r].side : "vil");
+  const sideOf = (r) => (!r ? "unknown" : ROLES[r] ? ROLES[r].side : "vil"); // "unknown": role not set yet
 
   // ---------- state (the judge's phone) ----------
   const KEY = "hv-ww-judge-v1", ARCH = "hv-ww-judge-archive", RKEY = "hv-ww-room";
@@ -1236,6 +1264,7 @@
     snap();
     fn();
     S.seq = (S.seq || 0) + 1;
+    if (S.phase !== "setup") autoFill();
     ui.sel = null;
     ui.tgt = undefined;
     checkWin();
@@ -1275,7 +1304,12 @@
     const v = ev.v || {};
     const s = (x) => pn(x, roleOf);
     switch (ev.e) {
-      case "start": return tr("e_start", { list: (v.list || []).map((x) => `${N(x.s)}${rn(x.r)}`).join(" ") });
+      case "start": {
+        const known = (v.list || []).filter((x) => x.r);
+        return tr("e_start", { list: known.map((x) => `${N(x.s)}${rn(x.r)}`).join(" ") }) + (known.length < (v.list || []).length ? tr("e_startLater") : "");
+      }
+      case "role": return tr("e_role", { s: pn(v.s), role: rn(v.r) });
+      case "autoRole": return tr("e_autoRole", { list: list(v.list), role: rn(v.r) });
       case "night": {
         const parts = [tr("p_kill", { s: v.kill ? s(v.kill) : tr("noKill") })];
         if (v.save) parts.push(tr("p_save"));
@@ -1365,6 +1399,21 @@
     S.players.forEach((p) => p.role && c[p.role] !== undefined && c[p.role]++);
     return c;
   }
+  // Roles can also be set during the game: start with some (or none) set, as long as none is dealt too often.
+  const leftOf = (r) => (needCounts()[r] || 0) - S.players.filter((p) => p.role === r).length;
+  const missing = () => Object.keys(needCounts()).filter((r) => leftOf(r) > 0);
+  const unknown = () => S.players.filter((p) => !p.role);
+  function partialOK() {
+    const n = needCounts(), c = curCounts();
+    return Object.keys(n).every((k) => c[k] <= n[k]) && S.players.every((p) => !p.role || has(p.role)) && unknown().length > 0;
+  }
+  // Once only one kind of role is left (usually the villagers), everyone not set yet gets it.
+  function autoFill() {
+    const u = unknown(), m = missing();
+    if (!u.length || m.length !== 1 || leftOf(m[0]) !== u.length) return;
+    u.forEach((p) => (p.role = m[0]));
+    L("autoRole", { list: u.map((p) => p.seat), r: m[0] });
+  }
   function setupOK() {
     const n = needCounts(), c = curCounts();
     return Object.keys(n).every((k) => n[k] === c[k]) && S.players.every((p) => p.role && has(p.role));
@@ -1393,7 +1442,7 @@
       S.powersLost = true;
       L("elderLost");
     }
-    if (p.role === "hunter" || p.role === "wolfking" || (p.role === "mech" && S.mech && S.mech.learn === "shoot")) {
+    if (p.role === "hunter" || p.role === "wolfking" || (p.role === "mech" && mechLearn() === "shoot")) {
       const feared = (S.fear === seat || S.frozen === seat) && NIGHT_CAUSES.includes(cause);
       if (p.role === "hunter" && S.powersLost) {} // no powers left: no shot (the log already says why)
       else if (NO_SHOT.includes(cause) || (p.role === "wolfking" && cause === "explode") || feared) L("noShot2", { s: seat, cause: feared ? "wolf" : cause });
@@ -1429,8 +1478,11 @@
   // What the mechanical wolf learns from the player he imitates.
   const LEARN = { seer: "check", witch: "poison", guard: "guard", hunter: "shoot" };
   const learnOf = (r) => LEARN[r] || "none";
+  const mechRole = () => (S.mech ? S.mech.role || roleAt(S.mech.seat) : null);
+  const mechLearn = () => (S.mech ? learnOf(mechRole()) : "none");
   function checkWin() {
     if (S.phase === "setup") return;
+    if (unknown().length) return void (S.winner = null); // roles still being set: nobody can have won yet
     const a = alive();
     const w = a.filter((p) => team(p) === "wolf").length;
     const g = a.filter((p) => team(p) === "god").length;
@@ -1459,6 +1511,7 @@
 
   // ---------- the game ----------
   function startGame() {
+    if (!setupOK() && !partialOK()) return;
     act(() => {
       S.phase = "night";
       S.round = 1;
@@ -1546,7 +1599,7 @@
     L("night", {
       kill: n.kill, save: n.save, poison: n.poison, charm: n.charm, check: n.check, res: chk ? seerSees(chk) : false, guard: n.guard, pipe: n.pipe, elder: out.elder,
       swap: n.swap, fear: n.fear, dream: n.dream, freeze: n.freeze, fox: foxSeats, foxWolf, gcheck: n.gcheck, grole: g ? roleAt(g) : null, pcheck: n.pcheck, prole: ps ? roleAt(ps) : null, hunt: n.hunt, curse: n.curse, silence: n.silence,
-      lovers: n.lovers && n.lovers.length === 2 ? n.lovers : null, mixed: loversMixed(), mimic: n.mimic, mrole: n.mimic && S.mech ? S.mech.role : null,
+      lovers: n.lovers && n.lovers.length === 2 ? n.lovers : null, mixed: loversMixed(), mimic: n.mimic, mrole: n.mimic ? mechRole() : null,
       mcheck: n.mcheck, mres: mchk ? seerSees(mchk) : false, mguard: n.mguard, mpoison: n.mpoison,
     });
     if (n.silence) PL("silence", { s: n.silence }); // announced to everyone at daybreak
@@ -1643,6 +1696,7 @@
         h += `<div class="ww-card win ${winCls(S.winner)}"><div class="big">${esc(tr(winKey(S.winner)))}</div><p class="hint">${esc(tr("winHint"))}</p><div class="ww-btns">${B("sec", "newGame", tr("newGame"))}</div></div>`;
       h += S.phase === "night" ? renderNight() : renderDay();
       h += `<div class="ww-card"><h2>${esc(tr("status"))}</h2>${statusLine()}${seatGrid()}</div>`;
+      if (!(S.phase === "night" && S.night && (S.night.step === "wolf" ? !S.night.wolvesSet && packMissing().length : !byRole(S.night.step) && leftOf(S.night.step) > 0))) h += assignCard();
     }
     $("app").innerHTML = h;
     drawTimer();
@@ -1654,7 +1708,7 @@
     const a = alive();
     const w = a.filter((p) => team(p) === "wolf").length, g = a.filter((p) => team(p) === "god").length, v = a.filter((p) => team(p) === "vil").length;
     const wi = byRole("witch"), so = a.filter((p) => team(p) === "solo").length, lo = a.filter((p) => team(p) === "lovers").length;
-    return `<div class="ww-pills"><span>${esc(tr("w", { n: w }))}</span><span>${esc(tr("g", { n: g }))}</span><span>${esc(tr("v", { n: v }))}</span>${so ? `<span>${esc(tr("solo", { n: so }))}</span>` : ""}${lo ? `<span>${esc(tr("groupLovers", { n: lo }))}</span>` : ""}${
+    return `<div class="ww-pills"><span>${esc(tr("w", { n: w }))}</span><span>${esc(tr("g", { n: g }))}</span><span>${esc(tr("v", { n: v }))}</span>${so ? `<span>${esc(tr("solo", { n: so }))}</span>` : ""}${lo ? `<span>${esc(tr("groupLovers", { n: lo }))}</span>` : ""}${unknown().length ? `<span>${esc(tr("unknownPill", { n: unknown().length }))}</span>` : ""}${
       wi && wi.alive ? `<span class="${S.witch.anti ? "" : "used"}">${esc(tr("antiShort"))}</span><span class="${S.witch.poison ? "" : "used"}">${esc(tr("poisonShort"))}</span>` : ""
     }</div>`;
   }
@@ -1693,7 +1747,8 @@
       <div class="ww-palette">${["wolf", "vil", ...BOARD().specials].map((k) => chip(ui.brush === k, "brush", rn(k), k)).join("")}${chip(ui.brush === null, "brush", tr("clear"), "")}</div>
       ${seatGrid({ onTap: "paint" })}
       <div class="ww-counts">${cnt}</div>
-      <div class="ww-btns">${B("sec", "randomDeal", tr("random"))}${B("green", "startGame", tr("start"), { dis: !setupOK() })}</div>
+      ${partialOK() ? `<p class="hint" style="margin-top:8px">${esc(tr("dealLater", { n: unknown().length }))}</p>` : ""}
+      <div class="ww-btns">${B("sec", "randomDeal", tr("random"))}${partialOK() ? B("sec", "startGame", tr("startLater")) : B("green", "startGame", tr("start"), { dis: !setupOK() })}</div>
     </div>
     <div class="ww-card"><h2>🗳️ ${esc(tr("voteRecTitle"))}</h2><p class="hint">${esc(tr("voteRecHint"))}</p><div class="ww-btns"><a class="ww-b sec" style="text-align:center;text-decoration:none" href="wwvote.html${GAME_ID ? `?game=${encodeURIComponent(GAME_ID)}` : ""}">${esc(tr("voteRecOpen"))}</a></div></div>
     <div class="ww-card"><h2>${esc(tr("historyCard"))}</h2><p class="hint">${esc(tr("historyCount", { n: archive.length }))}</p><div class="ww-btns">${B("sec", "openHistory", tr("historyOpen"), { dis: !archive.length })}</div></div>
@@ -1765,6 +1820,19 @@
       }
     });
   }
+  // Wolves that wake with the pack and aren't set yet.
+  const packMissing = () => missing().filter((r) => sideOf(r) === "wolf" && !LONE_WOLVES.includes(r));
+  // Pick one of these roles (if more than one), then tap a player with no role yet.
+  function assignGrid(roles) {
+    if (!roles.includes(ui.abrush)) ui.abrush = roles[0];
+    return `${roles.length > 1 ? `<div class="ww-palette">${roles.map((r) => chip(ui.abrush === r, "abrush", `${rn(r)} ×${leftOf(r)}`, r)).join("")}</div>` : ""}
+      ${seatGrid({ filter: (p) => !p.role, onTap: "assign" })}`;
+  }
+  function assignCard() {
+    const m = missing(), u = unknown();
+    if (!u.length || !m.length) return "";
+    return `<div class="ww-card"><h2>${esc(tr("assignTitle", { n: u.length }))}</h2><p class="hint">${esc(tr("assignHint"))}</p>${assignGrid(m)}</div>`;
+  }
   function renderNight() {
     const n = S.night, steps = nightSteps(), idx = steps.indexOf(n.step);
     let h = `<div class="ww-card"><div class="ww-steps">${steps.map((s, i) => `<span class="${i === idx ? "on" : i < idx ? "done" : ""}">${esc(tr(STEP_LABEL[s]))}</span>`).join("")}</div>`;
@@ -1781,6 +1849,8 @@
     const me = byRole(n.step);
     if (n.step !== "wolf" && n.step !== "dawn") {
       h += `<h2>${esc(tr(OPEN[n.step]))}</h2>`;
+      if (!me && leftOf(n.step) > 0)
+        return h + `<p class="hint">${esc(tr("assignWho", { role: rn(n.step) }))}</p>${assignGrid([n.step])}<div class="ww-btns">${B("sec", "nightNext", tr("assignSkip"))}</div></div>`;
       if (!me || !me.alive) return h + deadNote(n.step) + nextBtn + "</div>";
       const why = blocked(n.step);
       if (why) return h + `<p class="hint">${esc(why)}</p>` + nextBtn + "</div>";
@@ -1795,10 +1865,10 @@
           <div class="ww-btns">${B("purple", "nightLovers", tr("confirmLovers", { list: pick.length ? list(pick) : "" }), { dis: pick.length !== 2 })}</div>`;
       }
     } else if (n.step === "mech") {
-      const k = S.mech ? S.mech.learn : "none";
+      const k = mechLearn();
       if (S.round === 1) {
         if (n.mimic && S.mech)
-          h += `${seatGrid({ pick: n.mimic, filter: () => false })}<div class="ww-result w">${esc(tr("mechLearn", { s: S_(n.mimic), role: rn(S.mech.role), skill: tr("learn_" + k) }))}</div>${nextBtn}`;
+          h += `${seatGrid({ pick: n.mimic, filter: () => false })}<div class="ww-result w">${esc(tr("mechLearn", { s: S_(n.mimic), role: mechRole() ? rn(mechRole()) : tr("unknownRole"), skill: tr("learn_" + k) }))}</div>${nextBtn}`;
         else
           h += `<p class="hint">${esc(tr("mechHint"))}</p>${seatGrid({ pick: sel(), filter: (p) => p.alive && p.seat !== me.seat, onTap: "pickSel" })}<div class="ww-btns">${B("", "nightMimic", tr("confirmMimic", { s: S_(sel()) }), { dis: !sel(), args: String(sel() || 0) })}</div>`;
       } else if (k === "check") {
@@ -1868,6 +1938,8 @@
         <div class="ww-btns">${B("purple", "nightPipe", tr("confirmPipe", { list: pick.length ? list(pick) : "" }), { dis: pick.length !== need })}</div>`;
       const charmed = [...new Set([...S.piped, ...(n.pipe || []), ...pick])]; // incl. the two being picked now
       if (charmed.length) h += `<p class="hint" style="margin-top:8px">${esc(tr("pipedWake", { list: list(charmed) }))}</p>`;
+    } else if (n.step === "wolf" && !n.wolvesSet && packMissing().length) {
+      h += `<h2>${esc(tr("wolfOpen"))}</h2><p class="hint">${esc(tr("assignWolves"))}</p>${assignGrid(packMissing())}<div class="ww-btns">${B("", "nightPick", tr("wolvesDone"), { args: "wolvesSet:1:stay" })}</div>`;
     } else if (n.step === "wolf") {
       const pack = S.players.filter((p) => sideOf(p.role) === "wolf" && p.alive && !LONE_WOLVES.includes(p.role)).map((p) => p.seat);
       const lone = S.players.filter((p) => p.alive && LONE_WOLVES.includes(p.role)).map((p) => p.seat);
@@ -1896,8 +1968,8 @@
     } else if (n.step === "seer") {
       h += `<p class="hint">${esc(tr("seerHint"))}</p>${seatGrid({ pick: n.check || sel(), filter: (p) => p.alive && p.seat !== me.seat, onTap: n.check ? null : "pickSel" })}`;
       if (n.check) {
-        const bad = seerSees(nightOutcome(n).sw(n.check));
-        h += `<div class="ww-result ${bad ? "w" : "g"}">${esc(S_(n.check))} · ${esc(tr(bad ? "isWolf" : "isGood"))}</div>${nextBtn}`;
+        const t = nightOutcome(n).sw(n.check), bad = seerSees(t);
+        h += `<div class="ww-result ${bad ? "w" : "g"}">${esc(S_(n.check))} · ${esc(tr(bad ? "isWolf" : "isGood"))}</div>${!roleAt(t) && missing().some((r) => sideOf(r) === "wolf" && r !== "hiddenwolf") ? `<p class="hint">${esc(tr("unknownCheck", { s: S_(t) }))}</p>` : ""}${nextBtn}`;
       } else h += `<div class="ww-btns">${B("", "nightCheck", tr("check", { s: S_(sel()) }), { dis: !sel(), args: String(sel() || 0) })}</div>`;
     } else if (n.step === "hunter") {
       const outc = nightOutcome(n), mine = withChain(outc.deaths, n.charm).find((d) => d[0] === me.seat);
@@ -1906,8 +1978,8 @@
     } else {
       const outc = nightOutcome(n), dies = withChain(outc.deaths, n.charm).map((d) => d[0]);
       const jr = judgeRole;
-      const mk = S.mech ? S.mech.learn : "none";
-      const mechVal = S.round === 1 ? (n.mimic && S.mech ? tr("mimicRow", { s: pn(n.mimic, jr), role: rn(S.mech.role) }) : "—")
+      const mk = mechLearn();
+      const mechVal = S.round === 1 ? (n.mimic && S.mech ? tr("mimicRow", { s: pn(n.mimic, jr), role: mechRole() ? rn(mechRole()) : tr("unknownRole") }) : "—")
         : mk === "check" && n.mcheck ? `${pn(n.mcheck, jr)} → ${tr(seerSees(outc.sw(n.mcheck)) ? "wolfWord" : "goodWord")}`
         : mk === "poison" && n.mpoison ? tr("poisoned", { s: pn(n.mpoison, jr) })
         : mk === "guard" && n.mguard ? `🛡️ ${pn(n.mguard, jr)}` : "—";
@@ -2683,7 +2755,7 @@
     // one seat for a role's night skill: "field:seat" (":stay" keeps the step to show a result)
     nightPick: (a) => {
       const [field, seat, stay] = a.split(":");
-      if (!["fear", "guard", "dream", "gcheck", "pcheck", "hunt", "curse", "freeze", "fox", "silence", "mcheck", "mguard", "mpoison"].includes(field)) return;
+      if (!["fear", "guard", "dream", "gcheck", "pcheck", "hunt", "curse", "freeze", "fox", "silence", "mcheck", "mguard", "mpoison", "wolvesSet"].includes(field)) return;
       nightSet({ [field]: N(seat) || null }, stay !== "stay");
     },
     nightSwap: (a) => {
@@ -2710,9 +2782,13 @@
       if (!seat || !P(seat)) return;
       act(() => {
         const role = roleAt(nightOutcome(S.night).sw(seat));
-        S.mech = { seat, role, learn: learnOf(role), poisonUsed: false };
+        S.mech = { seat, role: role || null, poisonUsed: false };
         S.night.mimic = seat;
       });
+    },
+    abrush: (r) => {
+      ui.abrush = r;
+      render();
     },
     nightPipe: () => {
       const pick = (ui.multi || []).slice();
@@ -2862,6 +2938,14 @@
     pickSel: (s) => {
       ui.sel = ui.sel === s ? null : s;
       render();
+    },
+    assign: (s) => {
+      const r = ui.abrush, p = P(s);
+      if (!p || p.role || !r || leftOf(r) <= 0) return;
+      act(() => {
+        p.role = r;
+        L("role", { s, r });
+      });
     },
     paint: (s) => {
       P(s).role = ui.brush;
