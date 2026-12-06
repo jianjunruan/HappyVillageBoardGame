@@ -87,7 +87,7 @@ button { font: inherit; }
 .ww-log { font-size: 13px; }
 .ww-log .r { color: var(--purple); font-weight: 700; margin-top: 8px; }
 .ww-log .r2 { color: var(--purple); font-weight: 700; }
-.ww-log .e { padding: 2px 0 2px 10px; border-left: 2px solid var(--line); }
+.ww-log .e { padding: 2px 0 2px 10px; border-left: 2px solid var(--line); white-space: pre-line; }
 .ww-tabs { display: flex; gap: 6px; margin-bottom: 12px; }
 .ww-tabs button { flex: 1; font-size: 14px; border: 1px solid var(--line); background: var(--card); color: var(--mute); border-radius: 10px; padding: 8px; cursor: pointer; }
 .ww-tabs button.on { color: var(--txt); border-color: var(--blue); }

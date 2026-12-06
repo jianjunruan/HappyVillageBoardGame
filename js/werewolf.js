@@ -556,11 +556,12 @@
       e_withdraw: "↩️ 退水：{list}",
       e_allWithdraw: "所有人退水",
       e_autoSheriff: "{s} 唯一留在警上，自动当选",
-      e_vote: "🗳️ {kind}{pk}：{rows}{abst}",
+      e_vote: "🗳️ {kind}{pk}\n{rows}{abst}",
+      voteLine: "• {s} {n}票 ← {by}",
       k_sheriff: "警长投票",
       k_exile: "放逐投票",
       noVotesYet: "无人得票",
-      abstList: "；弃票：{list}",
+      abstList: "\n• 弃票：{list}",
       e_pk: "⚔️ {list} 平票，进入PK发言",
       e_noExile: "🗳️ 无人出局",
       e_exiled: "🗳️ {s} 被放逐出局",
@@ -1098,11 +1099,12 @@
       e_withdraw: "↩️ Withdrew: {list}",
       e_allWithdraw: "Everyone withdrew",
       e_autoSheriff: "{s} is the only candidate left and becomes sheriff",
-      e_vote: "🗳️ {kind}{pk}: {rows}{abst}",
+      e_vote: "🗳️ {kind}{pk}\n{rows}{abst}",
+      voteLine: "• {s}: {n} votes ← {by}",
       k_sheriff: "Sheriff vote",
       k_exile: "Exile vote",
       noVotesYet: "no votes",
-      abstList: "; abstained: {list}",
+      abstList: "\n• abstained: {list}",
       e_pk: "⚔️ {list} tied: run-off speeches",
       e_noExile: "🗳️ Nobody is out",
       e_exiled: "🗳️ {s} is exiled",
@@ -1360,11 +1362,12 @@
       case "allWithdraw": return tr("e_allWithdraw");
       case "autoSheriff": return tr("e_autoSheriff", { s: s(v.s) });
       case "vote": {
-        const rows = (v.rows || []).map((r) => `${s(r.c)} ${tr("votes", { n: N(r.score) })}（${(r.by || []).map((x) => tr("seat", { n: N(x) }) + (N(x) === N(v.sheriff) && v.kind === "exile" ? "👮" : "")).join(lang() === "zh" ? "、" : ", ")}）`);
+        // one line per player voted for (shown with white-space: pre-line)
+        const rows = (v.rows || []).map((r) => tr("voteLine", { s: s(r.c), n: N(r.score), by: (r.by || []).map((x) => tr("seat", { n: N(x) }) + (N(x) === N(v.sheriff) && v.kind === "exile" ? "👮" : "")).join(lang() === "zh" ? "、" : ", ") }));
         return tr("e_vote", {
           kind: tr(v.kind === "sheriff" ? "k_sheriff" : "k_exile"),
           pk: v.pk ? tr("pkTag") : "",
-          rows: (rows.join(lang() === "zh" ? "；" : "; ") || tr("noVotesYet")) + (v.curse ? ` ${tr("curseTag")}${tr("seat", { n: N(v.curse) })}` : ""),
+          rows: (rows.join("\n") || "• " + tr("noVotesYet")) + (v.curse ? `\n• ${tr("curseTag")}${tr("seat", { n: N(v.curse) })}` : ""),
           abst: v.abst && v.abst.length ? tr("abstList", { list: list(v.abst) }) : "",
         });
       }
