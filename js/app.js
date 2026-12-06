@@ -329,9 +329,9 @@
     const where = owned === 0 ? "" : whereHtml(g, "loan-loc");
     const owner = setsAt(g).owner ? `<p class="loan-owner">👤 ${esc(t("ownerIs", { name: setsAt(g).owner }))}</p>` : "";
     // The game's own rulebook, plus the one it shares with another game (set by an admin, or "rulebookFrom" in games.json).
-    const sharedId = HVShare.resolve(games, g, info, rulebooks);
+    const sharedId = isScript(g) ? null : HVShare.resolve(games, g, info, rulebooks);
     const shared = sharedId && games.find((x) => x.id === sharedId);
-    const bookLinks = [
+    const bookLinks = isScript(g) ? [] : [
       rulebooks[g.id] && [g.id, t("rulebook")],
       shared && [shared.id, t("rulebookBase", { name: gameName(shared) })],
     ].filter(Boolean);
@@ -345,6 +345,95 @@
           .join("")}</p>`
       : "";
     return summary.replace("</p>", ` ${where}</p>`) + owner + book + (rows.length ? `<ul class="loan-list">${rows.join("")}</ul>` : "");
+  }
+
+  // ---------- 剧本杀 files and hosts (主持人) ----------
+  // Everyone sees who hosts the script; admins and its hosts see the files (private bucket, signed links);
+  // admins add / remove hosts (registered players) and upload / delete files.
+  let script = null; // { game, hosts, files, players, err, loading }
+  const fmtSize = (n) => (n == null ? "" : n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+  async function loadScript(g, message = "", messageOk = false) {
+    if (!script || script.game !== g.id) script = { game: g.id, hosts: null, files: [], players: null, err: null };
+    script.loading = true;
+    renderScriptBox(g, message, messageOk);
+    try {
+      const [hosts, files, players] = await Promise.all([
+        HVLoans.scriptHosts(g.id),
+        HVLoans.user ? HVLoans.scriptFiles(g.id) : [],
+        adminOK ? HVLoans.playersToPick().catch(() => []) : null,
+      ]);
+      if (!script || script.game !== g.id) return; // another game was opened meanwhile
+      Object.assign(script, { hosts, files, players, err: null });
+    } catch (err) {
+      if (!script || script.game !== g.id) return;
+      script.err = err;
+    }
+    script.loading = false;
+    if (currentGameId() === g.id) renderScriptBox(g, message, messageOk);
+  }
+  function renderScriptBox(g, message = "", messageOk = false) {
+    const box = els.detailBody.querySelector("#script-box");
+    if (!box || !script || script.game !== g.id) return;
+    const st = script;
+    const head = `<h3 class="script-title">${esc(t("scriptTitle"))}</h3>`;
+    if (st.hosts == null) {
+      box.innerHTML = head + `<p class="hint">${esc(st.err ? t("scriptLoadFailed", { msg: st.err.message }) : t("scriptLoading"))}</p>`;
+      return;
+    }
+    const hostName = (h) => h.name || t("scriptHostNoName");
+    const iHost = Boolean(HVLoans.userId) && st.hosts.some((h) => h.user_id === HVLoans.userId);
+    const hostsHtml = st.hosts.length
+      ? `<p class="script-hosts">${adminOK
+          ? `${esc(t("scriptHosts", { names: "" }))}${st.hosts
+              .map((h) => `<span class="chip script-host">${esc(hostName(h))}<button type="button" class="script-x" data-host-remove="${esc(h.user_id)}" data-name="${esc(hostName(h))}" aria-label="${esc(t("scriptHostRemove", { name: hostName(h) }))}">✕</button></span>`)
+              .join("")}`
+          : esc(t("scriptHosts", { names: st.hosts.map(hostName).join(HVI18n.lang === "zh" ? "、" : ", ") }))}</p>`
+      : `<p class="hint">${esc(t("scriptNoHosts"))}</p>`;
+    let body = "";
+    if (adminOK || iHost) {
+      const files = st.files || [];
+      body = (iHost && !adminOK ? `<p class="hint">${esc(t("scriptYouHost"))}</p>` : "") +
+        (files.length
+          ? `<ul class="script-files">${files
+              .map((f) => `<li><span class="rulebook-item">${f.url ? `<a href="${esc(f.url)}" target="_blank" rel="noopener">📄 ${esc(f.name)} ↗</a>` : `📄 ${esc(f.name)}`}${
+                f.url ? `<button class="link-btn pdf-preview-btn" type="button" data-preview="${esc(f.url)}" data-preview-title="${esc(f.name)}">👁 ${esc(t("preview"))}</button>` : ""
+              }</span><small>${esc(fmtSize(f.size))}</small>${adminOK ? `<button class="link-btn" type="button" data-script-delete="${f.id}">${esc(t("scriptDelete"))}</button>` : ""}</li>`)
+              .join("")}</ul>`
+          : `<p class="hint">${esc(t("scriptNoFiles"))}</p>`);
+    } else {
+      body = `<p class="script-locked">${esc(t("scriptLocked"))}</p>` +
+        (HVLoans.user ? "" : `<p><a class="btn ghost btn-sm" href="account.html?next=${encodeURIComponent(`index.html#/game/${g.id}`)}">${esc(t("scriptHostSignIn"))}</a></p>`);
+    }
+    let admin = "";
+    if (adminOK) {
+      const taken = new Set(st.hosts.map((h) => h.user_id));
+      const opts = (st.players || []).filter((p) => p.name && !taken.has(p.user_id)).map((p) => `<option value="${esc(p.name)}"></option>`).join("");
+      admin = `<form class="loan-form script-host-form" data-host-add>
+          <label>🎭 ${esc(t("scriptHostAdd"))}<input name="host" list="script-players" autocomplete="off" placeholder="${esc(t("scriptHostAddPh"))}" required></label>
+          <datalist id="script-players">${opts}</datalist>
+          <button class="btn ghost" type="submit">${esc(t("scriptHostAdd"))}</button>
+        </form>
+        <form class="loan-form script-upload-form" data-script-upload>
+          <label>${esc(t("scriptFileName"))}<input name="name" maxlength="120" placeholder="${esc(t("scriptFileNamePh"))}"></label>
+          <label>📄 ${esc(t("scriptFile"))}<input name="file" type="file" accept="application/pdf,image/jpeg,image/png,image/webp,.pdf" required></label>
+          <button class="btn ghost" type="submit">${esc(t("scriptUpload"))}</button>
+        </form>`;
+    }
+    box.innerHTML = head + hostsHtml + body + admin + (message || adminOK ? `<p class="form-error${messageOk ? " is-ok" : ""}" role="alert">${esc(message)}</p>` : "");
+  }
+  function scriptErrorText(err) {
+    if (err.code === "script-bad-type") return t("scriptBadType");
+    if (err.code === "23505") return t("loanError", { msg: err.message });
+    return loanErrorText(err);
+  }
+  async function scriptAction(g, fn, okText) {
+    try {
+      await fn();
+      await loadScript(g, okText, true);
+    } catch (err) {
+      renderScriptBox(g, scriptErrorText(err));
+      if (err.status === 401) renderAdminBar();
+    }
   }
 
   function renderLoanBox(g, message = "", messageOk = false) {
@@ -396,7 +485,9 @@
         lang: HVI18n.lang,
         esc,
       });
-      admin += `<form class="loan-form rulebook-form" data-rulebook>${baseHint}
+      if (isScript(g)) {
+        if (has) admin += `<p class="hint script-old">${esc(t("scriptOldPublic"))} <button class="link-btn" type="button" data-rulebook-delete>${esc(t("scriptOldDelete"))}</button></p>`;
+      } else admin += `<form class="loan-form rulebook-form" data-rulebook>${baseHint}
              <label>📖 ${esc(t("rulebookLabel"))}<input name="file" type="file" required></label>
              <button class="btn ghost" type="submit">${esc(t(has ? "rulebookReplace" : "rulebookUpload"))}</button>
              ${has ? `<button class="link-btn" type="button" data-rulebook-delete>${esc(t("rulebookDelete"))}</button>` : ""}
@@ -476,6 +567,8 @@
 
   // Every game has a scoreboard (score.html?game=<id>), unless it has its own page (scorer), or isn't scored at all
   // (scoring.mode "none": e.g. murder-mystery scripts and storage boxes).
+  // 剧本杀: their files are private (admins and the script's hosts only), see renderScriptBox.
+  const isScript = (g) => g.category === "roleplay";
   const scorerOf = (g) => g.scorer || ((g.scoring && g.scoring.mode === "none") || (g.tags || []).includes("Accessory") ? null : `score.html?game=${encodeURIComponent(g.id)}`);
   function openGame(id) {
     const g = games.find((x) => x.id === id);
@@ -486,10 +579,11 @@
       <p class="meta">${meta(g).join(" · ")}</p>
       ${(g.tags || []).length ? `<p class="tag-row">${g.tags.map((k) => `<span class="chip">${esc(tagLabel(k))}</span>`).join("")}</p>` : ""}
       ${scorerOf(g) || g.judge ? `<p class="scorer-link">${scorerOf(g) ? `<a class="btn" href="${esc(scorerOf(g))}">🧮 ${esc(t("scorer"))}</a>` : ""}${g.judge ? ` <a class="btn" href="${esc(g.judge)}?game=${encodeURIComponent(g.id)}">🐺 ${esc(t("judge"))}</a>` : ""}</p>` : ""}
-      ${HVLoans.enabled ? `<div id="loan-box" class="loan-box"></div><div id="pdf-preview" class="pdf-preview" hidden></div>` : ""}
+      ${HVLoans.enabled ? `<div id="loan-box" class="loan-box"></div>${isScript(g) ? `<div id="script-box" class="script-box"></div>` : ""}<div id="pdf-preview" class="pdf-preview" hidden></div>` : ""}
       <p class="description">${esc(loc(g.description))}</p>
       ${renderLinks(g.links)}`;
     renderLoanBox(g);
+    if (HVLoans.enabled && isScript(g)) loadScript(g);
     document.title = `${gameName(g)} · ${t("siteName")}`;
     if (!els.dialog.open) els.dialog.showModal();
   }
@@ -567,6 +661,26 @@
     if (field) field.hidden = !e.target.value.trim();
   });
   els.detailBody.addEventListener("submit", async (e) => {
+    const hostForm = e.target.closest("[data-host-add]");
+    const upForm = e.target.closest("[data-script-upload]");
+    if ((hostForm || upForm) && script) {
+      e.preventDefault();
+      const g = games.find((x) => x.id === currentGameId());
+      if (!g) return;
+      if (hostForm) {
+        const typed = hostForm.elements.host.value.trim().toLowerCase();
+        const p = (script.players || []).find((x) => x.name && x.name.trim().toLowerCase() === typed);
+        if (!p) return renderScriptBox(g, t("scriptHostPick"));
+        if (script.hosts.some((h) => h.user_id === p.user_id)) return renderScriptBox(g, t("scriptHostAlready", { name: p.name }));
+        hostForm.querySelector("button").disabled = true;
+        return void scriptAction(g, () => HVLoans.addScriptHost(g.id, p.user_id), t("scriptHostAdded", { name: p.name }));
+      }
+      const file = upForm.elements.file.files[0];
+      if (!file) return renderScriptBox(g, t("rulebookPick"));
+      upForm.querySelector("button").disabled = true;
+      els.detailBody.querySelector("#script-box .form-error").textContent = t("scriptUploading");
+      return void scriptAction(g, () => HVLoans.uploadScriptFile(g.id, file, upForm.elements.name.value), t("scriptUploaded"));
+    }
     const shareForm = e.target.closest("[data-share]");
     if (shareForm) {
       e.preventDefault();
@@ -687,6 +801,19 @@
   });
 
   els.detailBody.addEventListener("click", async (e) => {
+    const hostX = e.target.closest("[data-host-remove]");
+    const fileX = e.target.closest("[data-script-delete]");
+    if ((hostX || fileX) && script) {
+      const g = games.find((x) => x.id === currentGameId());
+      if (!g) return;
+      if (hostX) {
+        if (!confirm(t("scriptHostRemoveConfirm", { name: hostX.dataset.name }))) return;
+        return void scriptAction(g, () => HVLoans.removeScriptHost(g.id, hostX.dataset.hostRemove), t("scriptHostRemoved"));
+      }
+      const f = (script.files || []).find((x) => x.id === Number(fileX.dataset.scriptDelete));
+      if (!f || !confirm(t("scriptDeleteConfirm", { name: f.name }))) return;
+      return void scriptAction(g, () => HVLoans.deleteScriptFile(f), t("scriptDeleted"));
+    }
     if (e.target.closest("[data-rulebook-delete]")) {
       const g = games.find((x) => x.id === currentGameId());
       if (!g || !confirm(t("rulebookDeleteConfirm", { name: gameName(g) }))) return;

@@ -16,6 +16,7 @@ window.HVLoans = (() => {
   const STAFF_FIELDS = "id,name,phone,wechat,xhs,wechat_qr,xhs_qr";
   const QR_BUCKET = "staff-qr";
   const WISH_PHOTO_BUCKET = "game-wish-photos"; // 想玩桌游 photos (anyone can add)
+  const SCRIPT_BUCKET = "script-files"; // 剧本杀 files: private, admins and the script's hosts only
 
   function readSession() {
     try {
@@ -366,6 +367,67 @@ window.HVLoans = (() => {
     },
     async deleteRulebook(gameId) {
       await storage(`/object/${rulebookPath(gameId)}`, { method: "DELETE", admin: true });
+    },
+    // ---------- 剧本杀 files (private bucket) and hosts (主持人) ----------
+    // Who hosts a script: [{ user_id, name }] (name: their account nickname, "" if they have no profile yet).
+    async scriptHosts(gameId) {
+      const rows = await request(`/rest/v1/script_hosts?game_id=eq.${encodeURIComponent(gameId)}&select=user_id,created_at&order=created_at.asc`);
+      if (!rows.length) return [];
+      const ids = rows.map((r) => r.user_id);
+      const profs = await request(`/rest/v1/profiles?user_id=in.(${ids.map(encodeURIComponent).join(",")})&select=user_id,name`);
+      const name = new Map(profs.map((p) => [p.user_id, p.name]));
+      return rows.map((r) => ({ user_id: r.user_id, name: name.get(r.user_id) || "" }));
+    },
+    // Registered players to pick a host from: [{ user_id, name }], by name.
+    playersToPick: () => request("/rest/v1/profiles?select=user_id,name&order=name.asc&limit=5000"),
+    addScriptHost: (gameId, userId) =>
+      request("/rest/v1/script_hosts", { method: "POST", admin: true, prefer: "return=minimal", body: { game_id: gameId, user_id: userId } }),
+    async removeScriptHost(gameId, userId) {
+      const rows = await request(`/rest/v1/script_hosts?game_id=eq.${encodeURIComponent(gameId)}&user_id=eq.${encodeURIComponent(userId)}&select=user_id`, {
+        method: "DELETE",
+        admin: true,
+        prefer: "return=representation",
+      });
+      if (!rows.length) throw Object.assign(new Error("Nothing deleted"), { code: "nothing-updated" });
+    },
+    // A script's files with signed links valid for 2 hours: [{ id, name, path, size, created_at, url }].
+    // Admins and the script's hosts; anyone else gets [].
+    async scriptFiles(gameId) {
+      if (!session) return [];
+      const rows = await request(`/rest/v1/script_files?game_id=eq.${encodeURIComponent(gameId)}&select=id,name,path,size,created_at&order=created_at.asc,id.asc`, { admin: true });
+      if (!rows.length) return [];
+      const signed = await storage(`/object/sign/${SCRIPT_BUCKET}`, { method: "POST", admin: true, json: { expiresIn: 7200, paths: rows.map((r) => r.path) } });
+      const url = new Map((signed || []).filter((s) => s.signedURL).map((s) => [s.path, `${base}/storage/v1${s.signedURL}`]));
+      return rows.map((r) => ({ ...r, url: url.get(r.path) || null }));
+    },
+    // Admins: uploads a PDF or picture under a random name and records the name to show (the file's own name if empty).
+    async uploadScriptFile(gameId, file, name) {
+      if (!file) throw Object.assign(new Error("No file"), { code: "rulebook-none" });
+      const head = await file.slice(0, 12).arrayBuffer().then((b) => new Uint8Array(b)).catch(() => new Uint8Array());
+      const starts = (...bytes) => bytes.every((x, i) => head[i] === x);
+      const kind =
+        file.type === "application/pdf" || /\.pdf$/i.test(file.name || "") || starts(0x25, 0x50, 0x44, 0x46) ? ["pdf", "application/pdf"]
+        : file.type === "image/png" || starts(0x89, 0x50, 0x4e, 0x47) ? ["png", "image/png"]
+        : file.type === "image/webp" || (starts(0x52, 0x49, 0x46, 0x46) && head[8] === 0x57) ? ["webp", "image/webp"]
+        : file.type === "image/jpeg" || starts(0xff, 0xd8, 0xff) ? ["jpg", "image/jpeg"]
+        : null;
+      if (!kind) throw Object.assign(new Error("Not a PDF or picture"), { code: "script-bad-type" });
+      if (file.size > RULEBOOK_MAX) throw Object.assign(new Error("Too big"), { code: "rulebook-too-big" });
+      const bytes = new Uint8Array(12);
+      crypto.getRandomValues(bytes);
+      const path = `${gameId}/${[...bytes].map((b) => b.toString(16).padStart(2, "0")).join("")}.${kind[0]}`;
+      await storage(`/object/${SCRIPT_BUCKET}/${path}`, { method: "POST", admin: true, body: file, headers: { "Content-Type": kind[1] } });
+      const label = (String(name || "").trim() || String(file.name || "").replace(/\.[^.]+$/, "").trim() || kind[0].toUpperCase()).slice(0, 120);
+      try {
+        await request("/rest/v1/script_files", { method: "POST", admin: true, prefer: "return=minimal", body: { game_id: gameId, name: label, path, size: file.size } });
+      } catch (err) {
+        await storage(`/object/${SCRIPT_BUCKET}/${path}`, { method: "DELETE", admin: true }).catch(() => {});
+        throw err;
+      }
+    },
+    async deleteScriptFile(file) {
+      await storage(`/object/${SCRIPT_BUCKET}/${file.path}`, { method: "DELETE", admin: true }).catch(() => {}); // already gone is fine
+      await adminDelete("script_files", file.id);
     },
     history: (gameId, limit = 10) =>
       request(`/rest/v1/loans?game_id=eq.${encodeURIComponent(gameId)}&order=loaned_at.desc&limit=${limit}&select=${LOAN_FIELDS}`),

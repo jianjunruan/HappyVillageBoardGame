@@ -197,6 +197,88 @@ drop policy if exists "Admins can delete rulebooks" on storage.objects;
 create policy "Admins can delete rulebooks" on storage.objects
   for delete to authenticated using (bucket_id = 'rulebooks' and public.is_admin());
 
+-- 剧本杀 files (games with category "roleplay" in games.json): uploaded into the PRIVATE Storage bucket
+-- "script-files" (<game id>/<random>.<ext>), so a script's booklets and clues don't get spoiled. Only admins and the
+-- script's hosts (主持人, registered players an admin adds per game) can list and open them; only admins upload or
+-- delete. Everyone can see who hosts a script. (Files uploaded before this went into the public "rulebooks" bucket;
+-- the website no longer shows those for 剧本杀 and admins should delete them there.)
+create table if not exists public.script_hosts (
+  game_id text not null check (char_length(game_id) between 1 and 100),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (game_id, user_id)
+);
+-- True when the signed-in player hosts this script.
+create or replace function public.is_script_host(p_game text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select auth.uid() is not null and exists (select 1 from public.script_hosts where game_id = p_game and user_id = auth.uid());
+$$;
+alter table public.script_hosts enable row level security;
+drop policy if exists "Anyone can view script hosts" on public.script_hosts;
+create policy "Anyone can view script hosts" on public.script_hosts for select using (true);
+drop policy if exists "Admins can add script hosts" on public.script_hosts;
+create policy "Admins can add script hosts" on public.script_hosts for insert to authenticated with check (public.is_admin());
+drop policy if exists "Admins can remove script hosts" on public.script_hosts;
+create policy "Admins can remove script hosts" on public.script_hosts for delete to authenticated using (public.is_admin());
+revoke all on public.script_hosts from anon, authenticated;
+grant select (game_id, user_id, created_at) on public.script_hosts to anon, authenticated;
+grant insert (game_id, user_id) on public.script_hosts to authenticated;  -- admins only (policy)
+grant delete on public.script_hosts to authenticated;                    -- admins only (policy)
+revoke execute on function public.is_script_host(text) from public;
+grant execute on function public.is_script_host(text) to anon, authenticated;
+
+-- The files' names as shown on the site (the stored names are random). Admins and the script's hosts only.
+create table if not exists public.script_files (
+  id bigint generated always as identity primary key,
+  game_id text not null check (char_length(game_id) between 1 and 100),
+  name text not null check (char_length(trim(name)) between 1 and 120),
+  path text not null unique check (path ~ '^[a-z0-9-]{1,100}/[0-9a-f]{24}\.(pdf|jpg|png|webp)$'),
+  size bigint check (size is null or size >= 0),
+  created_at timestamptz not null default now()
+);
+create index if not exists script_files_by_game on public.script_files (game_id, created_at);
+alter table public.script_files enable row level security;
+drop policy if exists "Admins and hosts can view script files" on public.script_files;
+create policy "Admins and hosts can view script files" on public.script_files for select to authenticated
+  using (public.is_admin() or public.is_script_host(game_id));
+drop policy if exists "Admins can add script files" on public.script_files;
+create policy "Admins can add script files" on public.script_files for insert to authenticated
+  with check (public.is_admin() and split_part(path, '/', 1) = game_id);
+drop policy if exists "Admins can rename script files" on public.script_files;
+create policy "Admins can rename script files" on public.script_files for update to authenticated
+  using (public.is_admin()) with check (public.is_admin());
+drop policy if exists "Admins can delete script files" on public.script_files;
+create policy "Admins can delete script files" on public.script_files for delete to authenticated using (public.is_admin());
+revoke all on public.script_files from anon, authenticated;
+grant select (id, game_id, name, path, size, created_at) on public.script_files to authenticated;
+grant insert (game_id, name, path, size) on public.script_files to authenticated;  -- admins only (policy)
+grant update (name) on public.script_files to authenticated;                       -- admins only (policy)
+grant delete on public.script_files to authenticated;                              -- admins only (policy)
+
+-- The private bucket (public = false: no public links; opened with short-lived signed links). PDFs and pictures,
+-- up to 50 MB each.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('script-files', 'script-files', false, 52428800, array['application/pdf', 'image/jpeg', 'image/png', 'image/webp'])
+on conflict (id) do update
+  set public = false, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
+drop policy if exists "Admins and hosts can open script files" on storage.objects;
+create policy "Admins and hosts can open script files" on storage.objects for select to authenticated
+  using (bucket_id = 'script-files' and (public.is_admin() or public.is_script_host(split_part(name, '/', 1))));
+drop policy if exists "Admins can upload script files" on storage.objects;
+create policy "Admins can upload script files" on storage.objects for insert to authenticated
+  with check (bucket_id = 'script-files' and public.is_admin());
+drop policy if exists "Admins can replace script files" on storage.objects;
+create policy "Admins can replace script files" on storage.objects for update to authenticated
+  using (bucket_id = 'script-files' and public.is_admin()) with check (bucket_id = 'script-files' and public.is_admin());
+drop policy if exists "Admins can delete script files" on storage.objects;
+create policy "Admins can delete script files" on storage.objects for delete to authenticated
+  using (bucket_id = 'script-files' and public.is_admin());
+
 -- Game score records (the Flip 7 scorer and score.html). Anyone can save a finished game and everyone can see them;
 -- only admins can change or delete a record afterwards (e.g. fix a name, or remove a test or a duplicate).
 create table if not exists public.game_scores (
