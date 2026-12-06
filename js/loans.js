@@ -390,13 +390,13 @@ window.HVLoans = (() => {
       });
       if (!rows.length) throw Object.assign(new Error("Nothing deleted"), { code: "nothing-updated" });
     },
-    // A script's files with signed links valid for 2 hours: [{ id, name, path, size, created_at, url }].
+    // A script's files with signed links valid for 8 hours: [{ id, name, path, size, created_at, url }].
     // Admins and the script's hosts; anyone else gets [].
     async scriptFiles(gameId) {
       if (!session) return [];
       const rows = await request(`/rest/v1/script_files?game_id=eq.${encodeURIComponent(gameId)}&select=id,name,path,size,created_at&order=created_at.asc,id.asc`, { admin: true });
       if (!rows.length) return [];
-      const signed = await storage(`/object/sign/${SCRIPT_BUCKET}`, { method: "POST", admin: true, json: { expiresIn: 7200, paths: rows.map((r) => r.path) } });
+      const signed = await storage(`/object/sign/${SCRIPT_BUCKET}`, { method: "POST", admin: true, json: { expiresIn: 28800, paths: rows.map((r) => r.path) } });
       const url = new Map((signed || []).filter((s) => s.signedURL).map((s) => [s.path, `${base}/storage/v1${s.signedURL}`]));
       return rows.map((r) => ({ ...r, url: url.get(r.path) || null }));
     },
