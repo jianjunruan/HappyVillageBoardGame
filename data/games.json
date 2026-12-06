@@ -3299,6 +3299,7 @@
     {
       "id": "avalon",
       "name": { "zh": "抵抗组织：阿瓦隆", "en": "The Resistance: Avalon" },
+      "judge": "avalon.html",
       "scoring": { "mode": "teams", "teams": [{ "key": "good", "zh": "正义方", "en": "Good", "color": "#2c6fbb" }, { "key": "evil", "zh": "邪恶方", "en": "Evil", "color": "#8e2b2b" }] },
       "image": "images/avalon.jpg",
       "description": {

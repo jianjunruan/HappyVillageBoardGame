@@ -1,0 +1,49 @@
+/* Avalon judge (avalon.html, js/avalon.js). Builds on css/werewolf.css (same dark look, cards, seats, buttons). */
+.av-good { color: var(--blue); }
+.av-names { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px 10px; }
+.av-name { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--mute); }
+.av-name span { flex: none; width: 34px; }
+.av-name input { flex: 1; min-width: 0; padding: 7px 9px; border-radius: 8px; border: 1px solid var(--line); background: var(--card2); color: var(--txt); font: inherit; }
+
+/* quest and rejection tracks */
+.av-board { padding: 12px 14px; }
+.av-track { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.av-lbl { flex: 0 0 76px; font-size: 12px; color: var(--mute); }
+.av-q { position: relative; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--card2); border: 2px solid var(--line); font-size: 16px; }
+.av-q i { position: absolute; right: -4px; top: -6px; font-style: normal; font-size: 12px; color: var(--god); }
+.av-q.cur { border-color: var(--god); }
+.av-q.ok { background: #16325c; border-color: var(--blue); color: #cfe0ff; }
+.av-q.bad { background: #3a1416; border-color: var(--wolf); color: #ffc9cb; }
+.av-rj { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--line); }
+.av-rj.on { background: var(--wolf); border-color: var(--wolf); }
+.av-rj:last-child { border-style: dashed; }
+.av-who { margin: 4px 0 0; font-size: 14px; }
+
+/* seats */
+.ww-seat.av-yes { border-color: var(--vil); background: #10301f; }
+.ww-seat.av-yes .rl { color: var(--vil); font-size: 18px; font-weight: 800; }
+.ww-seat.av-no { border-color: var(--wolf); background: #3a1416; }
+.ww-seat.av-no .rl { color: var(--wolf); font-size: 18px; font-weight: 800; }
+.ww-seat.av-seen { opacity: 0.55; }
+
+/* the private screens (one player holds the phone) */
+.av-private { background: rgb(0 0 0 / 0.92); }
+.av-role.is-good { border-color: var(--blue); }
+.av-role.is-evil { border-color: var(--wolf); }
+.av-role-icon { font-size: 56px; line-height: 1; margin: 6px 0 0; }
+.av-know { background: var(--card2); border-radius: 10px; padding: 8px 10px; font-weight: 600; text-align: left; }
+.av-pick .ww-b { padding: 18px 12px; font-size: 18px; }
+
+/* quest cards revealed */
+.av-cards { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin: 6px 0 10px; }
+.av-card { width: 52px; height: 72px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 26px; background: var(--card2); border: 2px solid var(--line); }
+.av-card.ok { border-color: var(--blue); }
+.av-card.bad { border-color: var(--wolf); }
+
+.av-script summary { cursor: pointer; font-weight: 700; }
+.av-script ol { margin: 10px 0 0; padding-left: 20px; font-size: 14px; }
+.av-script li { margin-bottom: 6px; }
+.av-table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: center; }
+.av-table th, .av-table td { padding: 5px 2px; border-bottom: 1px solid var(--line); }
+.av-table tr.on { background: #1f2d4a; }
+.av-link { text-align: center; text-decoration: none; display: block; }
