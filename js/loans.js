@@ -510,12 +510,13 @@ window.HVLoans = (() => {
           ...(note ? { p_player_note: note } : {}),
         },
       }),
-    // Changes a table's start time ("HH:MM" or null) and note as its current host. Returns false if this browser isn't the host.
-    setTableTime: (tableId, token, time, note) =>
+    // Changes a table's start time ("HH:MM" or null), note and max players (a number, or null for no limit) as its
+    // current host. Returns false if this browser isn't the host.
+    setTableTime: (tableId, token, time, note, max) =>
       request("/rest/v1/rpc/set_event_table_time", {
         method: "POST",
         admin: "ifSignedIn",
-        body: { p_table: tableId, p_token: token, p_start_time: time || null, p_note: note ?? "" },
+        body: { p_table: tableId, p_token: token, p_start_time: time || null, p_note: note ?? "", p_max_players: max ?? null, p_set_max: true },
       }),
     // Deletes a table this browser (or signed-in account) is the host of. Returns false if it isn't.
     deleteOwnTable: (tableId, token) =>
