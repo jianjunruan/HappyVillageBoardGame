@@ -25,6 +25,9 @@
   const STR = {
     zh: {
       title: "狼人杀法官记录器",
+      voteRecTitle: "只记投票？",
+      voteRecHint: "用实体身份牌、不想在手机上发身份时，可以用投票记录器：只记录谁投了谁。",
+      voteRecOpen: "打开投票记录器",
       pubTitle: "狼人杀 · 玩家看板",
       back: "← 返回桌游",
       toggle: "EN",
@@ -108,6 +111,51 @@
       ruleDemonhunter: "猎魔人：从第二晚起可以狩猎一人：是狼人则狼人死亡，是好人则猎魔人自己死亡；女巫的毒对他无效。",
       ruleCrow: "乌鸦：每晚诅咒一人，那人第二天的放逐投票额外多一票。",
       ruleSilencer: "禁言长老：每晚选择一名玩家（可以选自己），被选中的人第二天白天不能发言（警长竞选、遗言和放逐发言都不能说话，但可以投票）；不能连续两晚禁言同一人。",
+      ruleCupid: "丘比特：第一晚连两名玩家成为情侣（可以连自己），情侣睁眼互认；一名情侣出局，另一名立即殉情（殉情不能发动技能）。如果情侣是一狼一好人（人狼恋），情侣和丘比特成为第三方，要让其他所有人出局才获胜；这时狼人和好人都要先让情侣出局才能获胜。",
+      ruleBomber: "炸弹人：好人。被投票放逐时爆炸，所有投他的玩家一起出局（不能发动技能）；被狼刀、被毒不会爆炸。",
+      ruleMech: "机械狼：狼人，夜里不和狼队见面，不能自爆。第一晚模仿一名玩家，学到他的技能：预言家 → 每晚查验一人；女巫 → 一瓶毒药；守卫 → 每晚守护一人（不能连续两晚同一人）；猎人 → 出局时可以开枪；其他身份 → 没有技能。从第二晚起使用学到的技能；其他狼人全部出局后，由他刀人。",
+      stepCupid: "丘比特",
+      stepMech: "机械狼",
+      cupidOpen: "💘 丘比特请睁眼",
+      cupidHint: "请选择两名玩家成为情侣（可以包括丘比特自己）。",
+      confirmLovers: "连 {list} 为情侣",
+      loversWake: "💘 丘比特闭眼。请情侣 {list} 睁眼互认，然后闭眼。",
+      loversMixed: "⚠️ 人狼恋：请告诉情侣和丘比特，他们三人成为第三方（要让其他所有人出局才获胜）。",
+      loversRow: "情侣",
+      lover: "情侣",
+      mechOpen: "🤖 机械狼请睁眼",
+      mechHint: "第一晚：选择要模仿的玩家，机械狼学到他的技能。",
+      confirmMimic: "模仿 {s}",
+      mechLearn: "{s} 是{role} → {skill}",
+      learn_check: "学到预言家：从第二晚起每晚查验一人",
+      learn_poison: "学到女巫：从第二晚起可以用一次毒药",
+      learn_guard: "学到守卫：从第二晚起每晚守护一人",
+      learn_shoot: "学到猎人：出局时可以开枪",
+      learn_none: "没有学到技能",
+      mechNone: "机械狼没有夜间技能：假装等待一会儿即可。",
+      mechShootHint: "机械狼学到猎人：夜里没有动作，出局时可以开枪。",
+      mechCheckHint: "机械狼（学到预言家）：选择要查验的玩家。",
+      mechPoisonHint: "机械狼（学到女巫）：要用毒药吗？（只有一瓶）",
+      mechPoisonUsed: "机械狼的毒药已经用过了。",
+      mechGuardHint: "机械狼（学到守卫）：选择今晚要守护的玩家{ban}。",
+      noPoison: "不用毒",
+      mechRow: "机械狼",
+      mimicRow: "模仿 {s} → {role}",
+      groupLovers: "💘 第三方 {n}",
+      winLovers: "💘 情侣第三方获胜",
+      loversWin: "情侣胜",
+      c_love: "殉情",
+      c_bomb: "被炸弹人炸",
+      p_lovers: "💘 丘比特连 {list} 为情侣",
+      p_loversMixed: "（人狼恋：情侣和丘比特成为第三方）",
+      p_mimic: "🤖 机械狼模仿 {s}（{role}）",
+      p_mcheck: "🤖 机械狼查验 {s} 是{res}",
+      p_mguard: "🤖 机械狼守护 {s}",
+      p_mpoison: "🤖 机械狼毒 {s}",
+      e_bomb: "💣 {s} 是炸弹人，被放逐后爆炸，带走投他的 {list}",
+      e_bombNone: "💣 {s} 是炸弹人，被放逐后爆炸，但没有人投他",
+      e_bombLost: "💣 {s} 是炸弹人，但神职已失去技能，没有爆炸",
+      e_win_lovers: "🏆 只剩情侣和丘比特，情侣第三方获胜",
       ruleMagician: "魔术师：每晚最先睁眼，可以交换两个人的号码牌，当晚所有对这两人的技能互换对象；每人整局只能被交换一次。",
       groupGods: "神职",
       groupWolves: "狼人阵营",
@@ -517,6 +565,9 @@
     },
     en: {
       title: "Werewolf judge",
+      voteRecTitle: "Only the votes?",
+      voteRecHint: "Playing with real role cards and don't want to deal roles on the phone? The vote recorder only records who voted for whom.",
+      voteRecOpen: "Open the vote recorder",
       pubTitle: "Werewolf · players' board",
       back: "← Back to games",
       toggle: "中文",
@@ -599,6 +650,51 @@
       ruleDemonhunter: "Demon Hunter: from night 2 may hunt a player: a werewolf dies, a good player means the hunter dies. Immune to the witch's poison.",
       ruleCrow: "Crow: each night curses a player, who gets one extra vote in the next day's exile vote.",
       ruleSilencer: "Silencing Elder: each night picks a player (themself allowed), who may not speak the next day (no campaign speech, last words or exile speech, but they still vote); not the same player two nights running.",
+      ruleCupid: "Cupid: on the first night links two players as lovers (themself allowed), who wake to see each other; when one lover is out the other dies at once of grief (no skills). If the lovers are one wolf and one good player, the lovers and Cupid become a third side that wins when everyone else is out; the wolves and the good side then must also get the lovers out to win.",
+      ruleBomber: "Bomber: good side. When exiled by the day vote he explodes and every player who voted for him is out too (no skills); being killed by the wolves or poisoned doesn't set him off.",
+      ruleMech: "Mechanical Wolf: a wolf who doesn't meet the pack and can't self-destruct. On the first night imitates a player and learns their skill: Seer → check one player each night; Witch → one poison; Defender → protect one player each night (not the same one two nights running); Hunter → shoots when out; any other role → no skill. Uses the skill from the second night; makes the kill once the other wolves are out.",
+      stepCupid: "Cupid",
+      stepMech: "Mech Wolf",
+      cupidOpen: "💘 Cupid, wake up",
+      cupidHint: "Pick two players to become lovers (Cupid may pick themself).",
+      confirmLovers: "Link {list}",
+      loversWake: "💘 Cupid, close your eyes. Lovers {list}, wake up and see each other, then close your eyes.",
+      loversMixed: "⚠️ Wolf and good player in love: tell the lovers and Cupid that the three of them are now a third side (they win when everyone else is out).",
+      loversRow: "Lovers",
+      lover: "Lover",
+      mechOpen: "🤖 Mechanical Wolf, wake up",
+      mechHint: "First night: pick a player to imitate; the Mechanical Wolf learns their skill.",
+      confirmMimic: "Imitate {s}",
+      mechLearn: "{s} is the {role} → {skill}",
+      learn_check: "learned the Seer: checks one player each night from the second night",
+      learn_poison: "learned the Witch: one poison from the second night",
+      learn_guard: "learned the Defender: protects one player each night from the second night",
+      learn_shoot: "learned the Hunter: shoots when out",
+      learn_none: "learned no skill",
+      mechNone: "The Mechanical Wolf has no night skill: just wait a moment.",
+      mechShootHint: "The Mechanical Wolf learned the Hunter: nothing at night, shoots when out.",
+      mechCheckHint: "Mechanical Wolf (Seer skill): pick a player to check.",
+      mechPoisonHint: "Mechanical Wolf (Witch skill): use the poison? (only one)",
+      mechPoisonUsed: "The Mechanical Wolf's poison is used up.",
+      mechGuardHint: "Mechanical Wolf (Defender skill): pick a player to protect tonight{ban}.",
+      noPoison: "No poison",
+      mechRow: "Mech Wolf",
+      mimicRow: "imitates {s} → {role}",
+      groupLovers: "💘 Third side {n}",
+      winLovers: "💘 The lovers' side wins",
+      loversWin: "Lovers win",
+      c_love: "died of grief",
+      c_bomb: "blown up by the Bomber",
+      p_lovers: "💘 Cupid linked {list} as lovers",
+      p_loversMixed: " (wolf and good player: the lovers and Cupid are now a third side)",
+      p_mimic: "🤖 The Mechanical Wolf imitated {s} ({role})",
+      p_mcheck: "🤖 The Mechanical Wolf checked {s}: {res}",
+      p_mguard: "🤖 The Mechanical Wolf protected {s}",
+      p_mpoison: "🤖 The Mechanical Wolf poisoned {s}",
+      e_bomb: "💣 {s} was the Bomber and blew up everyone who voted for him: {list}",
+      e_bombNone: "💣 {s} was the Bomber, but nobody voted for him: no one blown up",
+      e_bombLost: "💣 {s} was the Bomber, but the gods have lost their powers: no explosion",
+      e_win_lovers: "🏆 Only the lovers and Cupid are left: the lovers' side wins",
       ruleMagician: "Magician: wakes first each night and may swap two players' number cards: that night every skill aimed at one goes to the other. Each player can be swapped once a game.",
       groupGods: "Gods",
       groupWolves: "Werewolf side",
@@ -1007,6 +1103,7 @@
     nightmare: { zh: "梦魇", en: "Nightmare", c: "wolf", side: "wolf" },
     bloodmoon: { zh: "血月使徒", en: "Blood Moon Apostle", c: "wolf", side: "wolf" },
     hiddenwolf: { zh: "隐狼", en: "Hidden Wolf", c: "wolf", side: "wolf" },
+    mech: { zh: "机械狼", en: "Mechanical Wolf", c: "wolf", side: "wolf" },
     vil: { zh: "平民", en: "Villager", c: "vil", side: "vil" },
     seer: { zh: "预言家", en: "Seer", c: "god", side: "god" },
     witch: { zh: "女巫", en: "Witch", c: "god", side: "god" },
@@ -1022,6 +1119,8 @@
     demonhunter: { zh: "猎魔人", en: "Demon Hunter", c: "god", side: "god" },
     crow: { zh: "乌鸦", en: "Crow", c: "god", side: "god" },
     silencer: { zh: "禁言长老", en: "Silencing Elder", c: "god", side: "god" },
+    cupid: { zh: "丘比特", en: "Cupid", c: "god", side: "god" },
+    bomber: { zh: "炸弹人", en: "Bomber", c: "god", side: "god" },
     magician: { zh: "魔术师", en: "Magician", c: "god", side: "god" },
     bear: { zh: "熊", en: "Bear", c: "god", side: "god" },
     fox: { zh: "狐狸", en: "Fox", c: "god", side: "god" },
@@ -1031,14 +1130,14 @@
   };
   // Every special role a board can use, grouped for the 自选角色 picker.
   const SPECIAL_GROUPS = [
-    ["groupGods", ["seer", "witch", "hunter", "guard", "idiot", "knight", "elder", "scapegoat", "gravekeeper", "psychic", "dreamer", "demonhunter", "crow", "silencer", "magician"]],
+    ["groupGods", ["seer", "witch", "hunter", "guard", "idiot", "knight", "elder", "scapegoat", "gravekeeper", "psychic", "dreamer", "demonhunter", "crow", "silencer", "magician", "cupid", "bomber"]],
     ["groupAnimals", ["bear", "fox", "penguin", "rooster"]],
-    ["groupWolves", ["wolfking", "whitewolf", "beauty", "gargoyle", "evilknight", "nightmare", "bloodmoon", "hiddenwolf"]],
+    ["groupWolves", ["wolfking", "whitewolf", "beauty", "gargoyle", "evilknight", "nightmare", "bloodmoon", "hiddenwolf", "mech"]],
     ["groupSolo", ["piper"]],
   ];
   const SPECIALS = SPECIAL_GROUPS.flatMap((g) => g[1]);
   // Wolves that don't wake with the pack (they make the kill once the others are out), and wolves that can self-destruct.
-  const LONE_WOLVES = ["gargoyle", "hiddenwolf"];
+  const LONE_WOLVES = ["gargoyle", "hiddenwolf", "mech"];
   const CAN_EXPLODE = ["wolf", "wolfking", "whitewolf", "evilknight", "nightmare", "bloodmoon"];
   const BOARDS = {
     beauty: { zh: "预女猎骑·狼美人", en: "Seer, Witch, Hunter, Knight · Wolf Beauty", specials: ["beauty", "seer", "witch", "hunter", "knight"], wolves: 3 },
@@ -1091,6 +1190,7 @@
       lastGuard: null, piped: [], elderHit: false, powersLost: false,
       lastFear: null, fear: null, lastDream: null, swapped: [], curse: null, lastExiled: null, bloodNight: 0,
       lastFreeze: null, frozen: null, frozenList: [], foxDone: false, lastSilence: null, silence: null,
+      lovers: [], mech: null, mechLastGuard: null,
       elect: { stage: "signup", cands: [], withdrawn: [] }, vote: null, seq: 0,
     };
   }
@@ -1112,6 +1212,7 @@
       if (!S.piped) S.piped = [];
       if (!S.swapped) S.swapped = [];
       if (!S.frozenList) S.frozenList = [];
+      if (!S.lovers) S.lovers = [];
       return;
     }
     S = fresh();
@@ -1190,6 +1291,11 @@
         if (v.fox && v.fox.length) parts.push(tr("p_fox", { list: list(v.fox, roleOf), res: tr(v.foxWolf ? "foxWolf" : "foxClear") }));
         if (v.pipe && v.pipe.length) parts.push(tr("p_pipe", { list: list(v.pipe, roleOf) }));
         if (v.elder) parts.push(tr("p_elder"));
+        if (v.mguard) parts.unshift(tr("p_mguard", { s: s(v.mguard) }));
+        if (v.mimic) parts.push(tr("p_mimic", { s: s(v.mimic), role: rn(v.mrole) }));
+        if (v.mcheck) parts.push(tr("p_mcheck", { s: s(v.mcheck), res: tr(v.mres ? "wolfWord" : "goodWord") }));
+        if (v.mpoison) parts.push(tr("p_mpoison", { s: s(v.mpoison) }));
+        if (v.lovers && v.lovers.length === 2) parts.unshift(tr("p_lovers", { list: list(v.lovers, roleOf) }) + (v.mixed ? tr("p_loversMixed") : ""));
         return parts.join(lang() === "zh" ? "；" : "; ");
       }
       case "death": return tr("e_death", { s: s(v.s), cause: tr("c_" + (CAUSES.includes(v.cause) ? v.cause : "wolf")) });
@@ -1197,12 +1303,15 @@
       case "hunterCharm": return tr("e_hunterCharm");
       case "beautyDuel": return tr("e_beautyDuel", { s: s(v.s) });
       case "beautyCharm": return tr("e_beautyCharm", { s: s(v.s) });
-      case "win": return tr("e_win_" + (["good", "god", "vil", "all", "piper"].includes(v.w) ? v.w : "good"));
+      case "win": return tr("e_win_" + (["good", "god", "vil", "all", "piper", "lovers"].includes(v.w) ? v.w : "good"));
       case "elderLost": return tr("e_elderLost");
       case "take": return tr("e_take", { s: s(v.s), t: s(v.t) });
       case "bear": return tr(v.g ? "e_bear" : "e_bearQuiet");
       case "rooster": return tr("e_rooster");
       case "silence": return tr("e_silence", { s: s(v.s) });
+      case "bomb": return tr("e_bomb", { s: s(v.s), list: list(v.list, roleOf) });
+      case "bombNone": return tr("e_bombNone", { s: s(v.s) });
+      case "bombLost": return tr("e_bombLost", { s: s(v.s) });
       case "bloodmoon": return tr("e_bloodmoon", { s: s(v.s) });
       case "immune": return tr("e_immune", { s: s(v.s) });
       case "noShot2": return tr("e_noShot2", { s: s(v.s), cause: tr("c_" + (CAUSES.includes(v.cause) ? v.cause : "wolf")) });
@@ -1239,8 +1348,8 @@
       default: return "";
     }
   }
-  const CAUSES = ["duel", "duelFail", "charm", "wolf", "poison", "exile", "shot", "explode", "goat", "backlash", "dream", "hunt", "take"];
-  const PUBLIC_CAUSES = ["exile", "shot", "explode", "duel", "duelFail", "goat", "take"]; // night deaths stay "out"
+  const CAUSES = ["duel", "duelFail", "charm", "wolf", "poison", "exile", "shot", "explode", "goat", "backlash", "dream", "hunt", "take", "love", "bomb"];
+  const PUBLIC_CAUSES = ["exile", "shot", "explode", "duel", "duelFail", "goat", "take", "bomb"]; // night deaths stay "out"
 
   function needCounts() {
     const c = { wolf: S.cfg.wolves, vil: S.cfg.vils };
@@ -1260,8 +1369,8 @@
 
   // ---------- deaths and the win ----------
   let applyingNight = false; // deaths announced in the morning go out as one public line
-  // Causes that stop a shot (hunter, wolf king): poison, dying with the beauty, dying in a dream, backlash.
-  const NO_SHOT = ["poison", "charm", "dream", "backlash"];
+  // Causes that stop a shot (hunter, wolf king): poison, dying with the beauty or a lover, dying in a dream, backlash, the bomber.
+  const NO_SHOT = ["poison", "charm", "dream", "backlash", "love", "bomb"];
   const NIGHT_CAUSES = ["wolf", "poison", "dream", "hunt", "backlash", "charm"];
   function kill(seat, cause) {
     const p = P(seat);
@@ -1275,13 +1384,13 @@
     p.cause = cause;
     p.at = phaseKey();
     L("death", { s: seat, cause });
-    if (cause === "charm" && !applyingNight) PL("out", { s: seat });
+    if ((cause === "charm" || cause === "love") && !applyingNight) PL("out", { s: seat });
     // The village killing the elder takes every good role's power away.
     if (p.role === "elder" && ["exile", "poison", "shot", "goat"].includes(cause) && !S.powersLost) {
       S.powersLost = true;
       L("elderLost");
     }
-    if (p.role === "hunter" || p.role === "wolfking") {
+    if (p.role === "hunter" || p.role === "wolfking" || (p.role === "mech" && S.mech && S.mech.learn === "shoot")) {
       const feared = (S.fear === seat || S.frozen === seat) && NIGHT_CAUSES.includes(cause);
       if (p.role === "hunter" && S.powersLost) {} // no powers left: no shot (the log already says why)
       else if (NO_SHOT.includes(cause) || (p.role === "wolfking" && cause === "explode") || feared) L("noShot2", { s: seat, cause: feared ? "wolf" : cause });
@@ -1295,18 +1404,43 @@
         kill(S.charm, "charm");
       }
     }
+    // One lover out: the other dies of grief at once.
+    const o = loverOf(seat);
+    if (o && P(o) && P(o).alive) kill(o, "love");
   }
+  // Cupid's lovers. One wolf and one good player in love: the lovers and Cupid become a third side.
+  const loverOf = (seat) => (S.lovers && S.lovers.length === 2 && S.lovers.includes(seat) ? S.lovers.find((x) => x !== seat) : null);
+  const loversMixed = () => Boolean(S.lovers && S.lovers.length === 2 && isWolf(S.lovers[0]) !== isWolf(S.lovers[1]));
+  const team = (p) => (loversMixed() && (S.lovers.includes(p.seat) || p.role === "cupid") ? "lovers" : sideOf(p.role));
+  // The deaths plus whoever dies with them (the beauty's charmed player, a lover), for showing before they happen.
+  function withChain(deaths, charm) {
+    const d = deaths.slice(), in_ = (x) => d.some((y) => y[0] === x);
+    for (let i = 0; i < d.length; i++) {
+      const x = d[i][0];
+      if (roleAt(x) === "beauty" && charm && !in_(charm) && P(charm) && P(charm).alive) d.push([charm, "charm"]);
+      const o = loverOf(x);
+      if (o && !in_(o) && P(o).alive) d.push([o, "love"]);
+    }
+    return d;
+  }
+  // What the mechanical wolf learns from the player he imitates.
+  const LEARN = { seer: "check", witch: "poison", guard: "guard", hunter: "shoot" };
+  const learnOf = (r) => LEARN[r] || "none";
   function checkWin() {
     if (S.phase === "setup") return;
     const a = alive();
-    const w = a.filter((p) => sideOf(p.role) === "wolf").length;
-    const g = a.filter((p) => sideOf(p.role) === "god").length;
-    const v = a.filter((p) => p.role === "vil").length;
+    const w = a.filter((p) => team(p) === "wolf").length;
+    const g = a.filter((p) => team(p) === "god").length;
+    const v = a.filter((p) => team(p) === "vil").length;
+    const lov = loversMixed() ? a.filter((p) => S.lovers.includes(p.seat)).length : 0;
     const piper = a.find((p) => p.role === "piper");
     const hasG = S.players.some((p) => sideOf(p.role) === "god"), hasV = S.players.some((p) => p.role === "vil");
     let win = null;
     // The piper wins the moment everyone else still in is charmed.
     if (piper && a.every((p) => p === piper || S.piped.includes(p.seat))) win = "piper";
+    // The lovers' side wins when only they (and Cupid) are left; while they're in, nobody else can win.
+    else if (lov && a.every((p) => team(p) === "lovers")) win = "lovers";
+    else if (lov) {}
     else if (w === 0 && !piper) win = "good";
     // 屠边 only counts a side the board has (a custom board may have no gods, or no villagers).
     else if (w > 0) {
@@ -1314,7 +1448,7 @@
     }
     if (win && !S.winner) {
       S.winner = win;
-      LP("win", { w: win === "piper" ? "piper" : win === "good" ? "good" : S.cfg.win === "city" ? "all" : hasG && g === 0 ? "god" : "vil" });
+      LP("win", { w: win === "piper" || win === "lovers" ? win : win === "good" ? "good" : S.cfg.win === "city" ? "all" : hasG && g === 0 ? "god" : "vil" });
     }
     if (!win) S.winner = null;
   }
@@ -1329,7 +1463,7 @@
     });
   }
   function startNight() {
-    S.night = { step: nightSteps()[0], kill: null, save: false, poison: null, check: null, charm: null, guard: null, pipe: [], swap: [], fear: null, dream: null, gcheck: null, pcheck: null, hunt: null, curse: null, freeze: null, fox: null, silence: null };
+    S.night = { step: nightSteps()[0], kill: null, save: false, poison: null, check: null, charm: null, guard: null, pipe: [], swap: [], fear: null, dream: null, gcheck: null, pcheck: null, hunt: null, curse: null, freeze: null, fox: null, silence: null, lovers: [], mimic: null, mcheck: null, mguard: null, mpoison: null };
     S.day = null;
   }
   // Who dies at dawn. The magician's swap moves every skill aimed at one of the two to the other. The defender and
@@ -1339,10 +1473,12 @@
   function nightOutcome(n) {
     const sw = (x) => (!x || !n.swap || n.swap.length !== 2 ? x : x === n.swap[0] ? n.swap[1] : x === n.swap[1] ? n.swap[0] : x);
     const kill = sw(n.kill), guard = sw(n.guard), poison = sw(n.poison), dream = sw(n.dream), hunt = sw(n.hunt), check = sw(n.check);
+    const mguard = sw(n.mguard), mpoison = sw(n.mpoison), mcheck = sw(n.mcheck); // the mechanical wolf's learned skill
     const d = [];
     const add = (seat, cause) => seat && !d.some((x) => x[0] === seat) && d.push([seat, cause]);
-    let hit = kill && !(guard && guard === kill);
-    if (kill && guard === kill && n.save && S.cfg.guardWitch !== "live") hit = true; // 同守同救则死
+    const guarded = Boolean(kill && (guard === kill || mguard === kill));
+    let hit = kill && !guarded;
+    if (guarded && n.save && S.cfg.guardWitch !== "live") hit = true; // 同守同救则死
     else if (n.save) hit = false;
     if (hit && dream && kill === dream) hit = false; // the dreamer is safe tonight
     let elder = false;
@@ -1351,11 +1487,12 @@
       elder = true;
     }
     if (hit && roleAt(kill) !== "evilknight") add(kill, "wolf");
-    if (poison) {
-      if (roleAt(poison) === "evilknight") add(seatOf("witch"), "backlash");
-      else if (roleAt(poison) !== "demonhunter" && poison !== dream) add(poison, "poison");
-    }
-    if (check && roleAt(check) === "evilknight") add(seatOf("seer"), "backlash");
+    [[poison, "witch"], [mpoison, "mech"]].forEach(([x, who]) => {
+      if (!x) return;
+      if (roleAt(x) === "evilknight") add(seatOf(who), "backlash");
+      else if (roleAt(x) !== "demonhunter" && x !== dream) add(x, "poison");
+    });
+    [[check, "seer"], [mcheck, "mech"]].forEach(([x, who]) => x && roleAt(x) === "evilknight" && add(seatOf(who), "backlash"));
     if (hunt) {
       if (sideOf(roleAt(hunt)) === "wolf") roleAt(hunt) !== "evilknight" && add(hunt, "hunt");
       else add(seatOf("demonhunter"), "hunt");
@@ -1399,10 +1536,14 @@
     if (n.fox && !foxWolf) S.foxDone = true;
     (n.swap || []).forEach((x) => !S.swapped.includes(x) && S.swapped.push(x));
     (n.pipe || []).forEach((x) => !S.piped.includes(x) && S.piped.push(x));
-    const chk = out.sw(n.check), g = out.sw(n.gcheck), ps = out.sw(n.pcheck);
+    if (n.mpoison && S.mech) S.mech.poisonUsed = true;
+    S.mechLastGuard = n.mguard || null;
+    const chk = out.sw(n.check), g = out.sw(n.gcheck), ps = out.sw(n.pcheck), mchk = out.sw(n.mcheck);
     L("night", {
       kill: n.kill, save: n.save, poison: n.poison, charm: n.charm, check: n.check, res: chk ? seerSees(chk) : false, guard: n.guard, pipe: n.pipe, elder: out.elder,
       swap: n.swap, fear: n.fear, dream: n.dream, freeze: n.freeze, fox: foxSeats, foxWolf, gcheck: n.gcheck, grole: g ? roleAt(g) : null, pcheck: n.pcheck, prole: ps ? roleAt(ps) : null, hunt: n.hunt, curse: n.curse, silence: n.silence,
+      lovers: n.lovers && n.lovers.length === 2 ? n.lovers : null, mixed: loversMixed(), mimic: n.mimic, mrole: n.mimic && S.mech ? S.mech.role : null,
+      mcheck: n.mcheck, mres: mchk ? seerSees(mchk) : false, mguard: n.mguard, mpoison: n.mpoison,
     });
     if (n.silence) PL("silence", { s: n.silence }); // announced to everyone at daybreak
     S.charm = n.charm || null;
@@ -1448,7 +1589,7 @@
         const r = p.role ? ROLES[p.role] : null;
         const ok = filter ? filter(p) : true;
         const hide = S.cfg.hideRoles && S.phase !== "setup";
-        const tags = [S.sheriff === p.seat ? "👮" : "", S.charm === p.seat && !hide ? "💋" : "", S.piped && S.piped.includes(p.seat) && !hide ? "🎵" : "", S.curse && S.curse.round === S.round && S.curse.seat === p.seat && S.phase === "day" ? "🐦" : "", S.silence && S.silence.round === S.round && S.silence.seat === p.seat && S.phase === "day" ? "🤐" : "", S.phase === "night" && S.night && S.night.freeze === p.seat && !hide ? "🧊" : "", p.role === "knight" && S.knightUsed ? "⚔️" : "", p.revealed ? "🃏" : ""].join("");
+        const tags = [S.sheriff === p.seat ? "👮" : "", S.charm === p.seat && !hide ? "💋" : "", S.piped && S.piped.includes(p.seat) && !hide ? "🎵" : "", S.curse && S.curse.round === S.round && S.curse.seat === p.seat && S.phase === "day" ? "🐦" : "", S.silence && S.silence.round === S.round && S.silence.seat === p.seat && S.phase === "day" ? "🤐" : "", S.phase === "night" && S.night && S.night.freeze === p.seat && !hide ? "🧊" : "", S.lovers && S.lovers.includes(p.seat) && !hide ? "💘" : "", p.role === "knight" && S.knightUsed ? "⚔️" : "", p.revealed ? "🃏" : ""].join("");
         const on = Array.isArray(pick) ? pick.includes(p.seat) : pick === p.seat;
         return `<button type="button" class="ww-seat ${r && !hide ? r.c : ""} ${p.alive ? "" : "dead"} ${on ? "sel" : ""} ${ok ? "" : "dim"}" ${onTap && ok ? `data-tap="${onTap}" data-seat="${p.seat}"` : "disabled"}>
           <span class="tags">${tags}</span><span class="no">${p.seat}</span><span class="rl">${hide ? "·" : r ? esc(rn(p.role)) : "—"}</span>${sub ? `<span class="rl sub">${esc(sub(p))}</span>` : ""}</button>`;
@@ -1495,7 +1636,7 @@
     else if (tab === "more") h += renderMore();
     else {
       if (S.winner)
-        h += `<div class="ww-card win ${S.winner === "wolf" ? "wolfwin" : S.winner === "piper" ? "piperwin" : ""}"><div class="big">${esc(tr(S.winner === "good" ? "winGood" : S.winner === "piper" ? "winPiper" : "winWolf"))}</div><p class="hint">${esc(tr("winHint"))}</p><div class="ww-btns">${B("sec", "newGame", tr("newGame"))}</div></div>`;
+        h += `<div class="ww-card win ${winCls(S.winner)}"><div class="big">${esc(tr(winKey(S.winner)))}</div><p class="hint">${esc(tr("winHint"))}</p><div class="ww-btns">${B("sec", "newGame", tr("newGame"))}</div></div>`;
       h += S.phase === "night" ? renderNight() : renderDay();
       h += `<div class="ww-card"><h2>${esc(tr("status"))}</h2>${statusLine()}${seatGrid()}</div>`;
     }
@@ -1503,11 +1644,13 @@
     drawTimer();
     schedulePush();
   }
+  const winKey = (w) => (w === "good" ? "winGood" : w === "piper" ? "winPiper" : w === "lovers" ? "winLovers" : "winWolf");
+  const winCls = (w) => (w === "wolf" ? "wolfwin" : w === "piper" || w === "lovers" ? "piperwin" : "");
   function statusLine() {
     const a = alive();
-    const w = a.filter((p) => sideOf(p.role) === "wolf").length, g = a.filter((p) => sideOf(p.role) === "god").length, v = a.filter((p) => p.role === "vil").length;
-    const wi = byRole("witch"), so = a.filter((p) => sideOf(p.role) === "solo").length;
-    return `<div class="ww-pills"><span>${esc(tr("w", { n: w }))}</span><span>${esc(tr("g", { n: g }))}</span><span>${esc(tr("v", { n: v }))}</span>${so ? `<span>${esc(tr("solo", { n: so }))}</span>` : ""}${
+    const w = a.filter((p) => team(p) === "wolf").length, g = a.filter((p) => team(p) === "god").length, v = a.filter((p) => team(p) === "vil").length;
+    const wi = byRole("witch"), so = a.filter((p) => team(p) === "solo").length, lo = a.filter((p) => team(p) === "lovers").length;
+    return `<div class="ww-pills"><span>${esc(tr("w", { n: w }))}</span><span>${esc(tr("g", { n: g }))}</span><span>${esc(tr("v", { n: v }))}</span>${so ? `<span>${esc(tr("solo", { n: so }))}</span>` : ""}${lo ? `<span>${esc(tr("groupLovers", { n: lo }))}</span>` : ""}${
       wi && wi.alive ? `<span class="${S.witch.anti ? "" : "used"}">${esc(tr("antiShort"))}</span><span class="${S.witch.poison ? "" : "used"}">${esc(tr("poisonShort"))}</span>` : ""
     }</div>`;
   }
@@ -1519,7 +1662,7 @@
     ["beauty", "ruleBeauty"], ["idiot", "ruleIdiot"], ["guard", "ruleGuard"], ["elder", "ruleElder"], ["scapegoat", "ruleGoat"], ["piper", "rulePiper"],
     ["wolfking", "ruleWolfking"], ["whitewolf", "ruleWhitewolf"], ["gargoyle", "ruleGargoyle"], ["evilknight", "ruleEvilknight"], ["nightmare", "ruleNightmare"],
     ["bloodmoon", "ruleBloodmoon"], ["hiddenwolf", "ruleHiddenwolf"], ["gravekeeper", "ruleGravekeeper"], ["psychic", "rulePsychic"], ["dreamer", "ruleDreamer"],
-    ["demonhunter", "ruleDemonhunter"], ["crow", "ruleCrow"], ["silencer", "ruleSilencer"], ["magician", "ruleMagician"],
+    ["demonhunter", "ruleDemonhunter"], ["crow", "ruleCrow"], ["silencer", "ruleSilencer"], ["magician", "ruleMagician"], ["cupid", "ruleCupid"], ["bomber", "ruleBomber"], ["mech", "ruleMech"],
     ["bear", "ruleBear"], ["fox", "ruleFox"], ["penguin", "rulePenguin"], ["rooster", "ruleRooster"],
   ];
   function renderSetup() {
@@ -1548,6 +1691,7 @@
       <div class="ww-counts">${cnt}</div>
       <div class="ww-btns">${B("sec", "randomDeal", tr("random"))}${B("green", "startGame", tr("start"), { dis: !setupOK() })}</div>
     </div>
+    <div class="ww-card"><h2>🗳️ ${esc(tr("voteRecTitle"))}</h2><p class="hint">${esc(tr("voteRecHint"))}</p><div class="ww-btns"><a class="ww-b sec" style="text-align:center;text-decoration:none" href="wwvote.html${GAME_ID ? `?game=${encodeURIComponent(GAME_ID)}` : ""}">${esc(tr("voteRecOpen"))}</a></div></div>
     <div class="ww-card"><h2>${esc(tr("historyCard"))}</h2><p class="hint">${esc(tr("historyCount", { n: archive.length }))}</p><div class="ww-btns">${B("sec", "openHistory", tr("historyOpen"), { dis: !archive.length })}</div></div>
     ${joinCard()}`;
   }
@@ -1575,16 +1719,16 @@
 
   // ---- night ----
   // The order the judge calls the roles in.
-  const NIGHT_ORDER = ["magician", "nightmare", "penguin", "guard", "dreamer", "wolf", "beauty", "gargoyle", "witch", "seer", "fox", "psychic", "gravekeeper", "demonhunter", "crow", "silencer", "piper", "hunter"];
+  const NIGHT_ORDER = ["cupid", "magician", "nightmare", "penguin", "guard", "mech", "dreamer", "wolf", "beauty", "gargoyle", "witch", "seer", "fox", "psychic", "gravekeeper", "demonhunter", "crow", "silencer", "piper", "hunter"];
   function nightSteps() {
-    return [...NIGHT_ORDER.filter((r) => r === "wolf" || has(r)), "dawn"];
+    return [...NIGHT_ORDER.filter((r) => r === "wolf" || (has(r) && (r !== "cupid" || S.round === 1))), "dawn"];
   }
   const STEP_LABEL = {
-    magician: "stepMagician", nightmare: "stepNightmare", guard: "stepGuard", dreamer: "stepDreamer", wolf: "stepWolf", beauty: "stepBeauty", gargoyle: "stepGargoyle",
+    cupid: "stepCupid", mech: "stepMech", magician: "stepMagician", nightmare: "stepNightmare", guard: "stepGuard", dreamer: "stepDreamer", wolf: "stepWolf", beauty: "stepBeauty", gargoyle: "stepGargoyle",
     witch: "stepWitch", seer: "stepSeer", fox: "stepFox", penguin: "stepPenguin", psychic: "stepPsychic", gravekeeper: "stepGravekeeper", demonhunter: "stepDemonhunter", crow: "stepCrow", silencer: "stepSilencer", piper: "stepPiper", hunter: "stepHunter", dawn: "stepDawn",
   };
   const OPEN = {
-    magician: "magicianOpen", nightmare: "nightmareOpen", guard: "guardOpen", dreamer: "dreamerOpen", beauty: "beautyOpen", gargoyle: "gargoyleOpen", witch: "witchOpen",
+    cupid: "cupidOpen", mech: "mechOpen", magician: "magicianOpen", nightmare: "nightmareOpen", guard: "guardOpen", dreamer: "dreamerOpen", beauty: "beautyOpen", gargoyle: "gargoyleOpen", witch: "witchOpen",
     seer: "seerOpen", fox: "foxOpen", penguin: "penguinOpen", psychic: "psychicOpen", gravekeeper: "gravekeeperOpen", demonhunter: "demonhunterOpen", crow: "crowOpen", silencer: "silencerOpen", piper: "piperOpen", hunter: "hunterOpen",
   };
   // Why a role can't act tonight, if it can't: the elder's death, the blood moon, or the nightmare's fear.
@@ -1638,7 +1782,35 @@
       if (why) return h + `<p class="hint">${esc(why)}</p>` + nextBtn + "</div>";
       h += swapNote;
     }
-    if (n.step === "magician") {
+    if (n.step === "cupid") {
+      if (n.lovers && n.lovers.length === 2)
+        h += `${seatGrid({ pick: n.lovers, filter: () => false })}<p class="big">${esc(tr("loversWake", { list: list(n.lovers) }))}</p>${loversMixed() ? `<p class="hint">${esc(tr("loversMixed"))}</p>` : ""}${nextBtn}`;
+      else {
+        const pick = ui.multi || [];
+        h += `<p class="hint">${esc(tr("cupidHint"))}</p>${seatGrid({ pick, filter: (p) => p.alive, onTap: "pickMulti" })}
+          <div class="ww-btns">${B("purple", "nightLovers", tr("confirmLovers", { list: pick.length ? list(pick) : "" }), { dis: pick.length !== 2 })}</div>`;
+      }
+    } else if (n.step === "mech") {
+      const k = S.mech ? S.mech.learn : "none";
+      if (S.round === 1) {
+        if (n.mimic && S.mech)
+          h += `${seatGrid({ pick: n.mimic, filter: () => false })}<div class="ww-result w">${esc(tr("mechLearn", { s: S_(n.mimic), role: rn(S.mech.role), skill: tr("learn_" + k) }))}</div>${nextBtn}`;
+        else
+          h += `<p class="hint">${esc(tr("mechHint"))}</p>${seatGrid({ pick: sel(), filter: (p) => p.alive && p.seat !== me.seat, onTap: "pickSel" })}<div class="ww-btns">${B("", "nightMimic", tr("confirmMimic", { s: S_(sel()) }), { dis: !sel(), args: String(sel() || 0) })}</div>`;
+      } else if (k === "check") {
+        h += `<p class="hint">${esc(tr("mechCheckHint"))}</p>`;
+        if (n.mcheck) {
+          const bad = seerSees(nightOutcome(n).sw(n.mcheck));
+          h += `${seatGrid({ pick: n.mcheck, filter: () => false })}<div class="ww-result ${bad ? "w" : "g"}">${esc(S_(n.mcheck))} · ${esc(tr(bad ? "isWolf" : "isGood"))}</div>${nextBtn}`;
+        } else h += `${seatGrid({ pick: sel(), filter: (p) => p.alive && p.seat !== me.seat, onTap: "pickSel" })}<div class="ww-btns">${B("", "nightPick", tr("check", { s: S_(sel()) }), { dis: !sel(), args: `mcheck:${sel() || 0}:stay` })}</div>`;
+      } else if (k === "poison") {
+        if (S.mech.poisonUsed) h += `<p class="hint">${esc(tr("mechPoisonUsed"))}</p>${nextBtn}`;
+        else h += `<p class="hint">${esc(tr("mechPoisonHint"))}</p>${pickOne("mpoison", (p) => p.alive, "noPoison", "usePoison")}`;
+      } else if (k === "guard") {
+        const ban = S.mechLastGuard;
+        h += `<p class="hint">${esc(tr("mechGuardHint", { ban: ban ? tr("guardBan", { s: S_(ban) }) : "" }))}</p>${pickOne("mguard", (p) => p.alive && p.seat !== ban, "noGuard", "confirmGuard")}`;
+      } else h += `<p class="hint">${esc(tr(k === "shoot" ? "mechShootHint" : "mechNone"))}</p>${nextBtn}`;
+    } else if (n.step === "magician") {
       const pick = ui.multi || [];
       h += `<p class="hint">${esc(tr("magicianHint"))}</p>
         ${seatGrid({ pick, filter: (p) => p.alive && !S.swapped.includes(p.seat), onTap: "pickMulti" })}
@@ -1724,20 +1896,25 @@
         h += `<div class="ww-result ${bad ? "w" : "g"}">${esc(S_(n.check))} · ${esc(tr(bad ? "isWolf" : "isGood"))}</div>${nextBtn}`;
       } else h += `<div class="ww-btns">${B("", "nightCheck", tr("check", { s: S_(sel()) }), { dis: !sel(), args: String(sel() || 0) })}</div>`;
     } else if (n.step === "hunter") {
-      const outc = nightOutcome(n), mine = outc.deaths.find((d) => d[0] === me.seat);
+      const outc = nightOutcome(n), mine = withChain(outc.deaths, n.charm).find((d) => d[0] === me.seat);
       const cant = (mine && NO_SHOT.includes(mine[1])) || n.fear === me.seat;
       h += `<div class="ww-result ${cant ? "w" : "g"}">${esc(tr(cant ? "cantShoot" : "canShoot"))}</div><p class="hint">${esc(tr("hunterHint", { s: S_(me.seat) }))}${n.charm === me.seat && !cant ? " " + esc(tr("hunterCharmed")) : ""}</p>${nextBtn}`;
     } else {
-      const outc = nightOutcome(n), dies = outc.deaths.map((d) => d[0]);
-      const bz = byRole("beauty");
-      if (bz && dies.includes(bz.seat) && n.charm && !dies.includes(n.charm)) dies.push(n.charm);
+      const outc = nightOutcome(n), dies = withChain(outc.deaths, n.charm).map((d) => d[0]);
       const jr = judgeRole;
+      const mk = S.mech ? S.mech.learn : "none";
+      const mechVal = S.round === 1 ? (n.mimic && S.mech ? tr("mimicRow", { s: pn(n.mimic, jr), role: rn(S.mech.role) }) : "—")
+        : mk === "check" && n.mcheck ? `${pn(n.mcheck, jr)} → ${tr(seerSees(outc.sw(n.mcheck)) ? "wolfWord" : "goodWord")}`
+        : mk === "poison" && n.mpoison ? tr("poisoned", { s: pn(n.mpoison, jr) })
+        : mk === "guard" && n.mguard ? `🛡️ ${pn(n.mguard, jr)}` : "—";
       const row = (show, label, value) => (show ? `<div class="ww-row">${esc(tr(label))}<b>${esc(value)}</b></div>` : "");
       h += `<h2>${esc(tr("dawn"))}</h2>
+        ${row(has("cupid") && S.round === 1, "loversRow", S.lovers.length === 2 ? list(S.lovers, jr) : "—")}
         ${row(has("magician"), "swapRow", n.swap && n.swap.length === 2 ? `${pn(n.swap[0], jr)} ⇄ ${pn(n.swap[1], jr)}` : tr("noSwap"))}
         ${row(has("nightmare"), "fearRow", n.fear ? pn(n.fear, jr) : "—")}
         ${row(has("penguin"), "freezeRow2", n.freeze ? pn(n.freeze, jr) : "—")}
         ${row(has("guard"), "guard", n.guard ? pn(n.guard, jr) : tr("noGuard"))}
+        ${row(has("mech"), "mechRow", mechVal)}
         ${row(has("dreamer"), "dreamRow", n.dream ? pn(n.dream, jr) : "—")}
         ${row(true, "kill", n.kill ? pn(n.kill, jr) : tr("noKill"))}
         ${outc.elder ? `<p class="hint">👴 ${esc(tr("elderSaved"))}</p>` : ""}
@@ -1775,7 +1952,7 @@
     if (sil) h += `<div class="ww-card pending"><p class="big">${esc(tr("silenceToday", { s: S_(sil) }))}</p></div>`;
     if (S.round === 1 && !S.sheriffDone) return h + renderElect();
     if (!d.announced) {
-      const ds = (d.pendingDeaths || []).map((x) => x[0]);
+      const ds = withChain(d.pendingDeaths || [], S.charm).map((x) => x[0]);
       return h + `<div class="ww-card"><h2>${esc(tr("announceTitle"))}</h2><p class="big">${esc(ds.length ? tr("deadLast", { list: list(ds) }) : tr("peaceful"))}</p><div class="ww-btns">${B("gold", "announce", tr("announceBtn"))}</div></div>`;
     }
     const last = [...S.pub].reverse().find((e) => e.e === "announce");
@@ -1920,14 +2097,14 @@
         return;
       }
       if (v.kind === "sheriff") setSheriffInner(action === "ok" ? target : null);
-      else if (action === "ok") doExile(target);
+      else if (action === "ok") doExile(target, v);
       else {
         S.day.exiled = true;
         LP("noExile");
       }
     });
   }
-  function doExile(s) {
+  function doExile(s, v) {
     S.day.exiled = true;
     const p = P(s);
     // The idiot reveals the card instead of leaving (once), and can't vote from then on.
@@ -1939,6 +2116,13 @@
     PL("exiled", { s });
     S.lastExiled = { seat: s, round: S.round };
     kill(s, "exile");
+    // The bomber goes off when exiled: everyone who voted for him is out too (no skills).
+    if (p.role === "bomber") {
+      if (S.powersLost) return LP("bombLost", { s });
+      const by = v ? sortN((v.voters || []).filter((x) => N((v.ballots || {})[x]) === s && N(x) !== s)) : [];
+      LP(by.length ? "bomb" : "bombNone", { s, list: by });
+      by.forEach((x) => kill(x, "bomb"));
+    }
   }
   function resolve(t) {
     act(() => {
@@ -2087,14 +2271,14 @@
   }
   function gameText(g) {
     const roleOf = (s) => (g.players.find((p) => p.seat === s) || {}).role;
-    const r = g.winner === "good" ? tr("goodWin") : g.winner === "wolf" ? tr("wolfWin") : g.winner === "piper" ? tr("piperWin") : tr("undecided");
+    const r = g.winner === "good" ? tr("goodWin") : g.winner === "wolf" ? tr("wolfWin") : g.winner === "piper" ? tr("piperWin") : g.winner === "lovers" ? tr("loversWin") : tr("undecided");
     return `${tr("logHead", { board: boardName(g.board || "beauty") })} ${fmtT(g.t)}\n${tr("result", { r })}\n${logText(g.log, roleOf)}`;
   }
   function renderHistory() {
     let h = `<div class="ww-card"><h2>${esc(tr("historyCard"))}</h2>${S.phase === "setup" ? `<div class="ww-btns" style="margin-top:0">${B("sec", "closeHistory", tr("backSetup"))}</div>` : ""}
       ${archive.length ? "" : `<p class="hint">${esc(tr("noHistory"))}</p>`}`;
     archive.forEach((g, i) => {
-      const res = g.winner === "good" ? `<span class="good">${esc(tr("goodWin"))}</span>` : g.winner === "wolf" ? `<span class="bad">${esc(tr("wolfWin"))}</span>` : g.winner === "piper" ? `<span class="solo">${esc(tr("piperWin"))}</span>` : `<span class="hint">${esc(tr("undecided"))}</span>`;
+      const res = g.winner === "good" ? `<span class="good">${esc(tr("goodWin"))}</span>` : g.winner === "wolf" ? `<span class="bad">${esc(tr("wolfWin"))}</span>` : g.winner === "piper" ? `<span class="solo">${esc(tr("piperWin"))}</span>` : g.winner === "lovers" ? `<span class="solo">${esc(tr("loversWin"))}</span>` : `<span class="hint">${esc(tr("undecided"))}</span>`;
       h += `<button type="button" class="ww-row ww-rowbtn" data-act="openGame" data-args="${i}"><span>${i === 0 ? esc(tr("lastGame")) : ""}${esc(fmtT(g.t))} · ${esc(boardName(g.board || "beauty"))} · ${esc(tr("rounds", { n: g.round }))}</span><b>${res} ${ui.open === i ? "▲" : "▼"}</b></button>`;
       if (ui.open === i) {
         const roleOf = (s) => (g.players.find((p) => p.seat === s) || {}).role;
@@ -2142,14 +2326,14 @@
   function renderPub(st) {
     if (!st || typeof st !== "object") return "";
     const seats = Array.isArray(st.seats) ? st.seats : [];
-    const over = st.winner === "good" || st.winner === "wolf" || st.winner === "piper";
+    const over = ["good", "wolf", "piper", "lovers"].includes(st.winner);
     const sheriff = N(st.sheriff);
     const pubEv = Array.isArray(st.pub) ? st.pub.filter((e) => e && typeof e === "object") : [];
     let h = "";
     const phase = st.phase === "night" ? `🌙 ${tr("nightN", { n: N(st.round) })}` : st.phase === "day" ? `☀️ ${tr("dayN", { n: N(st.round) })}` : tr("pubWaiting");
     h += `<div class="ww-card ww-pubhead ${st.phase === "night" ? "night" : st.phase === "day" ? "day" : ""}"><div class="ww-pubphase">${esc(phase)}</div>
       ${BOARDS[st.board] ? `<div class="hint">${esc(boardName(st.board))}</div>` : ""}</div>`;
-    if (over) h += `<div class="ww-card win ${st.winner === "wolf" ? "wolfwin" : st.winner === "piper" ? "piperwin" : ""}"><div class="big">${esc(tr(st.winner === "good" ? "winGood" : st.winner === "piper" ? "winPiper" : "winWolf"))}</div></div>`;
+    if (over) h += `<div class="ww-card win ${winCls(st.winner)}"><div class="big">${esc(tr(winKey(st.winner)))}</div></div>`;
     h += `<div id="pub-timer"></div>`;
     if (st.phase === "night" && !over) h += `<div class="ww-card ww-center"><div class="big">${esc(tr("pubNight"))}</div><p class="hint">${esc(tr("pubNightHint"))}</p></div>`;
     if (st.phase === "day") {
@@ -2495,7 +2679,7 @@
     // one seat for a role's night skill: "field:seat" (":stay" keeps the step to show a result)
     nightPick: (a) => {
       const [field, seat, stay] = a.split(":");
-      if (!["fear", "guard", "dream", "gcheck", "pcheck", "hunt", "curse", "freeze", "fox", "silence"].includes(field)) return;
+      if (!["fear", "guard", "dream", "gcheck", "pcheck", "hunt", "curse", "freeze", "fox", "silence", "mcheck", "mguard", "mpoison"].includes(field)) return;
       nightSet({ [field]: N(seat) || null }, stay !== "stay");
     },
     nightSwap: (a) => {
@@ -2506,6 +2690,25 @@
     explodeTake: (a) => {
       const [w, t] = a.split(":").map(N);
       explode(w, t);
+    },
+    nightLovers: () => {
+      const pick = (ui.multi || []).slice(0, 2);
+      ui.multi = [];
+      if (pick.length !== 2) return render();
+      act(() => {
+        S.lovers = sortN(pick);
+        S.night.lovers = S.lovers.slice();
+      });
+    },
+    // the mechanical wolf imitates a player on the first night (the step stays to show what he learned)
+    nightMimic: (x) => {
+      const seat = N(x);
+      if (!seat || !P(seat)) return;
+      act(() => {
+        const role = roleAt(nightOutcome(S.night).sw(seat));
+        S.mech = { seat, role, learn: learnOf(role), poisonUsed: false };
+        S.night.mimic = seat;
+      });
     },
     nightPipe: () => {
       const pick = (ui.multi || []).slice();
