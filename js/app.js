@@ -578,7 +578,7 @@
       <h2 id="detail-title">${esc(gameName(g))}</h2>
       <p class="meta">${meta(g).join(" · ")}</p>
       ${(g.tags || []).length ? `<p class="tag-row">${g.tags.map((k) => `<span class="chip">${esc(tagLabel(k))}</span>`).join("")}</p>` : ""}
-      ${scorerOf(g) || g.judge ? `<p class="scorer-link">${scorerOf(g) ? `<a class="btn" href="${esc(scorerOf(g))}">🧮 ${esc(t("scorer"))}</a>` : ""}${g.judge ? ` <a class="btn" href="${esc(g.judge)}?game=${encodeURIComponent(g.id)}">${g.judge === "avalon.html" ? "🏰" : "🐺"} ${esc(t("judge"))}</a>` : ""}</p>` : ""}
+      ${scorerOf(g) || g.judge ? `<p class="scorer-link">${scorerOf(g) ? `<a class="btn" href="${esc(scorerOf(g))}">🧮 ${esc(t("scorer"))}</a>` : ""}${g.judge ? ` <a class="btn" href="${esc(g.judge)}?game=${encodeURIComponent(g.id)}">${g.judge === "avalon.html" ? "🏰" : "🐺"} ${esc(t("judge"))}</a>` : ""}${g.judge === "werewolf.html" ? ` <a class="btn" href="wwvote.html?game=${encodeURIComponent(g.id)}">🗳️ ${esc(t("voteRec"))}</a>` : ""}</p>` : ""}
       ${HVLoans.enabled ? `<div id="loan-box" class="loan-box"></div>${isScript(g) ? `<div id="script-box" class="script-box"></div>` : ""}<div id="pdf-preview" class="pdf-preview" hidden></div>` : ""}
       <p class="description">${esc(loc(g.description))}</p>
       ${renderLinks(g.links)}`;

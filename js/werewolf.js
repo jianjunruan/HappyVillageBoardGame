@@ -25,6 +25,9 @@
   const STR = {
     zh: {
       title: "狼人杀法官记录器",
+      voteRecTitle: "只记投票？",
+      voteRecHint: "用实体身份牌、不想在手机上发身份时，可以用投票记录器：只记录谁投了谁。",
+      voteRecOpen: "打开投票记录器",
       pubTitle: "狼人杀 · 玩家看板",
       back: "← 返回桌游",
       toggle: "EN",
@@ -562,6 +565,9 @@
     },
     en: {
       title: "Werewolf judge",
+      voteRecTitle: "Only the votes?",
+      voteRecHint: "Playing with real role cards and don't want to deal roles on the phone? The vote recorder only records who voted for whom.",
+      voteRecOpen: "Open the vote recorder",
       pubTitle: "Werewolf · players' board",
       back: "← Back to games",
       toggle: "中文",
@@ -1685,6 +1691,7 @@
       <div class="ww-counts">${cnt}</div>
       <div class="ww-btns">${B("sec", "randomDeal", tr("random"))}${B("green", "startGame", tr("start"), { dis: !setupOK() })}</div>
     </div>
+    <div class="ww-card"><h2>🗳️ ${esc(tr("voteRecTitle"))}</h2><p class="hint">${esc(tr("voteRecHint"))}</p><div class="ww-btns"><a class="ww-b sec" style="text-align:center;text-decoration:none" href="wwvote.html${GAME_ID ? `?game=${encodeURIComponent(GAME_ID)}` : ""}">${esc(tr("voteRecOpen"))}</a></div></div>
     <div class="ww-card"><h2>${esc(tr("historyCard"))}</h2><p class="hint">${esc(tr("historyCount", { n: archive.length }))}</p><div class="ww-btns">${B("sec", "openHistory", tr("historyOpen"), { dis: !archive.length })}</div></div>
     ${joinCard()}`;
   }
