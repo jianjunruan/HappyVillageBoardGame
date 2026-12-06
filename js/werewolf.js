@@ -111,7 +111,7 @@
       ruleDemonhunter: "猎魔人：从第二晚起可以狩猎一人：是狼人则狼人死亡，是好人则猎魔人自己死亡；女巫的毒对他无效。",
       ruleCrow: "乌鸦：每晚诅咒一人，那人第二天的放逐投票额外多一票。",
       ruleSilencer: "禁言长老：每晚选择一名玩家（可以选自己），被选中的人第二天白天不能发言（警长竞选、遗言和放逐发言都不能说话，但可以投票）；不能连续两晚禁言同一人。",
-      ruleCupid: "丘比特：第三方。第一晚连两名玩家成为情侣（可以连自己），情侣睁眼互认；一名情侣出局，另一名立即殉情（殉情不能发动技能）。丘比特和两名情侣（不管原来是什么身份）一起成为第三方，要让其他所有人出局才获胜；情侣还在场时，狼人和好人都不能获胜。",
+      ruleCupid: "丘比特：第一晚连两名玩家成为情侣（可以连自己），情侣睁眼互认；一名情侣出局，另一名立即殉情（殉情不能发动技能）。情侣是一狼一好人（人狼恋）时，情侣和丘比特成为第三方，要让其他所有人出局才获胜，这时狼人和好人都要先让情侣出局才能获胜；否则丘比特和情侣都留在原来的阵营（丘比特是好人）。",
       ruleBomber: "炸弹人：第三方。被白天投票放逐时爆炸，所有投他的玩家一起出局（不能发动技能），炸弹人独自获胜，游戏结束；被狼刀、被毒不会爆炸，也不算获胜。",
       ruleMech: "机械狼：狼人，夜里不和狼队见面，不能自爆。第一晚模仿一名玩家，学到他的技能：预言家 → 每晚查验一人；女巫 → 一瓶毒药；守卫 → 每晚守护一人（不能连续两晚同一人）；猎人 → 出局时可以开枪；其他身份 → 没有技能。从第二晚起使用学到的技能；其他狼人全部出局后，由他刀人。",
       stepCupid: "丘比特",
@@ -120,7 +120,7 @@
       cupidHint: "请选择两名玩家成为情侣（可以包括丘比特自己）。",
       confirmLovers: "连 {list} 为情侣",
       loversWake: "💘 丘比特闭眼。请情侣 {list} 睁眼互认，然后闭眼。",
-      loversThird: "⚠️ 请告诉情侣和丘比特：他们三人是第三方（要让其他所有人出局才获胜）。",
+      loversThird: "⚠️ 人狼恋：请告诉情侣和丘比特，他们三人成为第三方（要让其他所有人出局才获胜）。",
       loversRow: "情侣",
       lover: "情侣",
       mechOpen: "🤖 机械狼请睁眼",
@@ -147,7 +147,7 @@
       c_love: "殉情",
       c_bomb: "被炸弹人炸",
       p_lovers: "💘 丘比特连 {list} 为情侣",
-      p_loversThird: "（情侣和丘比特是第三方）",
+      p_loversThird: "（人狼恋：情侣和丘比特成为第三方）",
       p_mimic: "🤖 机械狼模仿 {s}（{role}）",
       p_mcheck: "🤖 机械狼查验 {s} 是{res}",
       p_mguard: "🤖 机械狼守护 {s}",
@@ -652,7 +652,7 @@
       ruleDemonhunter: "Demon Hunter: from night 2 may hunt a player: a werewolf dies, a good player means the hunter dies. Immune to the witch's poison.",
       ruleCrow: "Crow: each night curses a player, who gets one extra vote in the next day's exile vote.",
       ruleSilencer: "Silencing Elder: each night picks a player (themself allowed), who may not speak the next day (no campaign speech, last words or exile speech, but they still vote); not the same player two nights running.",
-      ruleCupid: "Cupid: third side. On the first night links two players as lovers (themself allowed), who wake to see each other; when one lover is out the other dies at once of grief (no skills). Cupid and the two lovers (whatever their roles) are a third side that wins when everyone else is out; while the lovers are in, neither the wolves nor the good side can win.",
+      ruleCupid: "Cupid: on the first night links two players as lovers (themself allowed), who wake to see each other; when one lover is out the other dies at once of grief (no skills). If the lovers are one wolf and one good player, the lovers and Cupid become a third side that wins when everyone else is out, and the wolves and the good side must also get the lovers out to win; otherwise Cupid and the lovers stay on their own sides (Cupid is good).",
       ruleBomber: "Bomber: third side. When exiled by the day vote he explodes, every player who voted for him is out too (no skills), and the Bomber wins alone: the game is over. Killed by the wolves or poisoned, he doesn't explode and doesn't win.",
       ruleMech: "Mechanical Wolf: a wolf who doesn't meet the pack and can't self-destruct. On the first night imitates a player and learns their skill: Seer → check one player each night; Witch → one poison; Defender → protect one player each night (not the same one two nights running); Hunter → shoots when out; any other role → no skill. Uses the skill from the second night; makes the kill once the other wolves are out.",
       stepCupid: "Cupid",
@@ -661,7 +661,7 @@
       cupidHint: "Pick two players to become lovers (Cupid may pick themself).",
       confirmLovers: "Link {list}",
       loversWake: "💘 Cupid, close your eyes. Lovers {list}, wake up and see each other, then close your eyes.",
-      loversThird: "⚠️ Tell the lovers and Cupid that the three of them are a third side (they win when everyone else is out).",
+      loversThird: "⚠️ Wolf and good player in love: tell the lovers and Cupid that the three of them are now a third side (they win when everyone else is out).",
       loversRow: "Lovers",
       lover: "Lover",
       mechOpen: "🤖 Mechanical Wolf, wake up",
@@ -688,7 +688,7 @@
       c_love: "died of grief",
       c_bomb: "blown up by the Bomber",
       p_lovers: "💘 Cupid linked {list} as lovers",
-      p_loversThird: " (the lovers and Cupid are a third side)",
+      p_loversThird: " (wolf and good player: the lovers and Cupid are now a third side)",
       p_mimic: "🤖 The Mechanical Wolf imitated {s} ({role})",
       p_mcheck: "🤖 The Mechanical Wolf checked {s}: {res}",
       p_mguard: "🤖 The Mechanical Wolf protected {s}",
@@ -1123,7 +1123,7 @@
     demonhunter: { zh: "猎魔人", en: "Demon Hunter", c: "god", side: "god" },
     crow: { zh: "乌鸦", en: "Crow", c: "god", side: "god" },
     silencer: { zh: "禁言长老", en: "Silencing Elder", c: "god", side: "god" },
-    cupid: { zh: "丘比特", en: "Cupid", c: "solo", side: "solo" },
+    cupid: { zh: "丘比特", en: "Cupid", c: "god", side: "god" },
     bomber: { zh: "炸弹人", en: "Bomber", c: "solo", side: "solo" },
     magician: { zh: "魔术师", en: "Magician", c: "god", side: "god" },
     bear: { zh: "熊", en: "Bear", c: "god", side: "god" },
@@ -1134,10 +1134,10 @@
   };
   // Every special role a board can use, grouped for the 自选角色 picker.
   const SPECIAL_GROUPS = [
-    ["groupGods", ["seer", "witch", "hunter", "guard", "idiot", "knight", "elder", "scapegoat", "gravekeeper", "psychic", "dreamer", "demonhunter", "crow", "silencer", "magician"]],
+    ["groupGods", ["seer", "witch", "hunter", "guard", "idiot", "knight", "elder", "scapegoat", "gravekeeper", "psychic", "dreamer", "demonhunter", "crow", "silencer", "magician", "cupid"]],
     ["groupAnimals", ["bear", "fox", "penguin", "rooster"]],
     ["groupWolves", ["wolfking", "whitewolf", "beauty", "gargoyle", "evilknight", "nightmare", "bloodmoon", "hiddenwolf", "mech"]],
-    ["groupSolo", ["piper", "cupid", "bomber"]],
+    ["groupSolo", ["piper", "bomber"]],
   ];
   const SPECIALS = SPECIAL_GROUPS.flatMap((g) => g[1]);
   // Wolves that don't wake with the pack (they make the kill once the others are out), and wolves that can self-destruct.
@@ -1299,7 +1299,7 @@
         if (v.mimic) parts.push(tr("p_mimic", { s: s(v.mimic), role: rn(v.mrole) }));
         if (v.mcheck) parts.push(tr("p_mcheck", { s: s(v.mcheck), res: tr(v.mres ? "wolfWord" : "goodWord") }));
         if (v.mpoison) parts.push(tr("p_mpoison", { s: s(v.mpoison) }));
-        if (v.lovers && v.lovers.length === 2) parts.unshift(tr("p_lovers", { list: list(v.lovers, roleOf) }) + tr("p_loversThird"));
+        if (v.lovers && v.lovers.length === 2) parts.unshift(tr("p_lovers", { list: list(v.lovers, roleOf) }) + (v.mixed ? tr("p_loversThird") : ""));
         return parts.join(lang() === "zh" ? "；" : "; ");
       }
       case "death": return tr("e_death", { s: s(v.s), cause: tr("c_" + (CAUSES.includes(v.cause) ? v.cause : "wolf")) });
@@ -1411,10 +1411,10 @@
     const o = loverOf(seat);
     if (o && P(o) && P(o).alive) kill(o, "love");
   }
-  // Cupid's lovers: the lovers and Cupid are a third side, whatever the lovers' roles.
+  // Cupid's lovers. One wolf and one good player in love: the lovers and Cupid become a third side.
   const loverOf = (seat) => (S.lovers && S.lovers.length === 2 && S.lovers.includes(seat) ? S.lovers.find((x) => x !== seat) : null);
-  const loversSet = () => Boolean(S.lovers && S.lovers.length === 2);
-  const team = (p) => (p.role === "cupid" || (loversSet() && S.lovers.includes(p.seat)) ? "lovers" : sideOf(p.role));
+  const loversMixed = () => Boolean(S.lovers && S.lovers.length === 2 && isWolf(S.lovers[0]) !== isWolf(S.lovers[1]));
+  const team = (p) => (loversMixed() && (S.lovers.includes(p.seat) || p.role === "cupid") ? "lovers" : sideOf(p.role));
   // The deaths plus whoever dies with them (the beauty's charmed player, a lover), for showing before they happen.
   function withChain(deaths, charm) {
     const d = deaths.slice(), in_ = (x) => d.some((y) => y[0] === x);
@@ -1435,7 +1435,7 @@
     const w = a.filter((p) => team(p) === "wolf").length;
     const g = a.filter((p) => team(p) === "god").length;
     const v = a.filter((p) => team(p) === "vil").length;
-    const lov = loversSet() ? a.filter((p) => S.lovers.includes(p.seat)).length : 0;
+    const lov = loversMixed() ? a.filter((p) => S.lovers.includes(p.seat)).length : 0;
     const piper = a.find((p) => p.role === "piper");
     const hasG = S.players.some((p) => sideOf(p.role) === "god"), hasV = S.players.some((p) => p.role === "vil");
     let win = null;
@@ -1546,7 +1546,7 @@
     L("night", {
       kill: n.kill, save: n.save, poison: n.poison, charm: n.charm, check: n.check, res: chk ? seerSees(chk) : false, guard: n.guard, pipe: n.pipe, elder: out.elder,
       swap: n.swap, fear: n.fear, dream: n.dream, freeze: n.freeze, fox: foxSeats, foxWolf, gcheck: n.gcheck, grole: g ? roleAt(g) : null, pcheck: n.pcheck, prole: ps ? roleAt(ps) : null, hunt: n.hunt, curse: n.curse, silence: n.silence,
-      lovers: n.lovers && n.lovers.length === 2 ? n.lovers : null, mimic: n.mimic, mrole: n.mimic && S.mech ? S.mech.role : null,
+      lovers: n.lovers && n.lovers.length === 2 ? n.lovers : null, mixed: loversMixed(), mimic: n.mimic, mrole: n.mimic && S.mech ? S.mech.role : null,
       mcheck: n.mcheck, mres: mchk ? seerSees(mchk) : false, mguard: n.mguard, mpoison: n.mpoison,
     });
     if (n.silence) PL("silence", { s: n.silence }); // announced to everyone at daybreak
@@ -1788,7 +1788,7 @@
     }
     if (n.step === "cupid") {
       if (n.lovers && n.lovers.length === 2)
-        h += `${seatGrid({ pick: n.lovers, filter: () => false })}<p class="big">${esc(tr("loversWake", { list: list(n.lovers) }))}</p><p class="hint">${esc(tr("loversThird"))}</p>${nextBtn}`;
+        h += `${seatGrid({ pick: n.lovers, filter: () => false })}<p class="big">${esc(tr("loversWake", { list: list(n.lovers) }))}</p>${loversMixed() ? `<p class="hint">${esc(tr("loversThird"))}</p>` : ""}${nextBtn}`;
       else {
         const pick = ui.multi || [];
         h += `<p class="hint">${esc(tr("cupidHint"))}</p>${seatGrid({ pick, filter: (p) => p.alive, onTap: "pickMulti" })}
