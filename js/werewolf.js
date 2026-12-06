@@ -107,6 +107,7 @@
       ruleDreamer: "摄梦人：每晚选一人入梦，梦游者当晚不会被刀、被毒；连续两晚选同一人，那人死亡；摄梦人夜里死亡，梦游者一起死亡。",
       ruleDemonhunter: "猎魔人：从第二晚起可以狩猎一人：是狼人则狼人死亡，是好人则猎魔人自己死亡；女巫的毒对他无效。",
       ruleCrow: "乌鸦：每晚诅咒一人，那人第二天的放逐投票额外多一票。",
+      ruleSilencer: "禁言长老：每晚选择一名玩家（可以选自己），被选中的人第二天白天不能发言（警长竞选、遗言和放逐发言都不能说话，但可以投票）；不能连续两晚禁言同一人。",
       ruleMagician: "魔术师：每晚最先睁眼，可以交换两个人的号码牌，当晚所有对这两人的技能互换对象；每人整局只能被交换一次。",
       groupGods: "神职",
       groupWolves: "狼人阵营",
@@ -120,6 +121,7 @@
       stepGravekeeper: "守墓人",
       stepDemonhunter: "猎魔人",
       stepCrow: "乌鸦",
+      stepSilencer: "禁言",
       magicianOpen: "🎩 魔术师请睁眼",
       magicianHint: "选择要交换号码牌的两名玩家（可以包括自己；每人整局只能被交换一次），或者不交换。",
       noSwap: "不交换",
@@ -147,6 +149,11 @@
       noHunt: "不狩猎",
       confirmHunt: "狩猎 {s}",
       crowOpen: "🐦 乌鸦请睁眼",
+      silencerOpen: "🤐 禁言长老请睁眼",
+      silencerHint: "选择要禁言的玩家：他明天白天不能发言{ban}。",
+      silenceBan: "；不能连续禁言 {s}",
+      noSilence: "不禁言",
+      confirmSilence: "禁言 {s}",
       crowHint: "选择要诅咒的玩家：他第二天的放逐投票多一票。",
       noCurse: "不诅咒",
       confirmCurse: "诅咒 {s}",
@@ -163,6 +170,8 @@
       psyRow: "通灵师",
       huntRow: "猎魔人",
       curseRow: "乌鸦",
+      silenceRow: "禁言",
+      silenceToday: "🤐 今天 {s} 被禁言：不能发言（竞选、遗言、放逐发言都不能说话），可以投票。",
       actualVictim: "（魔术师交换后，实际是 {s}）",
       takeWho: "🐺 白狼王 {s} 带走谁？",
       takeHint: "选择和白狼王同归于尽的玩家。",
@@ -181,6 +190,7 @@
       p_pcheck: "🔮 通灵师验 {s} → {role}",
       p_hunt: "🗡️ 猎魔人狩猎 {s}",
       p_curse: "🐦 乌鸦诅咒 {s}",
+      p_silence: "🤐 禁言长老禁言 {s}",
       e_take: "🐺 白狼王 {s} 自爆，带走 {t}",
       e_bloodmoon: "🩸 血月使徒 {s} 自爆：今晚所有神职技能被封印",
       e_immune: "🛡️ {s} 免疫这次伤害",
@@ -223,6 +233,7 @@
       e_bear: "🐻 熊咆哮了！",
       e_bearQuiet: "🐻 熊没有咆哮",
       e_rooster: "🐓 大公鸡被狼人杀死，跳过白天",
+      e_silence: "🤐 {s} 今天被禁言",
       pubBear: "🐻 熊咆哮了",
       pubBearQuiet: "🐻 熊没有咆哮",
       deal: "🃏 发身份",
@@ -587,6 +598,7 @@
       ruleDreamer: "Dreamweaver: each night puts a player into a dream; they can't be killed or poisoned that night. The same player two nights running dies; if the dreamweaver dies at night, the dreamer dies too.",
       ruleDemonhunter: "Demon Hunter: from night 2 may hunt a player: a werewolf dies, a good player means the hunter dies. Immune to the witch's poison.",
       ruleCrow: "Crow: each night curses a player, who gets one extra vote in the next day's exile vote.",
+      ruleSilencer: "Silencing Elder: each night picks a player (themself allowed), who may not speak the next day (no campaign speech, last words or exile speech, but they still vote); not the same player two nights running.",
       ruleMagician: "Magician: wakes first each night and may swap two players' number cards: that night every skill aimed at one goes to the other. Each player can be swapped once a game.",
       groupGods: "Gods",
       groupWolves: "Werewolf side",
@@ -600,6 +612,7 @@
       stepGravekeeper: "Gravekeeper",
       stepDemonhunter: "Demon hunter",
       stepCrow: "Crow",
+      stepSilencer: "Silence",
       magicianOpen: "🎩 Magician, wake up",
       magicianHint: "Pick two players to swap (herself allowed; each player once a game), or no swap.",
       noSwap: "No swap",
@@ -627,6 +640,11 @@
       noHunt: "No hunt",
       confirmHunt: "Hunt {s}",
       crowOpen: "🐦 Crow, wake up",
+      silencerOpen: "🤐 Silencing Elder, wake up",
+      silencerHint: "Pick a player to silence: they may not speak tomorrow{ban}.",
+      silenceBan: "; not {s} again",
+      noSilence: "No one",
+      confirmSilence: "Silence {s}",
       crowHint: "Pick a player to curse: one extra vote against them tomorrow.",
       noCurse: "No curse",
       confirmCurse: "Curse {s}",
@@ -643,6 +661,8 @@
       psyRow: "Psychic",
       huntRow: "Demon hunter",
       curseRow: "Crow",
+      silenceRow: "Silenced",
+      silenceToday: "🤐 {s} is silenced today: no speaking (campaign, last words, exile speech), but they still vote.",
       actualVictim: " (after the magician's swap it's {s})",
       takeWho: "🐺 White Wolf King {s} takes whom?",
       takeHint: "Pick the player who goes out with the White Wolf King.",
@@ -661,6 +681,7 @@
       p_pcheck: "🔮 Psychic checked {s} → {role}",
       p_hunt: "🗡️ Demon hunter hunted {s}",
       p_curse: "🐦 Crow cursed {s}",
+      p_silence: "🤐 The Silencing Elder silenced {s}",
       e_take: "🐺 White Wolf King {s} self-destructs and takes {t}",
       e_bloodmoon: "🩸 Blood Moon Apostle {s} self-destructs: every god's skill is sealed tonight",
       e_immune: "🛡️ {s} is immune to this",
@@ -703,6 +724,7 @@
       e_bear: "🐻 The bear growled!",
       e_bearQuiet: "🐻 The bear didn't growl",
       e_rooster: "🐓 The werewolves killed the rooster: the day is skipped",
+      e_silence: "🤐 {s} is silenced today",
       pubBear: "🐻 The bear growled",
       pubBearQuiet: "🐻 The bear didn't growl",
       deal: "🃏 Deal roles",
@@ -999,6 +1021,7 @@
     dreamer: { zh: "摄梦人", en: "Dreamweaver", c: "god", side: "god" },
     demonhunter: { zh: "猎魔人", en: "Demon Hunter", c: "god", side: "god" },
     crow: { zh: "乌鸦", en: "Crow", c: "god", side: "god" },
+    silencer: { zh: "禁言长老", en: "Silencing Elder", c: "god", side: "god" },
     magician: { zh: "魔术师", en: "Magician", c: "god", side: "god" },
     bear: { zh: "熊", en: "Bear", c: "god", side: "god" },
     fox: { zh: "狐狸", en: "Fox", c: "god", side: "god" },
@@ -1008,7 +1031,7 @@
   };
   // Every special role a board can use, grouped for the 自选角色 picker.
   const SPECIAL_GROUPS = [
-    ["groupGods", ["seer", "witch", "hunter", "guard", "idiot", "knight", "elder", "scapegoat", "gravekeeper", "psychic", "dreamer", "demonhunter", "crow", "magician"]],
+    ["groupGods", ["seer", "witch", "hunter", "guard", "idiot", "knight", "elder", "scapegoat", "gravekeeper", "psychic", "dreamer", "demonhunter", "crow", "silencer", "magician"]],
     ["groupAnimals", ["bear", "fox", "penguin", "rooster"]],
     ["groupWolves", ["wolfking", "whitewolf", "beauty", "gargoyle", "evilknight", "nightmare", "bloodmoon", "hiddenwolf"]],
     ["groupSolo", ["piper"]],
@@ -1029,6 +1052,7 @@
     bloodmoon: { zh: "血月猎魔", en: "Blood Moon · Demon Hunter", specials: ["bloodmoon", "seer", "witch", "guard", "demonhunter"], wolves: 3 },
     animaldream: { zh: "动物梦境", en: "Animal Dream", specials: ["bear", "penguin", "rooster"], wolves: 3, n: 9, sheep: true },
     animals: { zh: "动物局·熊狐企鸦", en: "Animals · Bear, Fox, Penguin, Crow", specials: ["bear", "fox", "penguin", "crow"], wolves: 4, n: 12, sheep: true },
+    std15: { zh: "15人标准板·白狼王禁言长老", en: "15 players · White Wolf King, Silencing Elder", specials: ["whitewolf", "seer", "witch", "hunter", "guard", "silencer"], wolves: 4, n: 15 },
     newmoon: { zh: "米勒山谷·新月", en: "Miller's Hollow · New Moon", specials: ["seer", "witch", "hunter", "guard", "idiot", "elder", "scapegoat", "piper"], wolves: 3, n: 14 },
     custom: { zh: "自选角色", en: "Pick the roles", specials: null, wolves: 3 },
   };
@@ -1066,7 +1090,7 @@
       night: null, day: null, charm: null, knightUsed: false, pending: [], log: [], pub: [], winner: null,
       lastGuard: null, piped: [], elderHit: false, powersLost: false,
       lastFear: null, fear: null, lastDream: null, swapped: [], curse: null, lastExiled: null, bloodNight: 0,
-      lastFreeze: null, frozen: null, frozenList: [], foxDone: false,
+      lastFreeze: null, frozen: null, frozenList: [], foxDone: false, lastSilence: null, silence: null,
       elect: { stage: "signup", cands: [], withdrawn: [] }, vote: null, seq: 0,
     };
   }
@@ -1161,6 +1185,7 @@
         if (v.pcheck) parts.push(tr("p_pcheck", { s: s(v.pcheck), role: rn(v.prole) }));
         if (v.hunt) parts.push(tr("p_hunt", { s: s(v.hunt) }));
         if (v.curse) parts.push(tr("p_curse", { s: s(v.curse) }));
+        if (v.silence) parts.push(tr("p_silence", { s: s(v.silence) }));
         if (v.freeze) parts.unshift(tr("p_freeze", { s: s(v.freeze) }));
         if (v.fox && v.fox.length) parts.push(tr("p_fox", { list: list(v.fox, roleOf), res: tr(v.foxWolf ? "foxWolf" : "foxClear") }));
         if (v.pipe && v.pipe.length) parts.push(tr("p_pipe", { list: list(v.pipe, roleOf) }));
@@ -1177,6 +1202,7 @@
       case "take": return tr("e_take", { s: s(v.s), t: s(v.t) });
       case "bear": return tr(v.g ? "e_bear" : "e_bearQuiet");
       case "rooster": return tr("e_rooster");
+      case "silence": return tr("e_silence", { s: s(v.s) });
       case "bloodmoon": return tr("e_bloodmoon", { s: s(v.s) });
       case "immune": return tr("e_immune", { s: s(v.s) });
       case "noShot2": return tr("e_noShot2", { s: s(v.s), cause: tr("c_" + (CAUSES.includes(v.cause) ? v.cause : "wolf")) });
@@ -1303,7 +1329,7 @@
     });
   }
   function startNight() {
-    S.night = { step: nightSteps()[0], kill: null, save: false, poison: null, check: null, charm: null, guard: null, pipe: [], swap: [], fear: null, dream: null, gcheck: null, pcheck: null, hunt: null, curse: null, freeze: null, fox: null };
+    S.night = { step: nightSteps()[0], kill: null, save: false, poison: null, check: null, charm: null, guard: null, pipe: [], swap: [], fear: null, dream: null, gcheck: null, pcheck: null, hunt: null, curse: null, freeze: null, fox: null, silence: null };
     S.day = null;
   }
   // Who dies at dawn. The magician's swap moves every skill aimed at one of the two to the other. The defender and
@@ -1363,6 +1389,8 @@
     S.fear = n.fear || null;
     S.lastDream = n.dream || null;
     S.curse = n.curse ? { seat: n.curse, round: S.round } : null;
+    S.lastSilence = n.silence || null;
+    S.silence = n.silence ? { seat: n.silence, round: S.round } : null;
     S.frozen = n.freeze || null;
     S.lastFreeze = n.freeze || null;
     if (n.freeze && !S.frozenList.includes(n.freeze)) S.frozenList.push(n.freeze);
@@ -1374,8 +1402,9 @@
     const chk = out.sw(n.check), g = out.sw(n.gcheck), ps = out.sw(n.pcheck);
     L("night", {
       kill: n.kill, save: n.save, poison: n.poison, charm: n.charm, check: n.check, res: chk ? seerSees(chk) : false, guard: n.guard, pipe: n.pipe, elder: out.elder,
-      swap: n.swap, fear: n.fear, dream: n.dream, freeze: n.freeze, fox: foxSeats, foxWolf, gcheck: n.gcheck, grole: g ? roleAt(g) : null, pcheck: n.pcheck, prole: ps ? roleAt(ps) : null, hunt: n.hunt, curse: n.curse,
+      swap: n.swap, fear: n.fear, dream: n.dream, freeze: n.freeze, fox: foxSeats, foxWolf, gcheck: n.gcheck, grole: g ? roleAt(g) : null, pcheck: n.pcheck, prole: ps ? roleAt(ps) : null, hunt: n.hunt, curse: n.curse, silence: n.silence,
     });
+    if (n.silence) PL("silence", { s: n.silence }); // announced to everyone at daybreak
     S.charm = n.charm || null;
     S.phase = "day";
     S.day = { exiled: false, announced: false };
@@ -1419,7 +1448,7 @@
         const r = p.role ? ROLES[p.role] : null;
         const ok = filter ? filter(p) : true;
         const hide = S.cfg.hideRoles && S.phase !== "setup";
-        const tags = [S.sheriff === p.seat ? "👮" : "", S.charm === p.seat && !hide ? "💋" : "", S.piped && S.piped.includes(p.seat) && !hide ? "🎵" : "", S.curse && S.curse.round === S.round && S.curse.seat === p.seat && S.phase === "day" ? "🐦" : "", S.phase === "night" && S.night && S.night.freeze === p.seat && !hide ? "🧊" : "", p.role === "knight" && S.knightUsed ? "⚔️" : "", p.revealed ? "🃏" : ""].join("");
+        const tags = [S.sheriff === p.seat ? "👮" : "", S.charm === p.seat && !hide ? "💋" : "", S.piped && S.piped.includes(p.seat) && !hide ? "🎵" : "", S.curse && S.curse.round === S.round && S.curse.seat === p.seat && S.phase === "day" ? "🐦" : "", S.silence && S.silence.round === S.round && S.silence.seat === p.seat && S.phase === "day" ? "🤐" : "", S.phase === "night" && S.night && S.night.freeze === p.seat && !hide ? "🧊" : "", p.role === "knight" && S.knightUsed ? "⚔️" : "", p.revealed ? "🃏" : ""].join("");
         const on = Array.isArray(pick) ? pick.includes(p.seat) : pick === p.seat;
         return `<button type="button" class="ww-seat ${r && !hide ? r.c : ""} ${p.alive ? "" : "dead"} ${on ? "sel" : ""} ${ok ? "" : "dim"}" ${onTap && ok ? `data-tap="${onTap}" data-seat="${p.seat}"` : "disabled"}>
           <span class="tags">${tags}</span><span class="no">${p.seat}</span><span class="rl">${hide ? "·" : r ? esc(rn(p.role)) : "—"}</span>${sub ? `<span class="rl sub">${esc(sub(p))}</span>` : ""}</button>`;
@@ -1490,7 +1519,7 @@
     ["beauty", "ruleBeauty"], ["idiot", "ruleIdiot"], ["guard", "ruleGuard"], ["elder", "ruleElder"], ["scapegoat", "ruleGoat"], ["piper", "rulePiper"],
     ["wolfking", "ruleWolfking"], ["whitewolf", "ruleWhitewolf"], ["gargoyle", "ruleGargoyle"], ["evilknight", "ruleEvilknight"], ["nightmare", "ruleNightmare"],
     ["bloodmoon", "ruleBloodmoon"], ["hiddenwolf", "ruleHiddenwolf"], ["gravekeeper", "ruleGravekeeper"], ["psychic", "rulePsychic"], ["dreamer", "ruleDreamer"],
-    ["demonhunter", "ruleDemonhunter"], ["crow", "ruleCrow"], ["magician", "ruleMagician"],
+    ["demonhunter", "ruleDemonhunter"], ["crow", "ruleCrow"], ["silencer", "ruleSilencer"], ["magician", "ruleMagician"],
     ["bear", "ruleBear"], ["fox", "ruleFox"], ["penguin", "rulePenguin"], ["rooster", "ruleRooster"],
   ];
   function renderSetup() {
@@ -1546,22 +1575,22 @@
 
   // ---- night ----
   // The order the judge calls the roles in.
-  const NIGHT_ORDER = ["magician", "nightmare", "penguin", "guard", "dreamer", "wolf", "beauty", "gargoyle", "witch", "seer", "fox", "psychic", "gravekeeper", "demonhunter", "crow", "piper", "hunter"];
+  const NIGHT_ORDER = ["magician", "nightmare", "penguin", "guard", "dreamer", "wolf", "beauty", "gargoyle", "witch", "seer", "fox", "psychic", "gravekeeper", "demonhunter", "crow", "silencer", "piper", "hunter"];
   function nightSteps() {
     return [...NIGHT_ORDER.filter((r) => r === "wolf" || has(r)), "dawn"];
   }
   const STEP_LABEL = {
     magician: "stepMagician", nightmare: "stepNightmare", guard: "stepGuard", dreamer: "stepDreamer", wolf: "stepWolf", beauty: "stepBeauty", gargoyle: "stepGargoyle",
-    witch: "stepWitch", seer: "stepSeer", fox: "stepFox", penguin: "stepPenguin", psychic: "stepPsychic", gravekeeper: "stepGravekeeper", demonhunter: "stepDemonhunter", crow: "stepCrow", piper: "stepPiper", hunter: "stepHunter", dawn: "stepDawn",
+    witch: "stepWitch", seer: "stepSeer", fox: "stepFox", penguin: "stepPenguin", psychic: "stepPsychic", gravekeeper: "stepGravekeeper", demonhunter: "stepDemonhunter", crow: "stepCrow", silencer: "stepSilencer", piper: "stepPiper", hunter: "stepHunter", dawn: "stepDawn",
   };
   const OPEN = {
     magician: "magicianOpen", nightmare: "nightmareOpen", guard: "guardOpen", dreamer: "dreamerOpen", beauty: "beautyOpen", gargoyle: "gargoyleOpen", witch: "witchOpen",
-    seer: "seerOpen", fox: "foxOpen", penguin: "penguinOpen", psychic: "psychicOpen", gravekeeper: "gravekeeperOpen", demonhunter: "demonhunterOpen", crow: "crowOpen", piper: "piperOpen", hunter: "hunterOpen",
+    seer: "seerOpen", fox: "foxOpen", penguin: "penguinOpen", psychic: "psychicOpen", gravekeeper: "gravekeeperOpen", demonhunter: "demonhunterOpen", crow: "crowOpen", silencer: "silencerOpen", piper: "piperOpen", hunter: "hunterOpen",
   };
   // Why a role can't act tonight, if it can't: the elder's death, the blood moon, or the nightmare's fear.
   function blocked(r) {
     const god = sideOf(r) === "god";
-    if (god && S.powersLost && ["guard", "witch", "seer", "hunter", "gravekeeper", "psychic", "dreamer", "demonhunter", "crow", "magician", "fox", "penguin"].includes(r)) return tr("powersLost");
+    if (god && S.powersLost && ["guard", "witch", "seer", "hunter", "gravekeeper", "psychic", "dreamer", "demonhunter", "crow", "silencer", "magician", "fox", "penguin"].includes(r)) return tr("powersLost");
     if (god && S.bloodNight === S.round) return tr("blockedBlood");
     const p = byRole(r);
     if (p && S.night && S.night.freeze === p.seat) return tr("blockedFreeze", { role: rn(r) });
@@ -1651,6 +1680,9 @@
       else h += `<p class="hint">${esc(tr("demonhunterHint"))}</p>${pickOne("hunt", (p) => p.alive && p.seat !== me.seat, "noHunt", "confirmHunt")}`;
     } else if (n.step === "crow") {
       h += `<p class="hint">${esc(tr("crowHint"))}</p>${pickOne("curse", (p) => p.alive, "noCurse", "confirmCurse")}`;
+    } else if (n.step === "silencer") {
+      const ban = S.lastSilence;
+      h += `<p class="hint">${esc(tr("silencerHint", { ban: ban ? tr("silenceBan", { s: S_(ban) }) : "" }))}</p>${pickOne("silence", (p) => p.alive && p.seat !== ban, "noSilence", "confirmSilence")}`;
     } else if (n.step === "piper") {
       const pick = ui.multi || [];
       const can = alive().filter((p) => p.seat !== me.seat && !S.piped.includes(p.seat)).length;
@@ -1717,6 +1749,7 @@
         ${row(has("psychic"), "psyRow", n.pcheck ? `${pn(n.pcheck, jr)} → ${rn(roleAt(outc.sw(n.pcheck)))}` : "—")}
         ${row(has("demonhunter"), "huntRow", n.hunt ? pn(n.hunt, jr) : "—")}
         ${row(has("crow"), "curseRow", n.curse ? pn(n.curse, jr) : "—")}
+        ${row(has("silencer"), "silenceRow", n.silence ? pn(n.silence, jr) : "—")}
         ${row(has("piper"), "piper", n.pipe && n.pipe.length ? list(n.pipe, jr) : "—")}
         <p class="big">${esc(dies.length ? tr("deadLast", { list: list(dies) }) : tr("peaceful"))}</p>
         <div class="ww-btns">${B("gold", "startDay", tr("dayBreak"))}</div>`;
@@ -1738,6 +1771,8 @@
           <div class="ww-btns">${B("sec", "resolve", tr("tearBadge"), { args: "0" })}${B("gold", "resolve", tr("passTo", { s: S_(sel()) }), { dis: !sel(), args: String(sel() || 0) })}</div></div>`;
       return h;
     }
+    const sil = S.silence && S.silence.round === S.round && P(S.silence.seat) && P(S.silence.seat).alive ? S.silence.seat : null;
+    if (sil) h += `<div class="ww-card pending"><p class="big">${esc(tr("silenceToday", { s: S_(sil) }))}</p></div>`;
     if (S.round === 1 && !S.sheriffDone) return h + renderElect();
     if (!d.announced) {
       const ds = (d.pendingDeaths || []).map((x) => x[0]);
@@ -2460,7 +2495,7 @@
     // one seat for a role's night skill: "field:seat" (":stay" keeps the step to show a result)
     nightPick: (a) => {
       const [field, seat, stay] = a.split(":");
-      if (!["fear", "guard", "dream", "gcheck", "pcheck", "hunt", "curse", "freeze", "fox"].includes(field)) return;
+      if (!["fear", "guard", "dream", "gcheck", "pcheck", "hunt", "curse", "freeze", "fox", "silence"].includes(field)) return;
       nightSet({ [field]: N(seat) || null }, stay !== "stay");
     },
     nightSwap: (a) => {
