@@ -672,23 +672,40 @@ $$;
 -- Changes a table's start time (null clears it); only the current host's browser (admins change tables directly).
 -- Returns true if it worked, false if this browser isn't the host.
 -- p_note: the table's note too (up to 200 characters); null leaves it as it is (older pages only send the time).
+-- p_set_max: also change the max players to p_max_players (null = no limit); it can't go below the players already
+-- seated (HVE13). Older pages don't send it, and the limit stays as it is.
 drop function if exists public.set_event_table_time(bigint, text, time);
-create or replace function public.set_event_table_time(p_table bigint, p_token text, p_start_time time, p_note text default null)
+drop function if exists public.set_event_table_time(bigint, text, time, text);
+create or replace function public.set_event_table_time(p_table bigint, p_token text, p_start_time time, p_note text default null,
+  p_max_players integer default null, p_set_max boolean default false)
 returns boolean
 language plpgsql
 security definer
 set search_path = ''
 as $$
 declare
-  t bigint;
+  tb record;
 begin
   if p_note is not null and char_length(trim(p_note)) > 200 then
     raise exception 'note too long' using errcode = 'HVE05';
   end if;
-  update public.event_tables set start_time = p_start_time, note = coalesce(trim(p_note), note)
-  where id = p_table and public.is_event_table_host(id, host_token, host_player, p_token)
-  returning id into t;
-  return t is not null;
+  select id, host_token, host_player into tb from public.event_tables where id = p_table for update;
+  if tb.id is null or not public.is_event_table_host(tb.id, tb.host_token, tb.host_player, p_token) then
+    return false;
+  end if;
+  if coalesce(p_set_max, false) and p_max_players is not null then
+    if p_max_players not between 1 and 30 then
+      raise exception 'max players must be 1-30' using errcode = 'HVE13';
+    end if;
+    if (select count(*) from public.event_players where table_id = tb.id) > p_max_players then
+      raise exception 'more players are seated than the new limit' using errcode = 'HVE13';
+    end if;
+  end if;
+  update public.event_tables
+  set start_time = p_start_time, note = coalesce(trim(p_note), note),
+      max_players = case when coalesce(p_set_max, false) then p_max_players else max_players end
+  where id = tb.id;
+  return true;
 end;
 $$;
 
@@ -782,8 +799,8 @@ revoke execute on function public.open_event_table(bigint, text, text, boolean, 
 revoke execute on function public.join_event_table(bigint, text, text, uuid, text, text, text) from public;
 revoke execute on function public.leave_event_table(bigint, text, bigint) from public;
 revoke execute on function public.delete_event_table(bigint, text) from public;
-revoke execute on function public.set_event_table_time(bigint, text, time, text) from public;
-grant execute on function public.set_event_table_time(bigint, text, time, text) to anon, authenticated;
+revoke execute on function public.set_event_table_time(bigint, text, time, text, integer, boolean) from public;
+grant execute on function public.set_event_table_time(bigint, text, time, text, integer, boolean) to anon, authenticated;
 revoke execute on function public.is_event_table_host(bigint, text, bigint, text) from public, anon, authenticated;
 grant execute on function public.open_event_table(bigint, text, text, boolean, integer, text, text, text, time, uuid, boolean, text, text, text) to anon, authenticated;
 grant execute on function public.join_event_table(bigint, text, text, uuid, text, text, text) to anon, authenticated;
