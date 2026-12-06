@@ -74,9 +74,10 @@
       copyFail: "复制失败",
       newGame: "新的一局",
       newGameAsk: "清空这一局的所有记录，重新开始？",
-      lgVote: "{kind}{pk}：{rows}{abst}",
-      lgAbst: "；弃票/未投：{list}",
-      lgNoVotes: "没有人投票",
+      lgVote: "{kind}{pk}\n{rows}{abst}",
+      lgRow: "• {s} {n}票 ← {by}",
+      lgAbst: "\n• 弃票/未投：{list}",
+      lgNoVotes: "• 没有人投票",
       lgExiled: "→ {s} 出局",
       lgElected: "→ {s} 当选警长",
       lgPk: "→ {list} 平票，PK",
@@ -148,9 +149,10 @@
       copyFail: "Couldn't copy",
       newGame: "New game",
       newGameAsk: "Clear everything recorded in this game and start again?",
-      lgVote: "{kind}{pk}: {rows}{abst}",
-      lgAbst: "; abstained / not voted: {list}",
-      lgNoVotes: "no votes",
+      lgVote: "{kind}{pk}\n{rows}{abst}",
+      lgRow: "• {s}: {n} votes ← {by}",
+      lgAbst: "\n• abstained / not voted: {list}",
+      lgNoVotes: "• no votes",
       lgExiled: "→ {s} out",
       lgElected: "→ {s} sheriff",
       lgPk: "→ {list} tied, PK",
@@ -340,10 +342,11 @@
     const v = e.v || {};
     if (e.e === "vote") {
       const sep = lang() === "zh" ? "、" : ", ";
-      const rows = (v.rows || []).map((r) => `${S_(r.c)} ${tr("votes", { n: r.score })}（${(r.by || []).map((x) => S_(x) + (N(x) === N(v.sheriff) ? "👮" : "")).join(sep)}）`).join(lang() === "zh" ? "；" : "; ");
+      // one line per player voted for (the record shows it with white-space: pre-line)
+      const rows = (v.rows || []).map((r) => tr("lgRow", { s: S_(r.c), n: r.score, by: (r.by || []).map((x) => S_(x) + (N(x) === N(v.sheriff) ? "👮" : "")).join(sep) })).join("\n");
       const res = v.res || {};
       const end = res.pk ? tr("lgPk", { list: list(res.pk) }) : res.s ? tr(v.kind === "sheriff" ? "lgElected" : "lgExiled", { s: S_(res.s) }) : tr(v.kind === "sheriff" ? "lgBadgeLost" : "lgNoExile");
-      return tr("lgVote", { kind: tr(v.kind === "sheriff" ? "sheriffVote" : "exileVote"), pk: v.pk ? tr("pkTag") : "", rows: rows || tr("lgNoVotes"), abst: v.abst && v.abst.length ? tr("lgAbst", { list: list(v.abst) }) : "" }) + " " + end;
+      return tr("lgVote", { kind: tr(v.kind === "sheriff" ? "sheriffVote" : "exileVote"), pk: v.pk ? tr("pkTag") : "", rows: rows || tr("lgNoVotes"), abst: v.abst && v.abst.length ? tr("lgAbst", { list: list(v.abst) }) : "" }) + "\n" + end;
     }
     if (e.e === "out") return tr("lgOut", { s: S_(v.s) });
     if (e.e === "back") return tr("lgBack", { s: S_(v.s) });
@@ -369,7 +372,7 @@
         out += `\n${tr("dayN", { n: e.d })}`;
         last = e.d;
       }
-      out += `\n  ${fmt(e)}`;
+      out += `\n  ${fmt(e).replace(/\n/g, "\n  ")}`;
     });
     return out;
   }
