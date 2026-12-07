@@ -155,3 +155,13 @@ button { font: inherit; }
 /* the role list (judge's game tab, players' board) */
 .ww-rules summary { cursor: pointer; font-size: 15px; }
 .ww-rules summary small { font-weight: 400; margin-left: 4px; }
+
+/* saving a finished game to the game records */
+.ww-recrow { display: flex; align-items: center; gap: 8px; padding: 5px 0; border-bottom: 1px dashed var(--line); font-size: 14px; }
+.ww-recrow > span { flex: 0 0 52%; }
+.ww-recrow small { font-size: 12px; margin-left: 2px; }
+.ww-recrow small.good { color: var(--vil); }
+.ww-recrow small.wolf { color: var(--wolf); }
+.ww-recrow small.god { color: var(--god); }
+.ww-recrow small.vil { color: var(--vil); }
+.ww-recrow input { flex: 1; min-width: 0; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--card2); color: var(--txt); font: inherit; }
