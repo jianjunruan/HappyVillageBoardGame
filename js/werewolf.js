@@ -54,6 +54,16 @@
       never: "不可",
       always: "可以",
       winRule: "胜利条件",
+      winTitle: "🏆 胜负判定",
+      winAuto: "游戏中自动判定胜负：狼人全部出局，好人胜利；",
+      winSideHint: "屠边：神职全部出局，或者平民全部出局，狼人就胜利。",
+      winCityHint: "屠城：神职和平民全部出局，狼人才胜利。",
+      winThirdHint: "有第三方时，按第三方自己的获胜条件判定。",
+      winSideBtn: "屠边",
+      winCityBtn: "屠城",
+      winReason: "判定：{r}",
+      winUsing: "本局规则：{rule}",
+      winChange: "游戏中也可以改，改完马上重新判定。",
       side: "屠边",
       city: "屠城",
       charmRepeat: "狼美人连续魅惑同一人",
@@ -615,6 +625,16 @@
       never: "Never",
       always: "Always",
       winRule: "Wolves win when",
+      winTitle: "🏆 Deciding the winner",
+      winAuto: "The winner is worked out automatically: all wolves out → the good side wins; ",
+      winSideHint: "kill a side: the wolves win once all the gods, or all the villagers, are out.",
+      winCityHint: "kill everyone: the wolves win only once all the gods and all the villagers are out.",
+      winThirdHint: "Third-side roles win by their own rules.",
+      winSideBtn: "Kill a side",
+      winCityBtn: "Kill everyone",
+      winReason: "Why: {r}",
+      winUsing: "This game: {rule}",
+      winChange: "You can change it during the game; the winner is worked out again at once.",
       side: "a side is gone",
       city: "all good are gone",
       charmRepeat: "Charm the same player twice in a row",
@@ -1712,7 +1732,7 @@
     else if (tab === "more") h += renderMore();
     else {
       if (S.winner)
-        h += `<div class="ww-card win ${winCls(S.winner)}"><div class="big">${esc(tr(winKey(S.winner)))}</div><p class="hint">${esc(tr("winHint"))}</p><div class="ww-btns">${B("sec", "newGame", tr("newGame"))}</div></div>`;
+        h += `<div class="ww-card win ${winCls(S.winner)}"><div class="big">${esc(tr(winKey(S.winner)))}</div>${winWhy()}<p class="hint">${esc(tr("winHint"))}</p><div class="ww-btns">${B("sec", "newGame", tr("newGame"))}</div></div>`;
       h += S.phase === "night" ? renderNight() : renderDay();
       h += `<div class="ww-card"><h2>${esc(tr("status"))}</h2>${statusLine()}${seatGrid()}</div>`;
       if (!(S.phase === "night" && S.night && (S.night.step === "wolf" ? !S.night.wolvesSet && packMissing().length : !byRole(S.night.step) && leftOf(S.night.step) > 0))) h += assignCard();
@@ -1723,6 +1743,10 @@
   }
   const winKey = (w) => (w === "good" ? "winGood" : w === "piper" ? "winPiper" : w === "lovers" ? "winLovers" : w === "bomber" ? "winBomber" : "winWolf");
   const winCls = (w) => (w === "wolf" ? "wolfwin" : w === "piper" || w === "lovers" || w === "bomber" ? "piperwin" : "");
+  function winWhy() {
+    const e = [...S.log].reverse().find((x) => x.e === "win");
+    return `${e ? `<p>${esc(tr("winReason", { r: fmt(e).replace(/^🏆\s*/, "") }))}</p>` : ""}<p class="hint">${esc(tr("winUsing", { rule: tr(S.cfg.win === "city" ? "winCityBtn" : "winSideBtn") }))}</p>`;
+  }
   function statusLine() {
     const a = alive();
     const w = a.filter((p) => team(p) === "wolf").length, g = a.filter((p) => team(p) === "god").length, v = a.filter((p) => team(p) === "vil").length;
@@ -1742,18 +1766,24 @@
     ["demonhunter", "ruleDemonhunter"], ["crow", "ruleCrow"], ["silencer", "ruleSilencer"], ["magician", "ruleMagician"], ["cupid", "ruleCupid"], ["bomber", "ruleBomber"], ["mech", "ruleMech"],
     ["bear", "ruleBear"], ["fox", "ruleFox"], ["penguin", "rulePenguin"], ["rooster", "ruleRooster"],
   ];
+  // 屠边 / 屠城: chosen before the game (and changeable during it).
+  function winRuleCard(inGame = false) {
+    const third = S.players.some((p) => ["piper", "cupid", "bomber"].includes(p.role)) || BOARD().specials.some((r) => ["piper", "cupid", "bomber"].includes(r));
+    return `<div class="ww-card"><h2>${esc(tr("winTitle"))}</h2>
+      <div class="ww-btns" style="margin-top:0">${B(S.cfg.win === "side" ? "" : "sec", "setWin", tr("winSideBtn"), { args: "side" })}${B(S.cfg.win === "city" ? "" : "sec", "setWin", tr("winCityBtn"), { args: "city" })}</div>
+      <p class="hint" style="margin:10px 0 0">${esc(tr("winAuto") + tr(S.cfg.win === "city" ? "winCityHint" : "winSideHint"))}${third ? " " + esc(tr("winThirdHint")) : ""}${inGame ? " " + esc(tr("winChange")) : ""}</p></div>`;
+  }
   function renderSetup() {
     const n = needCounts(), c = curCounts();
     const cnt = Object.keys(n).map((k) => `${esc(rn(k))} <b class="${c[k] === n[k] ? "ok" : "bad"}">${c[k]}/${n[k]}</b>`).join("　");
     const beauty = has("beauty");
     const row = (label, inner) => `<div class="ww-row">${esc(label)}<span>${inner}</span></div>`;
-    return `<div class="ww-card"><h2>⚙️ ${esc(tr("board"))}</h2>
+    return `${winRuleCard()}<div class="ww-card"><h2>⚙️ ${esc(tr("board"))}</h2>
       <div class="ww-palette">${Object.keys(BOARDS).map((b) => chip(S.cfg.board === b, "setBoard", BOARDS[b][lang()], b)).join("")}</div>
       ${row(tr("players"), `${chip(false, "setN", "−", "-1")} <b>${S.cfg.n}</b> ${chip(false, "setN", "＋", "1")}`)}
       ${row(tr("wolves"), `${chip(false, "setW", "−", "-1")} <b>${S.cfg.wolves}</b> ${chip(false, "setW", "＋", "1")}`)}
       ${row(tr("vils"), `<b>${S.cfg.vils}</b>`)}
       ${row(tr("selfSave"), ["first", "never", "always"].map((k) => chip(S.cfg.selfSave === k, "cfg", tr(k === "first" ? "firstOnly" : k), `selfSave:${k}`)).join(""))}
-      ${row(tr("winRule"), chip(S.cfg.win === "side", "cfg", tr("side"), "win:side") + chip(S.cfg.win === "city", "cfg", tr("city"), "win:city"))}
       ${beauty ? row(tr("charmRepeat"), chip(!S.cfg.charmRepeat, "cfg", tr("never"), "charmRepeat:0") + chip(S.cfg.charmRepeat, "cfg", tr("always"), "charmRepeat:1")) : ""}
       ${beauty ? row(tr("duelCharm"), chip(!S.cfg.duelCharm, "cfg", tr("noCharmDie"), "duelCharm:0") + chip(S.cfg.duelCharm, "cfg", tr("charmDie"), "duelCharm:1")) : ""}
       ${has("penguin") ? row(tr("freezeRule"), chip(S.cfg.freezeRule !== "game", "cfg", tr("freezeRow"), "freezeRule:row") + chip(S.cfg.freezeRule === "game", "cfg", tr("freezeGame"), "freezeRule:game")) : ""}
@@ -2344,11 +2374,10 @@
   }
   function renderMore() {
     const row = (k, v) => `<div class="ww-row">${esc(k)}<b>${esc(v)}</b></div>`;
-    return `<div class="ww-card"><h2>${esc(tr("settings"))}</h2>
+    return `${winRuleCard(true)}<div class="ww-card"><h2>${esc(tr("settings"))}</h2>
       <label class="ww-tog"><input type="checkbox" data-hide ${S.cfg.hideRoles ? "checked" : ""}> ${esc(tr("hideRoles"))}</label>
       ${row(tr("board"), boardName(S.cfg.board))}
       ${row(tr("selfSave"), tr({ first: "firstOnly", never: "never", always: "always" }[S.cfg.selfSave]))}
-      ${row(tr("winRule"), tr(S.cfg.win === "side" ? "side" : "city"))}
       ${has("beauty") ? row(tr("charmRepeat"), tr(S.cfg.charmRepeat ? "always" : "never")) + row(tr("duelCharm"), tr(S.cfg.duelCharm ? "charmDie" : "noCharmDie")) + row(tr("curCharm"), S.charm ? S_(S.charm) : tr("none")) : ""}
       ${has("knight") ? row(tr("knightSkill"), tr(S.knightUsed ? "used" : "unused")) : ""}
       ${row(tr("curSheriff"), S.sheriff ? S_(S.sheriff) : tr("none"))}
@@ -2804,6 +2833,14 @@
         S.mech = { seat, role: role || null, poisonUsed: false };
         S.night.mimic = seat;
       });
+    },
+    setWin: (w) => {
+      const v = w === "city" ? "city" : "side";
+      if (S.phase === "setup") {
+        S.cfg.win = v;
+        return render();
+      }
+      act(() => (S.cfg.win = v)); // act() works the winner out again with the new rule
     },
     abrush: (r) => {
       ui.abrush = r;
