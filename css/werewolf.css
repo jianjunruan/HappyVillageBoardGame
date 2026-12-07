@@ -151,3 +151,7 @@ button { font: inherit; }
 .ww-card.win.piperwin { border-color: var(--purple); }
 /* group headings in the 自选角色 picker */
 .ww-group { margin: 8px 0 4px; font-size: 12px; font-weight: 700; color: var(--mute); }
+
+/* the role list (judge's game tab, players' board) */
+.ww-rules summary { cursor: pointer; font-size: 15px; }
+.ww-rules summary small { font-weight: 400; margin-left: 4px; }

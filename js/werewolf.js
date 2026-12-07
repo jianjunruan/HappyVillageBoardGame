@@ -71,6 +71,14 @@
       noCharmDie: "不殉情",
       charmDie: "殉情",
       ruleBeauty: "狼美人：每晚魅惑一人，狼美人出局时被魅惑者殉情（殉情不能发动技能）；狼美人不能自爆。骑士：白天发言阶段可翻牌决斗一次，决斗到狼则狼出局并立即天黑，决斗到好人则骑士以死谢罪。",
+      rulesTitle: "📖 角色说明",
+      rulesHint: "这一局用到的角色和技能（点开查看）",
+      ruleWolf: "狼人：每晚一起睁眼，商量杀一名玩家；白天可以自爆，直接进入黑夜。",
+      ruleVil: "平民：没有技能，靠发言和投票找出狼人。",
+      ruleSeer: "预言家：每晚查验一名玩家，知道他是好人还是狼人。",
+      ruleWitch: "女巫：有一瓶解药和一瓶毒药，每晚得知谁被杀，可以救他或毒一名玩家（同一晚只能用一瓶）。",
+      ruleHunter: "猎人：出局时可以开枪带走一名玩家（被毒死不能开枪）。",
+      ruleKnight: "骑士：白天发言阶段可以翻牌决斗一名玩家：是狼人则狼人出局并立即天黑，是好人则骑士出局。",
       ruleIdiot: "白痴：被投票放逐时翻牌免死，之后留在场上但不能再投票；被狼刀、被毒照常出局。",
       ruleGuard: "守卫：每晚第一个睁眼，守护一人（可以守自己），不能连续两晚守同一人；被守护的人当晚不会被狼杀。",
       ruleElder: "长老：第一次被狼刀不会死（第二次才死）；如果被投票放逐、被毒或被猎人带走，所有好人神职从此失去技能。",
@@ -642,6 +650,14 @@
       noCharmDie: "charmed player lives",
       charmDie: "charmed player dies",
       ruleBeauty: "Wolf beauty: charms a player each night; when she is out, the charmed player dies with her (and can't use a skill); she can't self-destruct. Knight: once, during the day's talk, may duel a player: a wolf is out and night falls at once; a good player means the knight dies instead.",
+      rulesTitle: "📖 Roles",
+      rulesHint: "The roles in this game and what they do (tap to open)",
+      ruleWolf: "Werewolf: the wolves wake together each night and pick a player to kill; by day a wolf may self-destruct, which ends the day.",
+      ruleVil: "Villager: no skill; finds the wolves by talking and voting.",
+      ruleSeer: "Seer: checks one player each night and learns whether they are good or a werewolf.",
+      ruleWitch: "Witch: has one antidote and one poison; each night learns who was killed and may save them or poison a player (one potion a night).",
+      ruleHunter: "Hunter: when out, may shoot one player (not if poisoned).",
+      ruleKnight: "Knight: during the day's speeches may reveal and duel a player: a werewolf is out and night falls at once; a good player means the knight is out.",
       ruleIdiot: "Idiot: when voted out, reveals the card and stays, but can no longer vote; dies as usual to wolves or poison.",
       ruleGuard: "Defender: wakes first each night and protects a player from the wolves (may protect herself), never the same player two nights running.",
       ruleElder: "Elder: survives the first werewolf attack (dies at the second). If the village kills her (vote, poison or the hunter), every good role loses its power for the rest of the game.",
@@ -1735,6 +1751,7 @@
         h += `<div class="ww-card win ${winCls(S.winner)}"><div class="big">${esc(tr(winKey(S.winner)))}</div>${winWhy()}<p class="hint">${esc(tr("winHint"))}</p><div class="ww-btns">${B("sec", "newGame", tr("newGame"))}</div></div>`;
       h += S.phase === "night" ? renderNight() : renderDay();
       h += `<div class="ww-card"><h2>${esc(tr("status"))}</h2>${statusLine()}${seatGrid()}</div>`;
+      h += roleRules(BOARD().specials);
       if (!(S.phase === "night" && S.night && (S.night.step === "wolf" ? !S.night.wolvesSet && packMissing().length : !byRole(S.night.step) && leftOf(S.night.step) > 0))) h += assignCard();
     }
     $("app").innerHTML = h;
@@ -1772,6 +1789,14 @@
     return `<div class="ww-card"><h2>${esc(tr("winTitle"))}</h2>
       <div class="ww-btns" style="margin-top:0">${B(S.cfg.win === "side" ? "" : "sec", "setWin", tr("winSideBtn"), { args: "side" })}${B(S.cfg.win === "city" ? "" : "sec", "setWin", tr("winCityBtn"), { args: "city" })}</div>
       <p class="hint" style="margin:10px 0 0">${esc(tr("winAuto") + tr(S.cfg.win === "city" ? "winCityHint" : "winSideHint"))}${third ? " " + esc(tr("winThirdHint")) : ""}${inGame ? " " + esc(tr("winChange")) : ""}</p></div>`;
+  }
+  // Every role in the game with its rule, for the judge during the game and for the players' board.
+  function roleRules(specials) {
+    const inGame = new Set(["wolf", "vil", ...specials]);
+    const all = [["wolf", "ruleWolf"], ["vil", "ruleVil"], ["seer", "ruleSeer"], ["witch", "ruleWitch"], ["hunter", "ruleHunter"], ...RULES];
+    const lines = all.filter(([r]) => inGame.has(r)).map(([, k]) => k);
+    if (inGame.has("knight") && !inGame.has("beauty")) lines.push("ruleKnight");
+    return `<details class="ww-card ww-rules"><summary><b>${esc(tr("rulesTitle"))}</b> <small class="hint">${esc(tr("rulesHint"))}</small></summary>${lines.map((k) => `<p class="hint" style="margin:8px 0 0">${esc(tr(k))}</p>`).join("")}</details>`;
   }
   function renderSetup() {
     const n = needCounts(), c = curCounts();
@@ -2429,7 +2454,7 @@
     const over = Boolean(S.winner);
     const e = S.elect;
     const st = {
-      v: 1, board: S.cfg.board, phase: S.phase, round: S.round, winner: S.winner || null,
+      v: 1, board: S.cfg.board, roles: BOARD().specials, phase: S.phase, round: S.round, winner: S.winner || null,
       sheriff: S.sheriff && P(S.sheriff) && P(S.sheriff).alive ? S.sheriff : null,
       seats: S.players.map((p) => ({
         seat: p.seat, alive: p.alive, idiot: Boolean(p.revealed),
@@ -2488,7 +2513,8 @@
             <span class="rl">${role ? esc(rn(role)) : p.alive ? "" : esc(cause)}</span>${!p.alive && p.at ? `<span class="rl sub">${esc(phaseLabel(p.at))}</span>` : ""}</div>`;
         })
         .join("")}</div>${over ? `<p class="hint">${esc(tr("pubRoles"))}</p>` : ""}</div>`;
-    // votes so far, then the public log
+    // the roles in this game, then the votes so far, then the public log
+    h += roleRules(Array.isArray(st.roles) ? st.roles.filter((r) => typeof r === "string" && ROLES[r]) : BOARDS[st.board] && BOARDS[st.board].specials ? BOARDS[st.board].specials : []);
     const votes = pubEv.filter((e) => e.e === "vote");
     h += `<div class="ww-card ww-log"><h2>${esc(tr("pubVotes"))}</h2>${votes.length ? votes.slice().reverse().map((e) => `<div class="e"><span class="r2">${esc(phaseLabel(e.k))}</span> ${esc(fmt(e))}</div>`).join("") : `<p class="hint">${esc(tr("pubNoVotes"))}</p>`}</div>`;
     h += `<div class="ww-card ww-log"><h2>${esc(tr("pubEvents"))}</h2>${pubEv.length ? logHtml(pubEv, null) : `<p class="hint">${esc(tr("noLog"))}</p>`}</div>`;
