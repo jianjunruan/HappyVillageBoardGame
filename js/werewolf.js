@@ -409,6 +409,22 @@
       winGood: "🏆 好人阵营胜利",
       winWolf: "🐺 狼人阵营胜利",
       winHint: "如判定有误可点「撤销」；也可继续记录。",
+      recSave: "📝 存入游戏记录",
+      recSaved: "✓ 已存入游戏记录",
+      recView: "查看游戏记录",
+      recTitle: "📝 存入游戏记录",
+      recHint: "填上每个座位的玩家名字（下次会自动带出），存入这个游戏的战绩记录和排行榜。阵营和输赢按这一局自动填好。",
+      recDate: "游戏日期",
+      recName: "名字",
+      recWin: "赢",
+      recLose: "输",
+      recSaveBtn: "保存",
+      recSaving: "保存中…",
+      recNeedName: "请填写 {s} 的名字（1–30 个字）",
+      recOffline: "无法连接服务器，请检查网络后再试",
+      recTooMany: "刚才保存的记录太多了，请一分钟后再试",
+      recNoServer: "这个网站还没有连接数据库，不能保存记录",
+      recDone: "已保存 ✓",
       newGame: "新的一局",
       status: "全场状态",
       w: "🐺 狼 {n}",
@@ -986,6 +1002,22 @@
       winGood: "🏆 The good side wins",
       winWolf: "🐺 The werewolves win",
       winHint: "If this is wrong, tap Undo; you can also keep recording.",
+      recSave: "📝 Save to game records",
+      recSaved: "✓ Saved to game records",
+      recView: "See the records",
+      recTitle: "📝 Save to game records",
+      recHint: "Type each seat's player name (remembered for next time) to save this game to the records and leaderboard. Sides and results are filled in from this game.",
+      recDate: "Date played",
+      recName: "Name",
+      recWin: "won",
+      recLose: "lost",
+      recSaveBtn: "Save",
+      recSaving: "Saving…",
+      recNeedName: "Type a name for {s} (1–30 characters)",
+      recOffline: "Can't reach the server: check the connection and try again",
+      recTooMany: "Too many records saved just now: try again in a minute",
+      recNoServer: "This site isn't connected to a database, so records can't be saved",
+      recDone: "Saved ✓",
       newGame: "New game",
       status: "Table",
       w: "🐺 Wolves {n}",
@@ -1748,7 +1780,7 @@
     else if (tab === "more") h += renderMore();
     else {
       if (S.winner)
-        h += `<div class="ww-card win ${winCls(S.winner)}"><div class="big">${esc(tr(winKey(S.winner)))}</div>${winWhy()}<p class="hint">${esc(tr("winHint"))}</p><div class="ww-btns">${B("sec", "newGame", tr("newGame"))}</div></div>`;
+        h += `<div class="ww-card win ${winCls(S.winner)}"><div class="big">${esc(tr(winKey(S.winner)))}</div>${winWhy()}<p class="hint">${esc(tr("winHint"))}</p><div class="ww-btns">${S.recordSaved ? `<a class="ww-b sec" style="text-align:center;text-decoration:none" href="score.html?game=${REC_GAME}">${esc(tr("recSaved"))} · ${esc(tr("recView"))}</a>` : B("gold", "openRecord", tr("recSave"))}${B("sec", "newGame", tr("newGame"))}</div></div>`;
       h += S.phase === "night" ? renderNight() : renderDay();
       h += `<div class="ww-card"><h2>${esc(tr("status"))}</h2>${statusLine()}${seatGrid()}</div>`;
       h += roleRules(BOARD().specials);
@@ -2287,6 +2319,66 @@
         LP("badge", { s: t || null });
       }
     });
+  }
+  // ---- saving a finished game to the site's game records (table game_scores, the 积分榜 page) ----
+  const REC_GAME = "werewolves-of-millers-hollow"; // every 狼人杀 game shares this game's records
+  const NKEY = "hv-ww-names";
+  const sideKey = (p) => ({ wolf: "wolves", god: "village", vil: "village" })[team(p)] || "solo";
+  function wonBy(p) {
+    const w = S.winner;
+    if (w === "good") return sideKey(p) === "village";
+    if (w === "wolf") return sideKey(p) === "wolves";
+    if (w === "lovers") return team(p) === "lovers";
+    return p.role === w; // piper, bomber
+  }
+  const winTeamKey = () => ({ good: "village", wolf: "wolves" })[S.winner] || "solo";
+  function openRecord() {
+    if (!S.winner) return;
+    const names = store.get(NKEY, {}) || {};
+    const d = new Date(), today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    modal(`<h2>${esc(tr("recTitle"))}</h2><p class="hint">${esc(tr("recHint"))}</p>
+      <form data-record>
+        <label class="ww-recrow"><span>${esc(tr("recDate"))}</span><input type="date" name="date" value="${today}" max="${today}" required></label>
+        ${S.players.map((p) => `<label class="ww-recrow"><span>${esc(S_(p.seat))} <small class="${ROLES[p.role] ? ROLES[p.role].c : ""}">${esc(rn(p.role))}</small> <small class="${wonBy(p) ? "good" : "hint"}">${esc(tr(wonBy(p) ? "recWin" : "recLose"))}</small></span><input name="n${p.seat}" maxlength="30" autocomplete="off" placeholder="${esc(tr("recName"))}" value="${esc(typeof names[p.seat] === "string" ? names[p.seat] : "")}"></label>`).join("")}
+        <p class="hint" data-recmsg style="margin:8px 0 0"></p>
+        <div class="ww-btns"><button class="ww-b gold" type="submit">${esc(tr("recSaveBtn"))}</button>${B("sec", "closeModal", tr("cancel"))}</div>
+      </form>`);
+  }
+  async function saveRecord(form) {
+    const msg = form.querySelector("[data-recmsg]"), btn = form.querySelector("button[type=submit]");
+    const say = (t) => (msg.textContent = t);
+    if (!window.HVLoans || !HVLoans.enabled) return say(tr("recNoServer"));
+    const names = {};
+    for (const p of S.players) {
+      const v = String(form.elements["n" + p.seat].value || "").trim();
+      if (!v || v.length > 30) return say(tr("recNeedName", { s: S_(p.seat) }));
+      names[p.seat] = v;
+    }
+    store.set(NKEY, names);
+    const players = S.players.map((p) => ({ name: names[p.seat], total: wonBy(p) ? 1 : 0, team: sideKey(p), role: p.role || "" }));
+    const winners = players.filter((x) => x.total === 1).map((x) => x.name);
+    const record = {
+      game_id: REC_GAME,
+      played_on: form.elements.date.value || null,
+      players,
+      rounds: [],
+      winner: (winners.join("、") || "—").slice(0, 400),
+      top_score: 1,
+      round_count: Math.min(500, S.round),
+      details: { mode: "teams", winTeam: winTeamKey(), board: S.cfg.board, judge: true },
+    };
+    btn.disabled = true;
+    say(tr("recSaving"));
+    try {
+      const row = await HVLoans.saveScore(record);
+      S.recordSaved = row && row.id ? row.id : true;
+      save();
+      say(tr("recDone"));
+      setTimeout(() => (closeModal(), render()), 600);
+    } catch (err) {
+      btn.disabled = false;
+      say(err && err.code === "HVS02" ? tr("recTooMany") : err instanceof TypeError ? tr("recOffline") : String((err && err.message) || err));
+    }
   }
   function modal(html) {
     $("modal").innerHTML = `<div class="ww-modal" data-modal-bg><div class="ww-card">${html}</div></div>`;
@@ -2868,6 +2960,7 @@
       }
       act(() => (S.cfg.win = v)); // act() works the winner out again with the new rule
     },
+    openRecord,
     abrush: (r) => {
       ui.abrush = r;
       render();
@@ -3069,6 +3162,10 @@
     }
   });
   document.addEventListener("submit", (e) => {
+    if (e.target.matches("[data-record]")) {
+      e.preventDefault();
+      return saveRecord(e.target);
+    }
     if (!e.target.matches("[data-join]")) return;
     e.preventDefault();
     const code = String(e.target.elements.code.value || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
