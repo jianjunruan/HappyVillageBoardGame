@@ -170,6 +170,11 @@
       leader: "队长",
       ladyHolder: "湖中仙女：{s}",
       needTwo: "需要 2 张失败才失败",
+      needTwoShort: "需要2张失败",
+      questN: "任务{n}",
+      attemptTrack: "组队次数记录",
+      attemptTrackGame: "全局组队次数记录",
+      attemptNow: "现在是第几次组队",
       pickTeam: "你是队长：选 {n} 名队员（可以选自己）",
       picked: "已选 {k}/{n}",
       proposeDraft: "✅ 就用这辆提前车，发起投票",
@@ -483,6 +488,11 @@
       leader: "Leader",
       ladyHolder: "Lady: {s}",
       needTwo: "Fails only with 2 fail cards",
+      needTwoShort: "2 fails needed",
+      questN: "Quest {n}",
+      attemptTrack: "Team attempts",
+      attemptTrackGame: "Team attempts (game)",
+      attemptNow: "This team attempt",
       pickTeam: "You lead: pick {n} players (you can pick yourself)",
       picked: "{k}/{n} picked",
       proposeDraft: "✅ Put this draft team to the vote",
@@ -963,23 +973,32 @@
   // The quest track, the rejection track, the leader and the Lady.
   function boardHtml() {
     const st = V.state;
+    // The quest board, after the look of the game's own board: stone circles over a misty vale, a token on each
+    // quest that's done, and a row of numbered circles with a pouch marking which team attempt this is.
     const q = st.sizes.map((k, i) => {
       const r = st.results[i];
       const two = i === 3 && st.twoFails;
       const cls = r ? (r.ok ? "ok" : "bad") : i === st.quest && V.status === "playing" ? "cur" : "";
-      return `<span class="av-q ${cls}" title="${two ? esc(tr("needTwo")) : ""}"><b>${r ? (r.ok ? "✓" : "✗") : k}</b>${two ? "<i>★</i>" : ""}</span>`;
+      return `<div class="av-qc ${cls}">${two ? `<em>${esc(tr("needTwoShort"))}</em>` : ""}<small>${esc(tr("questN", { n: i + 1 }))}</small><b>${k}</b>${r ? `<span class="av-tok ${r.ok ? "ok" : "bad"}">${r.ok ? "✓" : "✗"}</span>` : ""}</div>`;
     }).join("");
     const fo = forceOf(st);
-    const rj = Array.from({ length: fo.limit }, (_, i) => `<span class="av-rj${i < fo.count ? " on" : ""}"></span>`).join("")
-      + `<span class="av-rj-force${forced(st) ? " on" : ""}">🚀 ${esc(tr("forceMark_" + fo.f))}</span>`;
+    const at = Math.min(fo.count, fo.limit);
+    const rj = Array.from({ length: fo.limit + 1 }, (_, i) => {
+      const cls = [i === fo.limit ? "force" : "", i < at ? "past" : ""].join(" ");
+      return `<span class="av-ac ${cls}"><b>${i === fo.limit ? "🚀" : i + 1}</b>${i === at && V.status === "playing" ? `<span class="av-pouch" title="${esc(tr("attemptNow"))}"></span>` : ""}</span>`;
+    }).join("");
     const lance = st.lance && st.lanceLeft ? `<div class="av-track av-lancetrack"><span class="av-lbl">${esc(tr("lanceTrack"))}</span>${[2, 3, 4].map((q) => {
         const x = (st.lanceLog || []).find((e) => e.quest === q);
         return `<span class="av-lc ${x ? (x.swap ? "swap" : "none") : ""}" title="${esc(tr("lanceQ", { q: q + 1 }))}"><b>${x ? (x.swap ? "🔄" : "➖") : "🂠"}</b><i>${q + 1}</i></span>`;
       }).join("")}</div>
       <p class="av-who">${esc(tr("lanceLeft", { k: st.lanceLeft.swap + st.lanceLeft.none, s: st.lanceLeft.swap, w: st.lanceSwaps || 0 }))}</p>` : "";
     return `<section class="ww-card av-board">
-      <div class="av-track"><span class="av-lbl">${esc(tr("questTrack"))}</span>${q}</div>
-      <div class="av-track av-rjtrack"><span class="av-lbl">${esc(tr(fo.game ? "rejectTrackGame" : "rejectTrack"))}</span>${rj}</div>
+      <div class="av-vale">
+        <div class="av-qrow">${q}</div>
+        <div class="av-albl">${esc(tr(fo.game ? "attemptTrackGame" : "attemptTrack"))}</div>
+        <div class="av-arow">${rj}</div>
+        <div class="av-anote${forced(st) ? " on" : ""}">🚀 ${esc(tr("forceMark_" + fo.f))}</div>
+      </div>
       ${lance}
       ${V.status === "playing" ? `<p class="av-who">👑 ${esc(tr("leader"))}：<b>${esc(seatName(st.leader))}</b>${st.lady != null ? ` · ${esc(tr("ladyHolder", { s: seatName(st.lady) }))}` : ""}${st.sword != null && ["quest", "excalUse"].includes(st.phase) ? ` · ${esc(tr("swordHolder", { s: seatName(st.sword) }))}` : ""}</p>` : ""}
     </section>`;
