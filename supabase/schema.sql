@@ -2527,3 +2527,381 @@ grant select (id, body, starts_on, ends_on, created_at) on public.announcements 
 grant insert (body, starts_on, ends_on) on public.announcements to authenticated;   -- admins only (policy)
 grant update (body, starts_on, ends_on) on public.announcements to authenticated;   -- admins only (policy)
 grant delete on public.announcements to authenticated;                              -- admins only (policy)
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- Avalon rooms (avalon-room.html, 阿瓦隆开房): an online game where everyone plays on their own phone, signed in to
+-- their own account. The host opens a room and gets a 4-digit room number; the others join with it (5–10 players).
+-- The server deals the roles and keeps them: each player only ever gets their own role and what it knows, and nobody
+-- sees how others voted or which quest cards they played until the vote or quest is over. Everything goes through
+-- the functions below (no grants on the tables). Rooms are removed 2 days after their last move.
+create table if not exists public.avalon_rooms (
+  code text primary key check (code ~ '^[0-9]{4}$'),
+  host uuid not null references auth.users (id) on delete cascade,
+  status text not null default 'lobby' check (status in ('lobby', 'playing', 'over')),
+  settings jsonb not null default '{}',  -- { roles: [optional special roles], lady: true/false }
+  state jsonb not null default '{}',     -- what everyone in the room may see
+  secret jsonb not null default '{}',    -- votes and quest cards not revealed yet
+  version integer not null default 0,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create table if not exists public.avalon_seats (
+  code text not null references public.avalon_rooms (code) on delete cascade,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  seat integer not null,                 -- 0-based; shown as 1号, 2号…
+  name text not null check (char_length(trim(name)) between 1 and 20),
+  role text,
+  private jsonb not null default '[]',   -- what the Lady of the Lake showed this player: [{ seat, team }]
+  joined_at timestamptz not null default now(),
+  primary key (code, user_id)
+);
+alter table public.avalon_rooms enable row level security;
+alter table public.avalon_seats enable row level security;
+revoke all on public.avalon_rooms from anon, authenticated;
+revoke all on public.avalon_seats from anon, authenticated;
+
+create or replace function public.avalon_team(p_role text)
+returns text
+language sql
+immutable
+set search_path = ''
+as $$
+  select case when p_role in ('merlin', 'percival', 'loyal') then 'good' else 'evil' end;
+$$;
+
+-- Only the special roles the website offers, and the Lady of the Lake on or off.
+create or replace function public.avalon_clean_settings(p jsonb)
+returns jsonb
+language sql
+immutable
+set search_path = ''
+as $$
+  select jsonb_build_object(
+    'roles', coalesce((select jsonb_agg(distinct x) from jsonb_array_elements_text(
+      case when jsonb_typeof(p->'roles') = 'array' then p->'roles' else '[]'::jsonb end) x
+      where x in ('merlin', 'percival', 'morgana', 'mordred', 'oberon')), '[]'::jsonb),
+    'lady', coalesce((p->>'lady')::boolean, false));
+$$;
+
+-- What this player may see of the room, or null when there is no such room.
+create or replace function public.avalon_room_view(p_code text)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  uid uuid := auth.uid();
+  r public.avalon_rooms;
+  me public.avalon_seats;
+  seated boolean;
+  n integer;
+  knows jsonb := '[]';
+begin
+  if uid is null then
+    raise exception 'Sign in first' using errcode = 'HVA01';
+  end if;
+  select * into r from public.avalon_rooms where code = p_code;
+  if not found then
+    return null;
+  end if;
+  select * into me from public.avalon_seats where code = p_code and user_id = uid;
+  seated := found;
+  select count(*) into n from public.avalon_seats where code = p_code;
+  if seated and r.status <> 'lobby' and me.role is not null then
+    if me.role = 'merlin' then
+      select coalesce(jsonb_agg(jsonb_build_object('seat', s.seat, 'tag', 'evil') order by s.seat), '[]') into knows
+      from public.avalon_seats s where s.code = p_code and public.avalon_team(s.role) = 'evil' and s.role <> 'mordred';
+    elsif me.role = 'percival' then
+      select coalesce(jsonb_agg(jsonb_build_object('seat', s.seat, 'tag', 'merlin') order by s.seat), '[]') into knows
+      from public.avalon_seats s where s.code = p_code and s.role in ('merlin', 'morgana');
+    elsif public.avalon_team(me.role) = 'evil' and me.role <> 'oberon' then
+      select coalesce(jsonb_agg(jsonb_build_object('seat', s.seat, 'tag', 'mate') order by s.seat), '[]') into knows
+      from public.avalon_seats s where s.code = p_code and s.user_id <> uid and public.avalon_team(s.role) = 'evil' and s.role <> 'oberon';
+    end if;
+  end if;
+  return jsonb_build_object(
+    'code', r.code,
+    'status', r.status,
+    'version', r.version,
+    'settings', r.settings,
+    'state', r.state,
+    'host', r.host = uid,
+    'n', n,
+    'seats', (select coalesce(jsonb_agg(jsonb_build_object('seat', s.seat, 'name', s.name, 'me', s.user_id = uid,
+        'host', s.user_id = r.host, 'role', case when r.status = 'over' then s.role end) order by s.seat), '[]')
+      from public.avalon_seats s where s.code = p_code),
+    'me', case when seated then jsonb_build_object('seat', me.seat, 'name', me.name,
+        'role', case when r.status <> 'lobby' then me.role end, 'knows', knows, 'lady', me.private,
+        'vote', r.secret->'votes'->(me.seat::text), 'card', r.secret->'cards'->(me.seat::text)) end,
+    'voted', (select coalesce(jsonb_agg(k::int order by k::int), '[]') from jsonb_object_keys(coalesce(r.secret->'votes', '{}')) k),
+    'played', (select count(*) from jsonb_object_keys(coalesce(r.secret->'cards', '{}')) k));
+end;
+$$;
+
+-- Opens a room (the host takes seat 1) and returns its 4-digit number. At most 30 new rooms a minute across the site.
+create or replace function public.avalon_room_create(p_name text, p_settings jsonb)
+returns text
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  uid uuid := auth.uid();
+  c text;
+begin
+  if uid is null then
+    raise exception 'Sign in first' using errcode = 'HVA01';
+  end if;
+  if char_length(trim(coalesce(p_name, ''))) not between 1 and 20 then
+    raise exception 'Name: 1–20 characters' using errcode = 'HVA02';
+  end if;
+  perform pg_advisory_xact_lock(hashtext('hv-avalon-rooms'));
+  delete from public.avalon_rooms where updated_at < now() - interval '2 days';
+  if (select count(*) from public.avalon_rooms where created_at > now() - interval '1 minute') >= 30 then
+    raise exception 'Too many rooms opened just now, try again in a minute' using errcode = 'HVA03';
+  end if;
+  loop
+    c := lpad(floor(random() * 10000)::int::text, 4, '0');
+    exit when not exists (select 1 from public.avalon_rooms where code = c);
+  end loop;
+  insert into public.avalon_rooms (code, host, settings) values (c, uid, public.avalon_clean_settings(p_settings));
+  insert into public.avalon_seats (code, user_id, seat, name) values (c, uid, 0, trim(p_name));
+  return c;
+end;
+$$;
+
+-- Every move in a room. p_action: join { name } · leave · kick { seat } · move { seat, dir: -1 | 1 } · settings {…} ·
+-- start · propose { team: [seats] } · vote { approve } · quest { success } · lady { seat } · assassin { seat } ·
+-- restart · close. Returns the room as avalon_room_view shows it (null once closed).
+create or replace function public.avalon_room_act(p_code text, p_action text, p_args jsonb default '{}')
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  uid uuid := auth.uid();
+  r public.avalon_rooms;
+  me public.avalon_seats;
+  seated boolean;
+  n integer;
+  st jsonb;
+  sec jsonb;
+  roles text[];
+  extra text[];
+  evil_n integer;
+  sizes integer[];
+  q integer;
+  t integer;
+  team jsonb;
+  yes integer;
+  fails integer;
+  ok boolean;
+  goods integer;
+  bads integer;
+  trole text;
+  i integer;
+begin
+  if uid is null then
+    raise exception 'Sign in first' using errcode = 'HVA01';
+  end if;
+  select * into r from public.avalon_rooms where code = p_code for update;
+  if not found then
+    raise exception 'No such room' using errcode = 'HVA04';
+  end if;
+  select * into me from public.avalon_seats where code = p_code and user_id = uid;
+  seated := found;
+  select count(*) into n from public.avalon_seats where code = p_code;
+  st := r.state;
+  sec := r.secret;
+  p_args := coalesce(p_args, '{}');
+
+  if p_action = 'join' then
+    if char_length(trim(coalesce(p_args->>'name', ''))) not between 1 and 20 then
+      raise exception 'Name: 1–20 characters' using errcode = 'HVA02';
+    end if;
+    if seated then
+      update public.avalon_seats set name = trim(p_args->>'name') where code = p_code and user_id = uid;
+    else
+      if r.status <> 'lobby' then raise exception 'The game has started' using errcode = 'HVA05'; end if;
+      if n >= 10 then raise exception 'The room is full (10 players)' using errcode = 'HVA06'; end if;
+      insert into public.avalon_seats (code, user_id, seat, name) values (p_code, uid, n, trim(p_args->>'name'));
+    end if;
+
+  elsif p_action = 'leave' or p_action = 'kick' then
+    if p_action = 'kick' then
+      if r.host <> uid then raise exception 'Only the host can do that' using errcode = 'HVA07'; end if;
+      select * into me from public.avalon_seats where code = p_code and seat = (p_args->>'seat')::int;
+      if not found then raise exception 'No such seat' using errcode = 'HVA08'; end if;
+    elsif not seated then
+      return public.avalon_room_view(p_code);
+    end if;
+    if r.status = 'playing' then raise exception 'Not during a game' using errcode = 'HVA05'; end if;
+    delete from public.avalon_seats where code = p_code and user_id = me.user_id;
+    update public.avalon_seats s set seat = x.k - 1
+    from (select user_id, row_number() over (order by seat) k from public.avalon_seats where code = p_code) x
+    where s.code = p_code and s.user_id = x.user_id;
+    if me.user_id = r.host then
+      select user_id into r.host from public.avalon_seats where code = p_code order by seat limit 1;
+      if r.host is null then
+        delete from public.avalon_rooms where code = p_code;
+        return null;
+      end if;
+    end if;
+    if r.status = 'over' then  -- someone left after a game: back to the lobby
+      r.status := 'lobby'; st := '{}'; sec := '{}';
+      update public.avalon_seats set role = null, private = '[]' where code = p_code;
+    end if;
+
+  elsif p_action in ('move', 'settings', 'start', 'restart', 'close') then
+    if r.host <> uid then raise exception 'Only the host can do that' using errcode = 'HVA07'; end if;
+    if p_action = 'close' then
+      delete from public.avalon_rooms where code = p_code;
+      return null;
+    elsif p_action = 'restart' then
+      r.status := 'lobby'; st := '{}'; sec := '{}';
+      update public.avalon_seats set role = null, private = '[]' where code = p_code;
+    elsif r.status <> 'lobby' then
+      raise exception 'Only before the game starts' using errcode = 'HVA05';
+    elsif p_action = 'move' then
+      i := (p_args->>'seat')::int;
+      t := i + (p_args->>'dir')::int;
+      if i between 0 and n - 1 and t between 0 and n - 1 and t <> i then
+        update public.avalon_seats set seat = case when seat = i then t else i end where code = p_code and seat in (i, t);
+      end if;
+    elsif p_action = 'settings' then
+      r.settings := public.avalon_clean_settings(p_args);
+    else -- start
+      if n not between 5 and 10 then raise exception '5–10 players' using errcode = 'HVA09'; end if;
+      evil_n := case when n <= 6 then 2 when n <= 9 then 3 else 4 end;
+      sizes := case n when 5 then array[2,3,2,3,3] when 6 then array[2,3,4,3,4] when 7 then array[2,3,3,4,4]
+        else array[3,4,4,5,5] end;
+      select coalesce(array_agg(x), '{}') into roles from jsonb_array_elements_text(r.settings->'roles') x where x in ('merlin', 'percival');
+      select coalesce(array_agg(x), '{}') into extra from jsonb_array_elements_text(r.settings->'roles') x where x in ('morgana', 'mordred', 'oberon');
+      if 'merlin' = any(roles) then extra := extra || 'assassin'::text; end if;
+      if cardinality(extra) > evil_n or cardinality(roles) > n - evil_n then
+        raise exception 'Too many special roles for % players', n using errcode = 'HVA10';
+      end if;
+      roles := roles || array_fill('loyal'::text, array[n - evil_n - cardinality(roles)])
+        || extra || array_fill('minion'::text, array[evil_n - cardinality(extra)]);
+      select array_agg(x order by random()) into roles from unnest(roles) x;
+      update public.avalon_seats set role = roles[seat + 1], private = '[]' where code = p_code;
+      t := floor(random() * n)::int;
+      r.status := 'playing';
+      sec := '{}';
+      st := jsonb_build_object('phase', 'team', 'quest', 0, 'leader', t, 'rejects', 0, 'team', '[]'::jsonb,
+        'sizes', to_jsonb(sizes), 'twoFails', n >= 7, 'results', '[]'::jsonb, 'history', '[]'::jsonb,
+        'lady', case when (r.settings->>'lady')::boolean then (t + n - 1) % n end,
+        'ladyUsed', case when (r.settings->>'lady')::boolean then jsonb_build_array((t + n - 1) % n) else '[]'::jsonb end,
+        'ladyLog', '[]'::jsonb);
+    end if;
+
+  else -- moves during the game
+    if r.status <> 'playing' then raise exception 'The game is not on' using errcode = 'HVA05'; end if;
+    if not seated then raise exception 'You are not in this room' using errcode = 'HVA11'; end if;
+    q := (st->>'quest')::int;
+
+    if p_action = 'propose' then
+      if st->>'phase' <> 'team' or (st->>'leader')::int <> me.seat then raise exception 'Not your turn' using errcode = 'HVA12'; end if;
+      select coalesce(jsonb_agg(distinct (x)::int), '[]') into team from jsonb_array_elements_text(
+        case when jsonb_typeof(p_args->'team') = 'array' then p_args->'team' else '[]'::jsonb end) x where x ~ '^\d+$' and x::int < n;
+      if jsonb_array_length(team) <> (st->'sizes'->>q)::int then
+        raise exception 'This quest needs % players', st->'sizes'->>q using errcode = 'HVA13';
+      end if;
+      st := st || jsonb_build_object('team', team, 'phase', 'vote');
+      sec := jsonb_build_object('votes', '{}'::jsonb);
+
+    elsif p_action = 'vote' then
+      if st->>'phase' <> 'vote' then raise exception 'Not voting now' using errcode = 'HVA12'; end if;
+      sec := jsonb_set(sec, array['votes', me.seat::text], to_jsonb(coalesce((p_args->>'approve')::boolean, false)));
+      if (select count(*) from jsonb_object_keys(sec->'votes')) >= n then
+        select count(*) into yes from jsonb_each(sec->'votes') e where e.value = 'true';
+        ok := yes * 2 > n;
+        st := jsonb_set(st, '{history}', (st->'history') || jsonb_build_array(jsonb_build_object(
+          'quest', q, 'leader', st->'leader', 'team', st->'team', 'ok', ok,
+          'yes', (select coalesce(jsonb_agg(k::int order by k::int), '[]') from jsonb_each(sec->'votes') e(k, v) where v = 'true'),
+          'no', (select coalesce(jsonb_agg(k::int order by k::int), '[]') from jsonb_each(sec->'votes') e(k, v) where v = 'false'))));
+        if ok then
+          st := st || jsonb_build_object('phase', 'quest');
+          sec := jsonb_build_object('cards', '{}'::jsonb);
+        else
+          st := st || jsonb_build_object('rejects', (st->>'rejects')::int + 1);
+          sec := '{}';
+          if (st->>'rejects')::int >= 5 then
+            r.status := 'over';
+            st := st || jsonb_build_object('phase', 'over', 'winner', 'evil', 'why', 'rejects');
+          else
+            st := st || jsonb_build_object('phase', 'team', 'team', '[]'::jsonb, 'leader', ((st->>'leader')::int + 1) % n);
+          end if;
+        end if;
+      end if;
+
+    elsif p_action = 'quest' then
+      if st->>'phase' <> 'quest' or not (st->'team' @> to_jsonb(me.seat)) then raise exception 'Not your turn' using errcode = 'HVA12'; end if;
+      if sec->'cards' ? me.seat::text then raise exception 'Already played' using errcode = 'HVA14'; end if;
+      -- Good players can only play success.
+      sec := jsonb_set(sec, array['cards', me.seat::text],
+        to_jsonb(public.avalon_team(me.role) = 'good' or coalesce((p_args->>'success')::boolean, true)));
+      if (select count(*) from jsonb_object_keys(sec->'cards')) >= jsonb_array_length(st->'team') then
+        select count(*) into fails from jsonb_each(sec->'cards') e where e.value = 'false';
+        ok := fails < case when q = 3 and (st->>'twoFails')::boolean then 2 else 1 end;
+        st := jsonb_set(st, '{results}', (st->'results') || jsonb_build_array(jsonb_build_object(
+          'quest', q, 'team', st->'team', 'leader', st->'leader', 'fails', fails, 'ok', ok)));
+        sec := '{}';
+        select count(*) filter (where (x->>'ok')::boolean), count(*) filter (where not (x->>'ok')::boolean)
+          into goods, bads from jsonb_array_elements(st->'results') x;
+        if bads >= 3 then
+          r.status := 'over';
+          st := st || jsonb_build_object('phase', 'over', 'winner', 'evil', 'why', 'quests');
+        elsif goods >= 3 then
+          if exists (select 1 from public.avalon_seats where code = p_code and role = 'assassin') then
+            st := st || jsonb_build_object('phase', 'assassin');
+          else
+            r.status := 'over';
+            st := st || jsonb_build_object('phase', 'over', 'winner', 'good', 'why', 'quests');
+          end if;
+        else
+          st := st || jsonb_build_object('quest', q + 1, 'rejects', 0, 'team', '[]'::jsonb, 'leader', ((st->>'leader')::int + 1) % n,
+            'phase', case when st->'lady' is not null and st->>'lady' is not null and q between 1 and 3 then 'lady' else 'team' end);
+        end if;
+      end if;
+
+    elsif p_action = 'lady' then
+      t := (p_args->>'seat')::int;
+      if st->>'phase' <> 'lady' or (st->>'lady')::int <> me.seat then raise exception 'Not your turn' using errcode = 'HVA12'; end if;
+      if t is null or t < 0 or t >= n or st->'ladyUsed' @> to_jsonb(t) then raise exception 'Pick someone else' using errcode = 'HVA15'; end if;
+      select role into trole from public.avalon_seats where code = p_code and seat = t;
+      update public.avalon_seats set private = private || jsonb_build_array(jsonb_build_object('seat', t, 'team', public.avalon_team(trole)))
+      where code = p_code and user_id = uid;
+      st := st || jsonb_build_object('lady', t, 'phase', 'team', 'ladyUsed', (st->'ladyUsed') || to_jsonb(t),
+        'ladyLog', (st->'ladyLog') || jsonb_build_array(jsonb_build_object('from', me.seat, 'to', t, 'after', q - 1)));
+
+    elsif p_action = 'assassin' then
+      t := (p_args->>'seat')::int;
+      if st->>'phase' <> 'assassin' or me.role <> 'assassin' then raise exception 'Not your turn' using errcode = 'HVA12'; end if;
+      if t is null or t < 0 or t >= n or t = me.seat then raise exception 'Pick someone else' using errcode = 'HVA15'; end if;
+      select role into trole from public.avalon_seats where code = p_code and seat = t;
+      r.status := 'over';
+      st := st || jsonb_build_object('phase', 'over', 'target', t,
+        'winner', case when trole = 'merlin' then 'evil' else 'good' end,
+        'why', case when trole = 'merlin' then 'merlinKilled' else 'merlinSafe' end);
+    else
+      raise exception 'Unknown action' using errcode = 'HVA16';
+    end if;
+  end if;
+
+  update public.avalon_rooms set status = r.status, host = r.host, settings = r.settings, state = st, secret = sec,
+    version = version + 1, updated_at = now()
+  where code = p_code;
+  return public.avalon_room_view(p_code);
+end;
+$$;
+
+revoke execute on function public.avalon_room_view(text) from public;
+revoke execute on function public.avalon_room_create(text, jsonb) from public;
+revoke execute on function public.avalon_room_act(text, text, jsonb) from public;
+grant execute on function public.avalon_room_view(text) to authenticated;
+grant execute on function public.avalon_room_create(text, jsonb) to authenticated;
+grant execute on function public.avalon_room_act(text, text, jsonb) to authenticated;

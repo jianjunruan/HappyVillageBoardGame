@@ -47,3 +47,31 @@
 .av-table th, .av-table td { padding: 5px 2px; border-bottom: 1px solid var(--line); }
 .av-table tr.on { background: #1f2d4a; }
 .av-link { text-align: center; text-decoration: none; display: block; }
+
+/* Avalon rooms (avalon-room.html, js/avroom.js): everyone on their own phone */
+.av-field { display: block; margin: 0 0 10px; }
+.av-field span { display: block; font-size: 13px; color: var(--mute); margin-bottom: 4px; }
+.av-field input { width: 100%; box-sizing: border-box; padding: 11px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--card2); color: var(--txt); font: inherit; font-size: 16px; }
+#av-code { font-size: 22px; letter-spacing: 0.3em; text-align: center; }
+.av-roomcard { text-align: center; }
+.av-roomcard .hint { margin: 0; }
+.av-code { margin: 0 0 6px; font-size: 44px; font-weight: 800; letter-spacing: 0.18em; color: var(--god); }
+.av-list { list-style: none; margin: 0; padding: 0; }
+.av-li { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.av-li:last-child { border-bottom: 0; }
+.av-li-no { flex: none; width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--card2); font-weight: 700; font-size: 13px; }
+.av-li-act { margin-left: auto; display: flex; gap: 4px; }
+.av-li-act .ww-chip { padding: 4px 10px; }
+.av-tag { padding: 0 6px; border-radius: 99px; background: var(--blue); color: #fff; font-size: 11px; }
+.av-tag.gold { background: #c98a10; }
+.av-wait { text-align: center; font-weight: 600; margin: 4px 0 10px; }
+.av-msg { margin: 0 0 10px; padding: 8px 12px; border-radius: 10px; background: var(--card); font-weight: 600; }
+.ww-b.av-on { outline: 3px solid #fff; outline-offset: 2px; }
+.av-reveal { width: 100%; padding: 18px 12px; font-size: 16px; }
+.av-role { text-align: center; }
+.av-role .av-know { margin: 6px 0; }
+.av-over.is-good { border: 2px solid var(--blue); }
+.av-over.is-evil { border: 2px solid var(--wolf); }
+.av-over h2 { font-size: 24px; text-align: center; }
+.av-log li { margin-bottom: 8px; }
+.av-msg.ok { color: var(--vil); }

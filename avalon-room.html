@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>阿瓦隆开房 · 欢乐小镇桌游</title>
+  <meta name="description" content="阿瓦隆开房：每人用自己的账号在手机上加入房间，各自看身份、组队投票、出任务牌、湖中仙女和刺杀梅林。Avalon rooms: everyone joins on their own phone and account.">
+  <link rel="icon" href="images/favicon-48.png" type="image/png">
+  <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/werewolf.css?v=1.6.3">
+  <link rel="stylesheet" href="css/avalon.css?v=1.6.3">
+</head>
+<body>
+  <!-- Avalon rooms: every player on their own phone and account; see js/avroom.js and avalon_room_* in supabase/schema.sql -->
+  <header class="ww-head">
+    <a id="av-home" class="ww-home" href="index.html"><img src="images/logo.png" alt="" width="32" height="32"></a>
+    <h1 id="av-title">阿瓦隆开房</h1>
+    <span id="av-phase" class="ww-phase"></span>
+  </header>
+  <nav class="ww-subhead">
+    <a id="av-back" class="ww-link" href="index.html"></a>
+    <button id="lang-toggle" class="ww-chip" type="button">EN</button>
+  </nav>
+  <main id="app" class="ww-main"></main>
+
+  <script src="js/config.js?v=1.6.3"></script>
+  <script src="js/i18n.js?v=1.6.3"></script>
+  <script src="js/loans.js?v=1.6.3"></script>
+  <script src="js/avroom.js?v=1.6.3"></script>
+</body>
+</html>
