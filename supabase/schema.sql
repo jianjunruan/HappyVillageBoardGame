@@ -2555,6 +2555,10 @@ create table if not exists public.avalon_seats (
   joined_at timestamptz not null default now(),
   primary key (code, user_id)
 );
+-- Simulated players (模拟玩家): an admin in the room can add them and plays all their moves (for trying the game
+-- out or filling seats). They have no account: user_id is a made-up id, so it can't point at auth.users.
+alter table public.avalon_seats add column if not exists bot boolean not null default false;
+alter table public.avalon_seats drop constraint if exists avalon_seats_user_id_fkey;
 alter table public.avalon_rooms enable row level security;
 alter table public.avalon_seats enable row level security;
 revoke all on public.avalon_rooms from anon, authenticated;
@@ -2615,8 +2619,10 @@ end;
 $$;
 revoke execute on function public.avalon_room_record(text, jsonb) from public;
 
--- What this player may see of the room, or null when there is no such room.
-create or replace function public.avalon_room_view(p_code text)
+-- What this player may see of the room, or null when there is no such room. p_as: an admin in the room looks at it
+-- as one of the simulated players (that seat number) instead of as themselves.
+drop function if exists public.avalon_room_view(text);
+create or replace function public.avalon_room_view(p_code text, p_as integer default null)
 returns jsonb
 language plpgsql
 stable
@@ -2628,6 +2634,8 @@ declare
   r public.avalon_rooms;
   me public.avalon_seats;
   seated boolean;
+  self_seat integer;
+  admin boolean := false;
   n integer;
   knows jsonb := '[]';
 begin
@@ -2640,6 +2648,13 @@ begin
   end if;
   select * into me from public.avalon_seats where code = p_code and user_id = uid;
   seated := found;
+  self_seat := me.seat;
+  admin := seated and public.is_admin();
+  if p_as is not null then
+    if not admin then raise exception 'Only admins can play simulated players' using errcode = 'HVA17'; end if;
+    select * into me from public.avalon_seats where code = p_code and seat = p_as and bot;
+    if not found then raise exception 'No such simulated player' using errcode = 'HVA18'; end if;
+  end if;
   select count(*) into n from public.avalon_seats where code = p_code;
   if seated and r.status <> 'lobby' and me.role is not null then
     if me.role = 'merlin' then
@@ -2650,7 +2665,7 @@ begin
       from public.avalon_seats s where s.code = p_code and s.role in ('merlin', 'morgana');
     elsif public.avalon_team(me.role) = 'evil' and me.role <> 'oberon' then
       select coalesce(jsonb_agg(jsonb_build_object('seat', s.seat, 'tag', 'mate') order by s.seat), '[]') into knows
-      from public.avalon_seats s where s.code = p_code and s.user_id <> uid and public.avalon_team(s.role) = 'evil' and s.role <> 'oberon';
+      from public.avalon_seats s where s.code = p_code and s.user_id <> me.user_id and public.avalon_team(s.role) = 'evil' and s.role <> 'oberon';
     end if;
   end if;
   return jsonb_build_object(
@@ -2661,9 +2676,20 @@ begin
     'state', r.state,
     'host', r.host = uid,
     'n', n,
-    'seats', (select coalesce(jsonb_agg(jsonb_build_object('seat', s.seat, 'name', s.name, 'me', s.user_id = uid,
-        'host', s.user_id = r.host, 'role', case when r.status = 'over' then s.role end) order by s.seat), '[]')
+    'seats', (select coalesce(jsonb_agg(jsonb_build_object('seat', s.seat, 'name', s.name, 'me', seated and s.user_id = me.user_id,
+        'self', s.user_id = uid, 'bot', s.bot, 'host', s.user_id = r.host, 'role', case when r.status = 'over' then s.role end) order by s.seat), '[]')
       from public.avalon_seats s where s.code = p_code),
+    'admin', admin,
+    'self', self_seat,
+    -- For an admin: which simulated players have a move to make now (never anything that gives a role away).
+    'bots', case when admin then (select coalesce(jsonb_agg(jsonb_build_object('seat', s.seat, 'name', s.name, 'todo',
+        r.status = 'playing' and case r.state->>'phase'
+          when 'team' then (r.state->>'leader')::int = s.seat
+          when 'vote' then not coalesce(r.secret->'votes' ? s.seat::text, false)
+          when 'quest' then r.state->'team' @> to_jsonb(s.seat) and not coalesce(r.secret->'cards' ? s.seat::text, false)
+          when 'lady' then (r.state->>'lady')::int = s.seat
+          else false end) order by s.seat), '[]')
+      from public.avalon_seats s where s.code = p_code and s.bot) end,
     'me', case when seated then jsonb_build_object('seat', me.seat, 'name', me.name,
         'role', case when r.status <> 'lobby' then me.role end, 'knows', knows, 'lady', me.private,
         'vote', r.secret->'votes'->(me.seat::text), 'card', r.secret->'cards'->(me.seat::text)) end,
@@ -2735,6 +2761,7 @@ declare
   bads integer;
   trole text;
   i integer;
+  v_as integer;
 begin
   if uid is null then
     raise exception 'Sign in first' using errcode = 'HVA01';
@@ -2749,6 +2776,7 @@ begin
   st := r.state;
   sec := r.secret;
   p_args := coalesce(p_args, '{}');
+  v_as := case when p_args->>'as' ~ '^\d+$' then (p_args->>'as')::int end;
 
   if p_action = 'join' then
     if char_length(trim(coalesce(p_args->>'name', ''))) not between 1 and 20 then
@@ -2762,11 +2790,21 @@ begin
       insert into public.avalon_seats (code, user_id, seat, name) values (p_code, uid, n, trim(p_args->>'name'));
     end if;
 
+  elsif p_action = 'addBot' then
+    if not (seated and public.is_admin()) then raise exception 'Only admins can add simulated players' using errcode = 'HVA17'; end if;
+    if r.status <> 'lobby' then raise exception 'The game has started' using errcode = 'HVA05'; end if;
+    if n >= 10 then raise exception 'The room is full (10 players)' using errcode = 'HVA06'; end if;
+    insert into public.avalon_seats (code, user_id, seat, name, bot)
+    values (p_code, gen_random_uuid(), n, left(coalesce(nullif(trim(p_args->>'name'), ''),
+      '模拟' || ((select count(*) from public.avalon_seats where code = p_code and bot) + 1)), 20), true);
+
   elsif p_action = 'leave' or p_action = 'kick' then
     if p_action = 'kick' then
-      if r.host <> uid then raise exception 'Only the host can do that' using errcode = 'HVA07'; end if;
       select * into me from public.avalon_seats where code = p_code and seat = (p_args->>'seat')::int;
       if not found then raise exception 'No such seat' using errcode = 'HVA08'; end if;
+      if r.host <> uid and not (me.bot and seated and public.is_admin()) then
+        raise exception 'Only the host can do that' using errcode = 'HVA07';
+      end if;
     elsif not seated then
       return public.avalon_room_view(p_code);
     end if;
@@ -2776,7 +2814,7 @@ begin
     from (select user_id, row_number() over (order by seat) k from public.avalon_seats where code = p_code) x
     where s.code = p_code and s.user_id = x.user_id;
     if me.user_id = r.host then
-      select user_id into r.host from public.avalon_seats where code = p_code order by seat limit 1;
+      select user_id into r.host from public.avalon_seats where code = p_code and not bot order by seat limit 1;
       if r.host is null then
         delete from public.avalon_rooms where code = p_code;
         return null;
@@ -2833,6 +2871,11 @@ begin
   else -- moves during the game
     if r.status <> 'playing' then raise exception 'The game is not on' using errcode = 'HVA05'; end if;
     if not seated then raise exception 'You are not in this room' using errcode = 'HVA11'; end if;
+    if v_as is not null then  -- an admin plays a simulated player's move
+      if not public.is_admin() then raise exception 'Only admins can play simulated players' using errcode = 'HVA17'; end if;
+      select * into me from public.avalon_seats where code = p_code and seat = v_as and bot;
+      if not found then raise exception 'No such simulated player' using errcode = 'HVA18'; end if;
+    end if;
     q := (st->>'quest')::int;
 
     if p_action = 'propose' then
@@ -2906,7 +2949,7 @@ begin
       if t is null or t < 0 or t >= n or st->'ladyUsed' @> to_jsonb(t) then raise exception 'Pick someone else' using errcode = 'HVA15'; end if;
       select role into trole from public.avalon_seats where code = p_code and seat = t;
       update public.avalon_seats set private = private || jsonb_build_array(jsonb_build_object('seat', t, 'team', public.avalon_team(trole)))
-      where code = p_code and user_id = uid;
+      where code = p_code and user_id = me.user_id;
       st := st || jsonb_build_object('lady', t, 'phase', 'team', 'ladyUsed', (st->'ladyUsed') || to_jsonb(t),
         'ladyLog', (st->'ladyLog') || jsonb_build_array(jsonb_build_object('from', me.seat, 'to', t, 'after', q - 1)));
 
@@ -2925,19 +2968,25 @@ begin
   end if;
 
   -- The game just ended: save it as a game record.
+  -- (Not with simulated players: those games are only tries.)
   if r.status = 'over' and (select status from public.avalon_rooms where code = p_code) = 'playing' then
-    st := st || jsonb_build_object('scoreId', public.avalon_room_record(p_code, st));
+    if exists (select 1 from public.avalon_seats where code = p_code and bot) then
+      st := st || jsonb_build_object('noRecord', true);
+    else
+      st := st || jsonb_build_object('scoreId', public.avalon_room_record(p_code, st));
+    end if;
   end if;
   update public.avalon_rooms set status = r.status, host = r.host, settings = r.settings, state = st, secret = sec,
     version = version + 1, updated_at = now()
   where code = p_code;
-  return public.avalon_room_view(p_code);
+  return public.avalon_room_view(p_code, case when v_as is not null and exists (
+    select 1 from public.avalon_seats where code = p_code and seat = v_as and bot) then v_as end);
 end;
 $$;
 
-revoke execute on function public.avalon_room_view(text) from public;
+revoke execute on function public.avalon_room_view(text, integer) from public;
 revoke execute on function public.avalon_room_create(text, jsonb) from public;
 revoke execute on function public.avalon_room_act(text, text, jsonb) from public;
-grant execute on function public.avalon_room_view(text) to authenticated;
+grant execute on function public.avalon_room_view(text, integer) to authenticated;
 grant execute on function public.avalon_room_create(text, jsonb) to authenticated;
 grant execute on function public.avalon_room_act(text, text, jsonb) to authenticated;

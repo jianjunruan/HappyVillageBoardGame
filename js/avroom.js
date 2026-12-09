@@ -7,6 +7,8 @@
 //   • Each leader picks the team on their phone, everyone approves / rejects, the team plays success / fail, the Lady
 //     of the Lake after quests 2–4, and when good wins 3 quests the Assassin names Merlin.
 //   • When the game ends the server saves it as a game record (score.html?game=avalon): names, roles, sides, winner.
+//   • Admins can add simulated players (模拟玩家) and play all their moves: a bar at the top switches whose eyes the
+//     page shows (always after a confirm dialog, since it shows that player's role); games with them aren't saved.
 // The page asks the server for the room every 2 seconds while it is open.
 (() => {
   const $ = (id) => document.getElementById(id);
@@ -141,6 +143,19 @@
       why_merlinSafe: "刺客刺杀 {s} 失败，梅林安全",
       evilWhyQuests: "3 个任务失败",
       allRoles: "全部身份",
+      bot: "模拟",
+      addBot: "🤖 添加模拟玩家",
+      botHint: "管理员可以加模拟玩家凑人数或试玩：他们的所有操作都由你来点，游戏中在上方切换视角。有模拟玩家的对局不存入游戏记录。",
+      asTitle: "管理员视角（模拟玩家的操作由你来点）",
+      asSelf: "我自己 {s}",
+      asNow: "正在以 {s} 的视角操作",
+      asTodo: "⏳ = 现在轮到这个模拟玩家操作",
+      askTitle: "切换到「{s}」的视角？",
+      askBody: "切换后会显示这个模拟玩家的身份和他能看到的信息，你的操作都算他的。请确认旁边没有其他玩家在看你的屏幕。",
+      askBodySelf: "切换回你自己的视角，显示你自己的身份，操作都算你的。",
+      askNo: "取消",
+      askYes: "确认切换",
+      recBots: "这一局有模拟玩家，不存入游戏记录。",
       recSaved: "✓ 已自动存入游戏记录 · 查看 →",
       recFailed: "这一局没能存入游戏记录（可能刚才保存的记录太多），可以去游戏记录页手动补记。",
       again: "🔁 再来一局（同一批人）",
@@ -166,6 +181,8 @@
       e_HVA13: "队员人数不对。",
       e_HVA14: "你已经出过牌了。",
       e_HVA15: "请选别人。",
+      e_HVA17: "只有管理员可以操作模拟玩家。",
+      e_HVA18: "没有这个模拟玩家。",
       notSetUp: "开房功能还没开通：请管理员在 Supabase 里重新运行 supabase/schema.sql。",
     },
     en: {
@@ -279,6 +296,19 @@
       why_merlinSafe: "The Assassin picked {s}: Merlin is safe",
       evilWhyQuests: "3 quests failed",
       allRoles: "All roles",
+      bot: "sim",
+      addBot: "🤖 Add a simulated player",
+      botHint: "Admins can add simulated players to fill seats or try the game: you make all their moves, switching whose eyes you see through at the top during the game. Games with simulated players aren't saved to the records.",
+      asTitle: "Admin view (you make the simulated players' moves)",
+      asSelf: "Me {s}",
+      asNow: "Playing as {s}",
+      asTodo: "⏳ = this simulated player has a move to make",
+      askTitle: "Switch to {s}'s eyes?",
+      askBody: "This shows that simulated player's role and what they know, and your moves count as theirs. Make sure no other player can see your screen.",
+      askBodySelf: "Back to your own eyes: shows your own role, and your moves count as yours.",
+      askNo: "Cancel",
+      askYes: "Switch",
+      recBots: "This game had simulated players, so it isn't saved to the records.",
       recSaved: "✓ Saved to the game records · See them →",
       recFailed: "This game couldn't be saved to the game records (maybe too many were saved just now); you can add it by hand on the records page.",
       again: "🔁 Play again (same players)",
@@ -304,6 +334,8 @@
       e_HVA13: "Wrong number of players on the team.",
       e_HVA14: "You've already played.",
       e_HVA15: "Please pick someone else.",
+      e_HVA17: "Only admins can play simulated players.",
+      e_HVA18: "No such simulated player.",
       notSetUp: "Rooms aren't set up yet: an admin needs to re-run supabase/schema.sql in Supabase.",
     },
   };
@@ -319,7 +351,8 @@
   let loaded = false;
   let msg = null; // { text, ok }
   let busy = false;
-  const ui = { tab: "game", showRole: false, pick: [], pickKey: "", gone: false };
+  const ui = { tab: "game", showRole: false, pick: [], pickKey: "", gone: false, as: null, ask: undefined };
+  const GAME_MOVES = ["propose", "vote", "quest", "lady", "assassin"];
   const store = {
     get: (k) => { try { return localStorage.getItem(k) || ""; } catch { return ""; } },
     set: (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch {} },
@@ -341,7 +374,14 @@
   async function refresh() {
     if (!code || !HVLoans.userId) return;
     try {
-      const v = await HVLoans.avRoomView(code);
+      let v;
+      try {
+        v = await HVLoans.avRoomView(code, ui.as);
+      } catch (e) {
+        if (ui.as == null || e.code !== "HVA18") throw e;
+        ui.as = null; // that simulated player was removed: back to my own eyes
+        v = await HVLoans.avRoomView(code);
+      }
       loaded = true;
       if (!v) {
         if (V || !ui.gone) { V = null; ui.gone = true; store.set(ROOM_KEY, ""); render(); }
@@ -364,8 +404,9 @@
     msg = null;
     render();
     try {
-      const v = await HVLoans.avRoomAct(code, action, args);
+      const v = await HVLoans.avRoomAct(code, action, GAME_MOVES.includes(action) && ui.as != null ? { ...args, as: ui.as } : args);
       V = v;
+      if (v && ui.as != null && !(v.me && v.me.seat === ui.as)) ui.as = null;
       if (!v) { setCode(null); ui.gone = false; }
     } catch (e) {
       msg = { text: errText(e), ok: false };
@@ -401,14 +442,36 @@
     else if (!HVLoans.userId) body = signInHtml();
     else if (!code) body = startHtml();
     else if (ui.gone) body = `<section class="ww-card"><p>${esc(tr("gone", { code }))}</p><div class="ww-btns"><button class="ww-b" type="button" data-act="home">${esc(tr("home"))}</button></div></section>`;
-    else if (!V) body = `<section class="ww-card"><p class="hint">${esc(tr("loading"))}</p></section>`;
+    else if (!V || ui.switching) body = `<section class="ww-card"><p class="hint">${esc(tr("loading"))}</p></section>`;
     else if (!V.me) body = notInHtml();
     else if (V.status === "lobby") body = lobbyHtml();
     else {
       const tabs = `<div class="ww-tabs">${["game", "log"].map((k) => `<button type="button" data-tab="${k}" class="${ui.tab === k ? "on" : ""}">${esc(tr(k === "game" ? "tabGame" : "tabLog"))}</button>`).join("")}</div>`;
-      body = tabs + (ui.tab === "log" ? logHtml() : gameHtml());
+      body = asBarHtml() + tabs + (ui.tab === "log" ? logHtml() : gameHtml());
     }
-    $("app").innerHTML = m + body;
+    $("app").innerHTML = m + body + askHtml();
+  }
+
+  // Admins with simulated players: whose eyes the page shows. Switching always asks first (it shows that player's role).
+  function asBarHtml() {
+    if (!V.admin || V.status !== "playing" || !(V.bots || []).length) return "";
+    const cur = ui.as;
+    const btn = (seat, label, todo) => `<button type="button" class="ww-chip${cur === seat ? " on" : ""}${todo ? " av-todo" : ""}" data-act="askAs" data-seat="${seat == null ? "" : seat}"${cur === seat ? " disabled" : ""}>${label}${todo ? " ⏳" : ""}</button>`;
+    return `<section class="ww-card av-asbar${cur != null ? " is-bot" : ""}">
+      <p class="hint">${esc(tr("asTitle"))}</p>
+      <div class="ww-palette">${btn(null, `🙋 ${esc(tr("asSelf", { s: seatName(V.self) }))}`, false)}${V.bots.map((b) => btn(b.seat, `🤖 ${esc(seatName(b.seat))}`, b.todo)).join("")}</div>
+      ${cur != null ? `<p class="av-asnow">🤖 ${esc(tr("asNow", { s: seatName(cur) }))}</p>` : ""}
+      ${V.bots.some((b) => b.todo) ? `<p class="hint">${esc(tr("asTodo"))}</p>` : ""}
+    </section>`;
+  }
+  function askHtml() {
+    if (ui.ask === undefined || !V) return "";
+    const target = ui.ask == null ? tr("asSelf", { s: seatName(V.self) }) : seatName(ui.ask);
+    return `<div class="av-modal" role="dialog" aria-modal="true" aria-labelledby="av-ask-title"><div class="ww-card">
+      <h2 id="av-ask-title">${esc(tr("askTitle", { s: target }))}</h2>
+      <p>${esc(tr(ui.ask == null ? "askBodySelf" : "askBody"))}</p>
+      <div class="ww-btns"><button class="ww-b sec" type="button" data-act="askNo">${esc(tr("askNo"))}</button><button class="ww-b purple" type="button" data-act="askYes">${esc(tr("askYes"))}</button></div>
+    </div></div>`;
   }
 
   function signInHtml() {
@@ -457,8 +520,9 @@
     const host = V.host;
     const err = n >= 5 ? roleError(n, roles) : "";
     const seats = V.seats.map((s) => `<li class="av-li">
-        <span class="av-li-no">${s.seat + 1}</span><b>${esc(s.name)}</b>${s.me ? ` <small class="av-tag">${esc(tr("you"))}</small>` : ""}${s.host ? ` <small class="av-tag gold">${esc(tr("host"))}</small>` : ""}
-        ${host ? `<span class="av-li-act"><button class="ww-chip" type="button" data-act="move" data-seat="${s.seat}" data-dir="-1"${s.seat === 0 ? " disabled" : ""} aria-label="↑">${tr("up")}</button><button class="ww-chip" type="button" data-act="move" data-seat="${s.seat}" data-dir="1"${s.seat === n - 1 ? " disabled" : ""} aria-label="↓">${tr("down")}</button>${s.me ? "" : `<button class="ww-chip" type="button" data-act="kick" data-seat="${s.seat}">${esc(tr("kick"))}</button>`}</span>` : ""}
+        <span class="av-li-no">${s.seat + 1}</span><b>${esc(s.name)}</b>${s.self ? ` <small class="av-tag">${esc(tr("you"))}</small>` : ""}${s.bot ? ` <small class="av-tag bot">🤖 ${esc(tr("bot"))}</small>` : ""}${s.host ? ` <small class="av-tag gold">${esc(tr("host"))}</small>` : ""}
+        ${!host && V.admin && s.bot ? `<span class="av-li-act"><button class="ww-chip" type="button" data-act="kick" data-seat="${s.seat}">${esc(tr("kick"))}</button></span>` : ""}
+        ${host ? `<span class="av-li-act"><button class="ww-chip" type="button" data-act="move" data-seat="${s.seat}" data-dir="-1"${s.seat === 0 ? " disabled" : ""} aria-label="↑">${tr("up")}</button><button class="ww-chip" type="button" data-act="move" data-seat="${s.seat}" data-dir="1"${s.seat === n - 1 ? " disabled" : ""} aria-label="↓">${tr("down")}</button>${s.self ? "" : `<button class="ww-chip" type="button" data-act="kick" data-seat="${s.seat}">${esc(tr("kick"))}</button>`}</span>` : ""}
       </li>`).join("");
     const chip = (on, a, arg, label) => `<button type="button" class="ww-chip${on ? " on" : ""}" data-act="${a}" data-arg="${esc(arg)}"${host ? "" : " disabled"}>${label}</button>`;
     return `<section class="ww-card av-roomcard">
@@ -470,6 +534,7 @@
       <h2>${esc(tr("players", { n }))}</h2>
       ${EVIL_COUNT[n] ? `<p class="ww-counts">${esc(tr("sides", { g: n - EVIL_COUNT[n], e: EVIL_COUNT[n] }))}</p>` : ""}
       <ol class="av-list">${seats}</ol>
+      ${V.admin ? `<div class="ww-btns"><button class="ww-b purple" type="button" data-act="addBot"${n >= 10 || busy ? " disabled" : ""}>${esc(tr("addBot"))}</button></div><p class="hint">${esc(tr("botHint"))}</p>` : ""}
     </section>
     <section class="ww-card">
       <p class="hint">${esc(tr("roles"))}</p>
@@ -612,6 +677,7 @@
       <p>${esc(why)}</p>
       <p class="hint">${esc(tr("allRoles"))}</p>
       <ol class="av-list">${roles}</ol>
+      ${st.noRecord ? `<p class="hint">${esc(tr("recBots"))}</p>` : ""}
       ${"scoreId" in st ? (st.scoreId ? `<div class="ww-btns"><a class="ww-b sec av-link" href="score.html?game=avalon#records">${esc(tr("recSaved"))}</a></div>` : `<p class="hint">${esc(tr("recFailed"))}</p>`) : ""}
       ${V.host ? `<div class="ww-btns"><button class="ww-b green" type="button" data-act="restart"${busy ? " disabled" : ""}>${esc(tr("again"))}</button></div>
         <div class="ww-btns"><button class="ww-b sec" type="button" data-act="close">${esc(tr("close"))}</button></div>`
@@ -725,6 +791,17 @@
       case "lady": return act("settings", { roles: set.roles, lady: b.dataset.arg === "1" });
       case "start": ui.showRole = false; ui.tab = "game"; return act("start");
       case "restart": ui.showRole = false; return act("restart");
+      case "addBot": return act("addBot");
+      case "askAs": ui.ask = b.dataset.seat === "" ? null : Number(b.dataset.seat); return render();
+      case "askNo": ui.ask = undefined; return render();
+      case "askYes":
+        ui.as = ui.ask;
+        ui.ask = undefined;
+        ui.showRole = false;
+        ui.pickKey = "";
+        ui.switching = true; // shown as loading until the new eyes arrive
+        render();
+        return refresh().finally(() => { ui.switching = false; render(); });
       case "showRole": ui.showRole = true; return render();
       case "hideRole": ui.showRole = false; return render();
       case "pick": {

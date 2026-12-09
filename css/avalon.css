@@ -75,3 +75,14 @@
 .av-over h2 { font-size: 24px; text-align: center; }
 .av-log li { margin-bottom: 8px; }
 .av-msg.ok { color: var(--vil); }
+/* Admin with simulated players (模拟玩家): whose eyes, and the confirm dialog */
+.av-tag.bot { background: #7a55d6; }
+.av-asbar { border: 1px dashed #7a55d6; }
+.av-asbar.is-bot { border-style: solid; background: #241a3d; }
+.av-asbar .ww-palette { margin-bottom: 6px; }
+.av-asbar .ww-chip.on { background: #7a55d6; border-color: #7a55d6; opacity: 1; }
+.av-todo { border-color: var(--god); }
+.av-asnow { margin: 4px 0 0; font-weight: 700; color: #cbb6ff; }
+.av-modal { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgb(0 0 0 / 0.75); }
+.av-modal .ww-card { max-width: 420px; width: 100%; margin: 0; }
+.ww-btns + .hint { margin-top: 8px; }
