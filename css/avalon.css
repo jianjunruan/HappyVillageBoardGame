@@ -201,3 +201,8 @@
 .av-wlist { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .av-wlist li { background: rgba(255, 255, 255, 0.08); border-radius: 999px; padding: 4px 12px; font-size: 14px; }
 .av-watching p { margin: 0 0 6px; }
+/* Avalon rooms, lobby: empty chairs around the table */
+.av-seat.empty .av-ava { background: transparent; border: 2px dashed #4a5878; color: #8fa0c4; font-size: 22px; font-weight: 400; }
+.av-seat.empty .av-nm { color: var(--mute); font-weight: 500; }
+.av-seat.empty:not(:disabled):hover .av-ava, .av-seat.empty:not(:disabled):active .av-ava { border-color: var(--vil); color: var(--vil); }
+.av-seat.empty.bot .av-ava { border-color: #9b6bff; color: #fff; font-size: 18px; }

@@ -303,6 +303,16 @@
       e_HVA20: "要先发提前车，才能发起投票。",
       e_HVA21: "这个预设的人数和房间人数不一样。",
       e_HVA22: "这个座位已经有人了，换一个空位吧。",
+      emptyShort: "空位",
+      emptyMoveShort: "换到这",
+      botHereShort: "加模拟",
+      seatedMid: "已入座",
+      tableHint: "点空位入座；点自己（🙋）可以站起来回观众席。",
+      tableHintHost: "点空位入座；点自己（🙋）站起来；点别人可以请他回观众席（模拟玩家会被移出）。⭐ 是房主。",
+      botModeOff: "🤖 点空位加模拟玩家",
+      botModeOn: "🤖 加模拟玩家中（点这里结束）",
+      standAsk: "站起来回到观众席？",
+      kickWatchAsk: "请 {name} 回观众席？",
       seatsTitle: "座位（{k}/{n}）",
       emptySeat: "空位 · 点击入座",
       emptyMove: "空位 · 换到这里",
@@ -310,7 +320,7 @@
       stand: "站起来",
       toWatch: "请去观众席",
       sitHint: "你在观众席：点一个空位入座，就能参加这一局。",
-      sitHintIn: "你已入座。点别的空位可以换座位；点「站起来」回到观众席。",
+      sitHintIn: "你已入座。点别的空位可以换座位；点自己（🙋）站起来回到观众席。",
       sitHintOut: "你在旁观。要参加，请点一个空位（需要先登录）。",
       watchers: "👀 观众席（{n}）",
       watchersNone: "还没有观众。",
@@ -596,6 +606,16 @@
       e_HVA20: "Show the team as a draft first, then put it to the vote.",
       e_HVA21: "This preset is for a different number of players than the room has.",
       e_HVA22: "Someone is already in that seat; pick an empty one.",
+      emptyShort: "Empty",
+      emptyMoveShort: "Move here",
+      botHereShort: "Add bot",
+      seatedMid: "Seated",
+      tableHint: "Tap an empty chair to sit; tap yourself (🙋) to stand up and go back to the audience.",
+      tableHintHost: "Tap an empty chair to sit; tap yourself (🙋) to stand up; tap someone else to send them back to the audience (simulated players are removed). ⭐ is the host.",
+      botModeOff: "🤖 Tap chairs to add simulated players",
+      botModeOn: "🤖 Adding simulated players (tap to stop)",
+      standAsk: "Stand up and go back to the audience?",
+      kickWatchAsk: "Send {name} back to the audience?",
       seatsTitle: "Seats ({k}/{n})",
       emptySeat: "Empty · tap to sit",
       emptyMove: "Empty · move here",
@@ -603,7 +623,7 @@
       stand: "Stand up",
       toWatch: "Send to audience",
       sitHint: "You're in the audience: tap an empty seat to play in this game.",
-      sitHintIn: "You're seated. Tap another empty seat to move; \"Stand up\" takes you back to the audience.",
+      sitHintIn: "You're seated. Tap another empty chair to move; tap yourself (🙋) to go back to the audience.",
       sitHintOut: "You're watching. To play, tap an empty seat (sign in first).",
       watchers: "👀 Audience ({n})",
       watchersNone: "No one is watching yet.",
@@ -847,18 +867,18 @@
     const err = n >= 2 ? roleError(n, (set.roles || [])) : "";
     const cap = V.cap || 12;
     const me = V.me;
-    const seats = Array.from({ length: cap }, (_, i) => {
+    // The table: empty chairs to sit on (or, in 🤖 mode, to put a simulated player on); tap yourself to stand up,
+    // the host taps someone to send them back to the audience.
+    const botMode = V.admin && ui.botMode;
+    const table = seatGrid((i) => {
       const s = V.seats.find((x) => x.seat === i);
-      if (!s) return `<li class="av-li av-empty">
-        <span class="av-li-no">${i + 1}</span><button class="ww-b sec av-sit" type="button" data-act="sit" data-seat="${i}"${busy ? " disabled" : ""}>${esc(tr(me ? "emptyMove" : "emptySeat"))}</button>
-        ${V.admin ? `<span class="av-li-act"><button class="ww-chip" type="button" data-act="addBot" data-seat="${i}"${busy ? " disabled" : ""} aria-label="${esc(tr("botHere"))}">🤖</button></span>` : ""}
-      </li>`;
-      return `<li class="av-li">
-        <span class="av-li-no">${s.seat + 1}</span><b>${esc(s.name)}</b>${s.self ? ` <small class="av-tag">${esc(tr("you"))}</small>` : ""}${s.bot ? ` <small class="av-tag bot">🤖 ${esc(tr("bot"))}</small>` : ""}${s.host ? ` <small class="av-tag gold">${esc(tr("host"))}</small>` : ""}
-        ${s.self ? `<span class="av-li-act"><button class="ww-chip" type="button" data-act="stand"${busy ? " disabled" : ""}>${esc(tr("stand"))}</button></span>`
-          : host || (V.admin && s.bot) ? `<span class="av-li-act"><button class="ww-chip" type="button" data-act="kick" data-seat="${s.seat}">${esc(tr(s.bot ? "kick" : "toWatch"))}</button></span>` : ""}
-      </li>`;
-    }).join("");
+      if (!s) return botMode ? { attrs: `data-act="addBot" data-seat="${i}"`, icon: "🤖", label: tr("botHereShort"), cls: "bot", disabled: busy }
+        : { attrs: `data-act="sit" data-seat="${i}"`, label: tr(me ? "emptyMoveShort" : "emptyShort"), disabled: busy };
+      const tag = (s.host ? "⭐" : "") + (s.bot ? "🤖" : "") + (s.self ? "🙋" : "");
+      if (s.self) return { attrs: `data-act="standAsk"`, tag, disabled: busy };
+      if (host || (V.admin && s.bot)) return { attrs: `data-act="kick" data-seat="${s.seat}"`, tag, disabled: busy };
+      return { disabled: true, tag };
+    }, cap);
     const watchers = (V.watchers || []).map((w) => `<li>${esc(w.name)}${w.me ? ` <small class="av-tag">${esc(tr("you"))}</small>` : ""}</li>`).join("");
     const chip = (on, a, arg, label) => `<button type="button" class="ww-chip${on ? " on" : ""}" data-act="${a}" data-arg="${esc(arg)}"${host ? "" : " disabled"}>${label}</button>`;
     const preset = PRESETS.find((b) => b.id === set.board) || null; // null: 自定义
@@ -883,8 +903,11 @@
       <h2>${esc(tr("seatsTitle", { k: n, n: cap }))}</h2>
       <p class="${me ? "hint" : "av-draftnow"}">${esc(tr(me ? "sitHintIn" : HVLoans.userId ? "sitHint" : "sitHintOut"))}</p>
       ${HVLoans.userId && !me ? nameField() : ""}
-      <ol class="av-list av-seats">${seats}</ol>
-      ${V.admin ? `<div class="ww-btns"><button class="ww-b purple" type="button" data-act="addBot"${n >= cap || busy ? " disabled" : ""}>${esc(tr("addBot"))}</button></div><p class="hint">${esc(tr("botHint"))}</p>` : ""}
+      <div class="av-seats">${table}</div>
+      <p class="hint">${esc(tr(host ? "tableHintHost" : "tableHint"))}</p>
+      ${V.admin ? `<div class="ww-btns"><button class="ww-b purple" type="button" data-act="addBot"${n >= cap || busy ? " disabled" : ""}>${esc(tr("addBot"))}</button>
+        <button class="ww-b ${botMode ? "gold" : "sec"}" type="button" data-act="botMode" aria-pressed="${!!botMode}">${esc(tr(botMode ? "botModeOn" : "botModeOff"))}</button></div>
+        <p class="hint">${esc(tr("botHint"))}</p>` : ""}
     </section>
     <section class="ww-card av-watchers">
       <h2>${esc(tr("watchers", { n: (V.watchers || []).length }))}</h2>
@@ -988,8 +1011,10 @@
     if (st.phase === "team") return V.me && st.leader === V.me.seat ? ui.pick : draftOf(st) || [];
     return ["vote", "quest", "excalGive", "excalUse"].includes(st.phase) ? st.team : [];
   }
-  function seatGrid(opts) {
-    const n = V.seats.length;
+  // slots: how many chairs (the lobby shows every chair of the board, empty ones too); else one per player.
+  function seatGrid(opts, slots = null) {
+    const n = slots || V.seats.length;
+    const chairs = slots ? Array.from({ length: n }, (_, i) => V.seats.find((x) => x.seat === i) || { seat: i, empty: true }) : V.seats;
     const st = V.state || {};
     const team = onTable();
     const stage = V.status === "playing" ? stageOf(st) : "";
@@ -1002,9 +1027,11 @@
       const [x2, y2] = pos(i);
       return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
     }).join("");
-    const seats = V.seats.map((s) => {
+    const seats = chairs.map((s) => {
       const o = opts(s.seat) || {};
       const [x, y] = pos(s.seat);
+      if (s.empty) return `<button type="button" class="av-seat empty${o.cls ? " " + o.cls : ""}" style="left:${x}%;top:${y}%" ${o.attrs || ""}${o.disabled ? " disabled" : ""}>
+        <span class="av-ava">${o.icon || "+"}<i>${s.seat + 1}</i></span><span class="av-nm">${esc(o.label || tr("emptyShort"))}</span></button>`;
       const lit = team.includes(s.seat) || /\bsel\b/.test(o.cls || "");
       const cls = ["av-seat", lit ? "lit" : team.length || (o.disabled && o.attrs) ? "off" : "", s.seat === st.leader && V.status === "playing" ? "lead" : "",
         (o.cls || "").replace(/\b(sel|dim)\b/g, "")].filter(Boolean).join(" ");
@@ -1013,7 +1040,8 @@
         <span class="av-ava">${esc([...String(s.name)][0] || "?")}<i>${s.seat + 1}</i></span>
         <span class="av-nm">${esc(name)}</span>${o.tag ? `<span class="av-tags">${o.tag}</span>` : ""}</button>`;
     }).join("");
-    const mid = stage ? `<span class="av-mid-ic">${esc(tr("st_" + stage).split(" ")[0])}</span><span>${esc(tr("st_" + stage).split(" ").slice(1).join(" "))}</span>${team.length ? `<b>${team.length}/${st.sizes ? st.sizes[st.quest] : ""}</b>` : ""}` : "";
+    const mid = !stage && slots ? `<span class="av-mid-ic">🪑</span><span>${esc(tr("seatedMid"))}</span><b>${V.seats.length}/${n}</b>`
+      : stage ? `<span class="av-mid-ic">${esc(tr("st_" + stage).split(" ")[0])}</span><span>${esc(tr("st_" + stage).split(" ").slice(1).join(" "))}</span>${team.length ? `<b>${team.length}/${st.sizes ? st.sizes[st.quest] : ""}</b>` : ""}` : "";
     return `<div class="av-table is-${stage || "none"}">
       <div class="av-felt"></div>
       <svg class="av-lines" viewBox="0 0 100 100" aria-hidden="true">${lines}</svg>
@@ -1302,12 +1330,14 @@
         return act("sit", { seat, name });
       }
       case "stand": return act("stand");
+      case "standAsk": if (confirm(tr("standAsk"))) act("stand"); return;
+      case "botMode": ui.botMode = !ui.botMode; return render();
       case "loginNo": ui.login = false; return render();
       case "home": setCode(null); V = null; ui.gone = false; msg = null; return render();
       case "share": return copyShare();
       case "kick": {
         const s = V.seats.find((x) => x.seat === seat);
-        if (s && confirm(tr("kickAsk", { name: s.name }))) act("kick", { seat });
+        if (s && confirm(tr(s.bot || V.status !== "lobby" ? "kickAsk" : "kickWatchAsk", { name: s.name }))) act("kick", { seat });
         return;
       }
       case "leave":
