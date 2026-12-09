@@ -50,7 +50,7 @@
     { id: "p12h", size: 12, roles: [...MPM, "mordred", "oberon", "hunzi"], tag: "hunzi" },
   ];
   const FORCE = ["round3", "round5", "game5", "game7"];
-  const DEFAULT_SETTINGS = { roles: MPM, lady: false, excal: false, board: "p5", size: 5, openVotes: true, prefs: true, randomLeader: false, force: "round3" };
+  const DEFAULT_SETTINGS = { roles: MPM, lady: false, excal: false, board: "p5", size: 5, openVotes: true, prefs: false, randomLeader: false, force: "round3" };
 
   const STR = {
     zh: {
