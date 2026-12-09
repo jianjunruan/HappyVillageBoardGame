@@ -34,7 +34,7 @@
   const STR = {
     zh: {
       title: "阿瓦隆开房",
-      back: "← 阿瓦隆法官",
+      back: "← 返回桌游",
       toggle: "EN",
       toggleLabel: "Switch to English",
       signIn: "开房需要每个人用自己的账号登录。",
@@ -187,7 +187,7 @@
     },
     en: {
       title: "Avalon rooms",
-      back: "← Avalon judge",
+      back: "← Back to games",
       toggle: "中文",
       toggleLabel: "切换到中文",
       signIn: "Everyone signs in with their own account to play in a room.",
@@ -430,7 +430,7 @@
     document.title = `${tr("title")} · ${lang() === "zh" ? "欢乐小镇桌游" : "Happy Village Board Games"}`;
     $("av-title").textContent = tr("title");
     $("av-back").textContent = tr("back");
-    $("av-back").href = "avalon.html";
+    $("av-back").href = "index.html#/game/avalon";
     $("lang-toggle").textContent = tr("toggle");
     $("lang-toggle").setAttribute("aria-label", tr("toggleLabel"));
     const st = V && V.state;
