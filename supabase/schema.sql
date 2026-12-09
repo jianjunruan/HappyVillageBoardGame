@@ -1914,9 +1914,30 @@ create policy "Players can change their profile" on public.profiles
 drop policy if exists "Players can delete their profile" on public.profiles;
 create policy "Players can delete their profile" on public.profiles
   for delete to authenticated using (user_id = auth.uid() or public.is_admin());
-grant select (user_id, name, aliases, bio, created_at, updated_at) on public.profiles to anon, authenticated;
-grant insert (user_id, name, aliases, bio) on public.profiles to authenticated;
-grant update (name, aliases, bio) on public.profiles to authenticated;
+-- 头像: null = the first character of the name (the default look); 'p:<id>' = one of the website's own avatars
+-- (js/avatar.js); 'u:<file>' = a picture the player uploaded into the public "avatars" bucket (below).
+alter table public.profiles add column if not exists avatar text;
+alter table public.profiles drop constraint if exists profiles_avatar_check;
+alter table public.profiles add constraint profiles_avatar_check
+  check (avatar is null or avatar ~ '^p:[a-z]{1,20}$' or avatar ~ '^u:[0-9a-f]{24}\.(jpg|png|webp)$');
+grant select (user_id, name, aliases, bio, avatar, created_at, updated_at) on public.profiles to anon, authenticated;
+grant insert (user_id, name, aliases, bio, avatar) on public.profiles to authenticated;
+grant update (name, aliases, bio, avatar) on public.profiles to authenticated;
+
+-- Uploaded avatars: a public bucket (everyone sees them). Signed-in players add one under a random name (the website
+-- crops it square and makes it small first; the bucket takes images up to 2 MB) and delete their own when they change
+-- it; admins can delete any.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('avatars', 'avatars', true, 2097152, array['image/png', 'image/jpeg', 'image/webp'])
+on conflict (id) do update
+  set public = true, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
+drop policy if exists "Players can add avatars" on storage.objects;
+create policy "Players can add avatars" on storage.objects
+  for insert to authenticated
+  with check (bucket_id = 'avatars' and name ~ '^[0-9a-f]{24}\.(jpg|png|webp)$');
+drop policy if exists "Players and admins can delete avatars" on storage.objects;
+create policy "Players and admins can delete avatars" on storage.objects
+  for delete to authenticated using (bucket_id = 'avatars' and (owner = auth.uid() or public.is_admin()));
 grant delete on public.profiles to authenticated;
 
 -- A player's contact (手机号 / 微信号, at least one): private, unlike the profile. Only the player and admins can

@@ -283,6 +283,7 @@
   const L = (o) => (o == null ? "" : typeof o === "string" ? o : o[HVI18n.lang] ?? o.zh ?? o.en ?? "");
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const $ = (id) => document.getElementById(id);
+  const ava = (name) => (window.HVAvatar ? HVAvatar.tag(name) : ""); // 头像 next to a name (js/avatar.js)
   const joinNames = (names) => names.join(HVI18n.lang === "zh" ? "、" : " & ");
   const nameKey = (n) => String(n).trim().toLowerCase();
   const today = () => HVDatePicker.today();
@@ -861,7 +862,7 @@
     if (r.pending)
       return `<article class="f7-rec is-pending">
         <div class="f7-rec-head"><b>${esc(tr("pending"))}</b><time datetime="${esc(dayOf(r))}">${esc(fmtDay(dayOf(r)))}</time></div>
-        <table class="sb-res"><tbody>${players.map((p) => `<tr><td class="sb-rank">·</td><td><span class="sb-pn">${esc(p.name)}</span></td><td class="sb-pts">${esc(tr("pendingShort"))}</td></tr>`).join("")}</tbody></table>
+        <table class="sb-res"><tbody>${players.map((p) => `<tr><td class="sb-rank">·</td><td>${ava(p.name)}<span class="sb-pn">${esc(p.name)}</span></td><td class="sb-pts">${esc(tr("pendingShort"))}</td></tr>`).join("")}</tbody></table>
         ${isAdmin ? `<div class="f7-rec-foot"><span></span><span class="sb-admin-acts"><button class="link-btn" type="button" data-edit-rec="${esc(r.id)}">${esc(tr("edit"))}</button><button class="link-btn" type="button" data-del-rec="${esc(r.id)}">${esc(tr("delete"))}</button></span></div>` : ""}
       </article>`;
     const sorted = players.map((p, i) => ({ ...p, i })).sort((a, b) => b.total - a.total || a.i - b.i);
@@ -893,7 +894,7 @@
             const c = choicesHtml(p);
             const res = scored ? tr("points", { n: p.total }) : mode === "coop" ? "" : tr(win ? "winTag" : "lostTag");
             return `<tr class="${win && (scored || mode !== "coop" || details.won) ? "is-win" : ""}"><td class="sb-rank">${win && (mode !== "coop" || details.won) ? "🏆" : scored ? rank : "·"}</td>
-              <td>${c.dot}<span class="sb-pn">${esc(p.name)}</span>${tm(p)}${c.after}</td>
+              <td>${c.dot}${ava(p.name)}<span class="sb-pn">${esc(p.name)}</span>${tm(p)}${c.after}</td>
               <td class="sb-pts">${esc(res)}</td></tr>`;
           })
           .join("")}</tbody>
@@ -1005,7 +1006,7 @@
     }
     html += `<h3 class="sb-h3">${esc(tr(MODE() === "win" ? "lbWinsTitle" : "lbPlayersTitle"))}</h3>${table(
       [tr("lbPlayer"), tr("lbWins"), tr("lbGames"), tr("lbRate")],
-      [...people.values()].sort(byW).map((s, i) => `<tr><td>${medal[i] || ""} ${esc(s.name)}</td><td><b>${s.wins}</b></td><td>${s.games}</td><td>${rate(s)}</td></tr>`)
+      [...people.values()].sort(byW).map((s, i) => `<tr><td>${medal[i] || ""} ${ava(s.name)}${esc(s.name)}</td><td><b>${s.wins}</b></td><td>${s.games}</td><td>${rate(s)}</td></tr>`)
     )}<p class="f7-hint">${esc(tr("lbHint"))}</p>`;
     return html;
   }
@@ -1049,13 +1050,13 @@
       ${low ? "" : `<h3 class="sb-h3">${esc(tr("lbTotal"))}</h3>
       ${table(
         [tr("lbPlayer"), tr("lbSum"), tr("lbGames"), tr("lbAvg"), tr("lbWins")],
-        all.sort((a, b) => b.sum - a.sum || b.games - a.games).map((s, i) => `<tr><td>${medal[i] || ""} ${esc(s.name)}</td><td><b>${s.sum}</b></td><td>${s.games}</td><td>${avg(s)}</td><td>${s.wins}</td></tr>`)
+        all.sort((a, b) => b.sum - a.sum || b.games - a.games).map((s, i) => `<tr><td>${medal[i] || ""} ${ava(s.name)}${esc(s.name)}</td><td><b>${s.sum}</b></td><td>${s.games}</td><td>${avg(s)}</td><td>${s.wins}</td></tr>`)
       )}
       <p class="f7-hint">${esc(tr("lbTotalHint"))}</p>`}
       <h3 class="sb-h3">${esc(tr("lbWinsTitle"))}</h3>
       ${table(
         [...statHead(tr("lbPlayer")), ...(favField ? [L(favField.favLabel)] : [])],
-        [...people.values()].sort(byWins).map((s, i) => `<tr><td>${medal[i] || ""} ${esc(s.name)}</td>${nums(s)}${favField ? `<td>${fav(s)}</td>` : ""}</tr>`)
+        [...people.values()].sort(byWins).map((s, i) => `<tr><td>${medal[i] || ""} ${ava(s.name)}${esc(s.name)}</td>${nums(s)}${favField ? `<td>${fav(s)}</td>` : ""}</tr>`)
       )}
       <p class="f7-hint">${esc(tr("lbHint"))}</p>`;
     for (const f of pFields()) {
