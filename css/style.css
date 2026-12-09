@@ -450,3 +450,7 @@ dialog.login { width: min(380px, calc(100vw - 24px)); }
 .loan-form.script-host-form, .loan-form.script-upload-form { padding-top: 10px; border-top: 1px dashed var(--border); }
 .loan-form.script-host-form label, .loan-form.script-upload-form label { flex: 1 1 240px; }
 .script-old { color: var(--danger); }
+/* Event wish with an open poll (投票进行中) */
+.hw-badge.is-poll { background: #e07a1f; }
+.hw-item.is-polling:not(.is-adopted):not(.is-watching) { outline: 2px solid #e07a1f; outline-offset: -2px; }
+@media (prefers-color-scheme: dark) { .hw-badge.is-poll { background: #f0a560; color: #111; } .hw-item.is-polling:not(.is-adopted):not(.is-watching) { outline-color: #f0a560; } }

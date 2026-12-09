@@ -312,6 +312,7 @@
       wishDeleteConfirm: "删除期望活动「{title}」？",
       needWishTitle: "请填写期望活动名称。",
       pollAdd: "🗳️ 发起投票",
+      pollOpenTag: "🗳️ 投票进行中",
       pollTitleNew: "发起投票：{title}",
       pollTitleEdit: "修改投票",
       pollQ: "投票问题",
@@ -832,6 +833,7 @@
       wishDeleteConfirm: "Delete the suggestion \"{title}\"?",
       needWishTitle: "Please enter the event name.",
       pollAdd: "🗳️ Start a poll",
+      pollOpenTag: "🗳️ Poll open",
       pollTitleNew: "Poll on: {title}",
       pollTitleEdit: "Edit poll",
       pollQ: "Question",
@@ -1430,6 +1432,7 @@
     const badge = st === "adopted" ? `<span class="ev-wish-badge">${esc(tr("wishAdopted"))}</span>`
       : st === "watching" ? `<span class="ev-wish-badge is-watch" title="${esc(tr("wishWatchingTip"))}">${esc(tr("wishWatching"))}</span>`
       : st === "rejected" ? `<span class="ev-wish-badge is-no">${esc(tr("wishRejected"))}</span>` : "";
+    const pollTag = polls.some((p) => p.wish_id === w.id && !p.closed) ? `<span class="ev-wish-badge is-poll">${esc(tr("pollOpenTag"))}</span>` : "";
     // A declined wish keeps its votes but takes no new ones (taking a vote back still works).
     const canVote = st !== "rejected" || voted;
     const voteBtn = `<button class="ev-vote${voted ? " is-on" : ""}" type="button" data-wish-vote="${w.id}" aria-pressed="${voted}"${canVote ? "" : " disabled"}>${esc(tr(voted ? "voted" : canVote ? "vote" : "voteNo"))}</button>`;
@@ -1445,7 +1448,7 @@
     const own = mineW ? `<button class="link-btn" type="button" data-wish-edit="${w.id}">${esc(tr("wishEdit"))}</button>` : "";
     const del = mineW || isAdmin ? `<button class="link-btn" type="button" data-wish-delete="${w.id}">${esc(tr("wishDelete"))}</button>` : "";
     return `<article class="ev-wish${st === "adopted" ? " is-adopted" : st === "watching" ? " is-watching" : st === "rejected" ? " is-rejected" : ""}${mineW ? " is-mine" : ""}">
-      <div class="ev-wish-top"><h3>${esc(w.title)}</h3>${badge}${mineW ? `<span class="ev-wish-mine">${esc(tr("wishMine"))}</span>` : ""}</div>
+      <div class="ev-wish-top"><h3>${esc(w.title)}</h3>${badge}${pollTag}${mineW ? `<span class="ev-wish-mine">${esc(tr("wishMine"))}</span>` : ""}</div>
       ${st === "adopted" ? `<p class="wish-soon">${esc(tr("wishSoon"))}</p>` : ""}
       ${st === "watching" ? `<p class="ev-wish-watch">${esc(tr("wishWatchingTip"))}</p>` : ""}
       ${w.admin_note ? `<p class="wish-admin-note">${esc(tr("wishAdminNote", { note: w.admin_note }))}</p>` : ""}
