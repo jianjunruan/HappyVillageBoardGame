@@ -1195,6 +1195,10 @@ alter table public.event_wishes add column if not exists token text;
 -- How many "+1" votes it has (kept up to date by toggle_event_wish_vote).
 alter table public.event_wishes add column if not exists votes integer not null default 0;
 create index if not exists event_wishes_by_date on public.event_wishes (created_at desc);
+-- The event an adopted wish became (关联活动): set by admins in the event form. A linked wish leaves the home page and
+-- the main wish list, and shows under 已采纳 with a link to the event. Deleting the event unlinks it.
+alter table public.event_wishes add column if not exists event_id bigint references public.events (id) on delete set null;
+create index if not exists event_wishes_by_event on public.event_wishes (event_id);
 -- The admins' note when adopting or declining (shown in red under the wish).
 alter table public.event_wishes add column if not exists admin_note text not null default '' check (char_length(admin_note) <= 300);
 
@@ -1263,7 +1267,7 @@ declare
 begin
   update public.event_wishes
   set name = trim(coalesce(p_name, '')), title = trim(p_title), description = trim(coalesce(p_description, ''))
-  where id = p_wish and public.is_event_wish_owner(token, user_id, p_token)
+  where id = p_wish and status <> 'adopted' and public.is_event_wish_owner(token, user_id, p_token)  -- adopted: locked
   returning id into w;
   return w is not null;
 end;
@@ -1280,7 +1284,7 @@ declare
   w bigint;
 begin
   delete from public.event_wishes
-  where id = p_wish and public.is_event_wish_owner(token, user_id, p_token)
+  where id = p_wish and status <> 'adopted' and public.is_event_wish_owner(token, user_id, p_token)  -- adopted: locked
   returning id into w;
   return w is not null;
 end;
@@ -1357,8 +1361,8 @@ create policy "Admins can change event wishes" on public.event_wishes
 drop policy if exists "Admins can delete event wishes" on public.event_wishes;
 create policy "Admins can delete event wishes" on public.event_wishes for delete to authenticated using (public.is_admin());
 revoke all on public.event_wishes from anon, authenticated;
-grant select (id, name, title, description, status, votes, created_at, admin_note) on public.event_wishes to anon, authenticated;  -- not user_id or token
-grant update (status, admin_note) on public.event_wishes to authenticated;  -- admins only (policy)
+grant select (id, name, title, description, status, votes, created_at, admin_note, event_id) on public.event_wishes to anon, authenticated;  -- not user_id or token
+grant update (status, admin_note, event_id) on public.event_wishes to authenticated;  -- admins only (policy)
 grant delete on public.event_wishes to authenticated;           -- admins only (policy)
 revoke execute on function public.add_event_wish(text, text, text, text) from public;
 revoke execute on function public.is_event_wish_owner(text, uuid, text) from public, anon, authenticated;

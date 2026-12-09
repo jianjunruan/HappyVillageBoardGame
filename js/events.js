@@ -299,6 +299,14 @@
       wishReopen: "改回待定",
       wishDelete: "删除",
       wishEdit: "修改",
+      wishLocked: "已采纳，不能再修改或删除。",
+      wishEventLink: "🎉 已办成活动：{title}（{date}）→ 去看看",
+      wishTabAll: "期望中 {n}",
+      wishTabAdopted: "✓ 已采纳 {n}",
+      wishAdoptedEmpty: "还没有已采纳的期望活动。",
+      evWish: "关联期望活动（选填）",
+      evWishNone: "不关联",
+      evWishHint: "关联后这条期望活动会标为已采纳，不再显示在主页，只在「已采纳」里显示，并链接到这个活动。",
       wishMine: "我提议的",
       wishEditTitle: "修改期望活动",
       wishSaved: "✓ 已保存修改",
@@ -820,6 +828,14 @@
       wishReopen: "Back to undecided",
       wishDelete: "Delete",
       wishEdit: "Edit",
+      wishLocked: "Adopted: it can no longer be changed or deleted.",
+      wishEventLink: "🎉 Now an event: {title} ({date}) →",
+      wishTabAll: "Suggested {n}",
+      wishTabAdopted: "✓ Adopted {n}",
+      wishAdoptedEmpty: "No adopted wishes yet.",
+      evWish: "Linked event wish (optional)",
+      evWishNone: "None",
+      evWishHint: "A linked wish is marked adopted, leaves the home page and shows under \"Adopted\" with a link to this event.",
       wishMine: "Mine",
       wishEditTitle: "Edit suggestion",
       wishSaved: "✓ Changes saved",
@@ -1237,6 +1253,7 @@
   let busy = false;
 
   let wishes = null; // event wishes (期望活动), shown on the events list
+  let wishTab = "all"; // "all" (期望中) or "adopted" (已采纳)
   // 往期活动: 10 a page, each page loaded from the database only when it is shown; pages already loaded are kept.
   const PAST_PAGE = 10;
   const pastSt = { open: false, page: 1, total: 0, cache: {}, loading: false, err: null, shown: null };
@@ -1445,11 +1462,15 @@
          `<button class="link-btn" type="button" data-poll-add="${w.id}">${esc(tr("pollAdd"))}</button>`]
           .filter(Boolean).join("")
       : "";
-    const own = mineW ? `<button class="link-btn" type="button" data-wish-edit="${w.id}">${esc(tr("wishEdit"))}</button>` : "";
-    const del = mineW || isAdmin ? `<button class="link-btn" type="button" data-wish-delete="${w.id}">${esc(tr("wishDelete"))}</button>` : "";
+    // Adopted wishes are locked: the person who suggested it can no longer change or delete it (admins still can delete).
+    const locked = st === "adopted";
+    const own = mineW && !locked ? `<button class="link-btn" type="button" data-wish-edit="${w.id}">${esc(tr("wishEdit"))}</button>` : "";
+    const del = (mineW && !locked) || isAdmin ? `<button class="link-btn" type="button" data-wish-delete="${w.id}">${esc(tr("wishDelete"))}</button>` : "";
     return `<article class="ev-wish${st === "adopted" ? " is-adopted" : st === "watching" ? " is-watching" : st === "rejected" ? " is-rejected" : ""}${mineW ? " is-mine" : ""}">
       <div class="ev-wish-top"><h3>${esc(w.title)}</h3>${badge}${pollTag}${mineW ? `<span class="ev-wish-mine">${esc(tr("wishMine"))}</span>` : ""}</div>
-      ${st === "adopted" ? `<p class="wish-soon">${esc(tr("wishSoon"))}</p>` : ""}
+      ${st === "adopted" && w.event ? `<p class="ev-wish-event"><a href="events.html?id=${w.event.id}">${esc(tr("wishEventLink", { title: w.event.title, date: fmtDate(w.event.event_date) }))}</a></p>`
+        : st === "adopted" ? `<p class="wish-soon">${esc(tr("wishSoon"))}</p>` : ""}
+      ${locked && mineW ? `<p class="ev-hint">${esc(tr("wishLocked"))}</p>` : ""}
       ${st === "watching" ? `<p class="ev-wish-watch">${esc(tr("wishWatchingTip"))}</p>` : ""}
       ${w.admin_note ? `<p class="wish-admin-note">${esc(tr("wishAdminNote", { note: w.admin_note }))}</p>` : ""}
       ${w.description ? `<p class="ev-wish-desc">${esc(w.description)}</p>` : ""}
@@ -1606,8 +1627,13 @@
       flash = { text: tr("pollSaved"), ok: true };
     });
   }
-  // Most votes first (the server's order); declined ones at the end.
-  const wishOrder = (list) => [...list.filter((w) => w.status !== "rejected"), ...list.filter((w) => w.status === "rejected")];
+  // 期望中: wishes not yet made into an event, adopted first, then by votes (the server's order), declined ones at the end.
+  // 已采纳: every adopted wish, those made into an event (关联活动) included.
+  const wishRank = (w) => (w.status === "adopted" ? 0 : w.status === "rejected" ? 2 : 1);
+  const wishOrder = (list) =>
+    list.map((w, i) => [w, i]).sort((a, b) => wishRank(a[0]) - wishRank(b[0]) || a[1] - b[1]).map((x) => x[0]);
+  const wishesOpen = () => (wishes || []).filter((w) => !w.event_id);
+  const wishesAdopted = () => (wishes || []).filter((w) => w.status === "adopted");
   function wishSection() {
     if (wishes == null) return ""; // not set up yet (or couldn't load): leave the page as it was
     return `<section class="ev-wishes" id="wishes" aria-labelledby="ev-wishes-title">
@@ -1620,7 +1646,14 @@
       ${HVLoans.userId ? "" : `<p class="ev-msg">${esc(tr("wishSignInHint"))}</p>`}
       <p class="ev-wish-note">${esc(tr("wishNote"))}</p>
       ${flash ? `<p class="ev-msg ${flash.ok ? "is-ok" : "is-err"}" role="status">${esc(flash.text)}</p>` : ""}
-      ${wishes.length ? `<div class="ev-wish-list">${wishOrder(wishes).map(wishCard).join("")}</div>` : `<p class="ev-empty">${esc(tr("wishEmpty"))}</p>`}
+      <div class="ev-wish-tabs" role="tablist">${[["all", wishesOpen().length], ["adopted", wishesAdopted().length]]
+        .map(([k, n]) => `<button type="button" role="tab" class="ev-wish-tab${wishTab === k ? " is-on" : ""}" aria-selected="${wishTab === k}" data-wish-tab="${k}">${esc(tr(k === "all" ? "wishTabAll" : "wishTabAdopted", { n }))}</button>`)
+        .join("")}</div>
+      ${(() => {
+        const list = wishTab === "adopted" ? wishesAdopted() : wishOrder(wishesOpen());
+        return list.length ? `<div class="ev-wish-list">${list.map(wishCard).join("")}</div>`
+          : `<p class="ev-empty">${esc(tr(wishTab === "adopted" ? "wishAdoptedEmpty" : "wishEmpty"))}</p>`;
+      })()}
     </section>`;
   }
 
@@ -2377,6 +2410,9 @@
         </div>
         <label class="ev-field"><span>${esc(tr("evPlace"))}</span><input name="place" maxlength="200" placeholder="${esc(tr("evPlacePh"))}" value="${esc(D.place)}"></label>
         <label class="ev-field"><span>${esc(tr("evMap"))}</span><input name="map" type="url" inputmode="url" maxlength="500" placeholder="${esc(tr("evMapPh"))}" value="${esc(D.map)}"><small class="ev-hint">${esc(tr("evMapHint"))}</small></label>
+        ${D.wishList && D.wishList.length ? `<label class="ev-field"><span>${esc(tr("evWish"))}</span><select name="wishlink"><option value="">${esc(tr("evWishNone"))}</option>${wishOrder(D.wishList)
+          .map((w) => `<option value="${w.id}"${String(w.id) === String(D.wishLink) ? " selected" : ""}>${esc((w.status === "adopted" ? "✓ " : "") + w.title + " · " + tr("votes", { n: w.votes || 0 }))}</option>`)
+          .join("")}</select><small class="ev-hint">${esc(tr("evWishHint"))}</small></label>` : ""}
         <label class="ev-check"><input type="checkbox" name="cancelled"${D.cancelled ? " checked" : ""}><span><b>${esc(tr("evCancelled"))}</b><small class="ev-hint">${esc(tr("evCancelledHint"))}</small></span></label>
         <div class="ev-field"><span id="ev-desc-label">${esc(tr("evDesc"))}</span>${HVRich.editorHtml(D.desc, tr("evDescPh"))}</div>
         <p class="ev-tpl-save"><button class="btn ghost btn-sm" type="button" data-tpl-save>${esc(tr("tplSave"))}</button>${D.tplMsg ? `<span class="ev-msg ${D.tplMsg.ok ? "is-ok" : "is-err"}" role="status">${esc(D.tplMsg.text)}</span>` : ""}</p>
@@ -3010,11 +3046,17 @@
         <div class="form-actions"><button class="btn ghost" type="button" data-close>${esc(tr("cancel"))}</button><button class="btn" type="submit"${busy ? " disabled" : ""}>${esc(busy ? tr("saving") : tr("wishNoteSave"))}</button></div>
       </form>`;
   }
+  // Taking a wish out of 已采纳 also unlinks the event it was made into.
+  async function setWishStatus(id, status, note) {
+    await HVLoans.setWishStatus(id, status, note);
+    const w = (wishes || []).find((x) => x.id === id);
+    if (status && status !== "adopted" && w && w.event_id) await HVLoans.unlinkWish(id);
+  }
   async function submitWishNote() {
     readForm();
     const st = D;
     await submit(async () => {
-      await HVLoans.setWishStatus(st.id, st.status || null, st.note);
+      await setWishStatus(st.id, st.status || null, st.note);
       flash = null;
     });
   }
@@ -3166,6 +3208,7 @@
     if (D.mode === "event") {
       Object.assign(D, { title: v("title"), date: v("date"), time: v("time"), end: v("end"), place: v("place"), map: v("map") });
       if (f.elements.cancelled) D.cancelled = f.elements.cancelled.checked;
+      if (f.elements.wishlink) D.wishLink = f.elements.wishlink.value;
       if (f.querySelector("[data-rich]")) D.desc = HVRich.value(f.querySelector("[data-rich]"));
       if (f.elements.tpl) D.tplSel = f.elements.tpl.value;
       // Chosen organizers in order, without gaps or repeats.
@@ -3185,6 +3228,9 @@
       map: e ? e.map_url || "" : "",
       cancelled: e ? !!e.cancelled : false,
       desc: e ? e.description : "",
+      wishList: null, // event wishes to link (关联期望活动); null while loading
+      wishLink: "",
+      wishWas: "",
       slots: e ? (e.event_staff || []).filter((x) => x.staff).map((x) => String(x.staff.id)) : [], // already in order
       staff: null,
       tpls: null,
@@ -3206,6 +3252,20 @@
         D.tplMsg = { text: tr("tplLoadFailed", { msg: errText(err) }), ok: false };
         renderDialog();
       }
+    );
+    HVLoans.wishes().then(
+      (list) => {
+        if (D !== state) return;
+        readForm();
+        const linked = e ? list.find((w) => w.event_id === e.id) : null;
+        D.wishWas = D.wishLink = linked ? String(linked.id) : "";
+        // Wishes not made into another event yet; declined ones only if already linked here.
+        D.wishList = "event_id" in (list[0] || { event_id: null })
+          ? list.filter((w) => (!w.event_id || (e && w.event_id === e.id)) && (w.status !== "rejected" || (linked && w.id === linked.id)))
+          : []; // schema.sql not re-run yet: no linking
+        renderDialog();
+      },
+      () => {}
     );
     HVLoans.staffList().then(
       (list) => {
@@ -3368,6 +3428,10 @@
       );
       state.id = row.id; // a retry after a failed organizer save changes this event instead of adding another
       await HVLoans.setEventStaff(row.id, lead, deps);
+      if (state.wishList && String(state.wishLink || "") !== String(state.wishWas || "")) {
+        await HVLoans.linkWishEvent(row.id, state.wishLink ? Number(state.wishLink) : null);
+        state.wishWas = state.wishLink;
+      }
       if (wasNew) location.href = `events.html?id=${row.id}`;
     });
   }
@@ -3494,7 +3558,11 @@
       if (w) openDialog({ mode: "wishnote", id: w.id, status: b.dataset.wishNoteFor, note: w.admin_note || "", err: "" });
       return;
     }
-    if (b.dataset.wishStatus) return void act(() => HVLoans.setWishStatus(Number(b.dataset.id), b.dataset.wishStatus));
+    if (b.dataset.wishTab) {
+      wishTab = b.dataset.wishTab;
+      return render();
+    }
+    if (b.dataset.wishStatus) return void act(() => setWishStatus(Number(b.dataset.id), b.dataset.wishStatus));
     if (b.dataset.wishEdit) {
       const w = (wishes || []).find((x) => x.id === Number(b.dataset.wishEdit));
       if (w) openDialog({ mode: "wish", id: w.id, name: w.name, title: w.title, desc: w.description, err: "" });
