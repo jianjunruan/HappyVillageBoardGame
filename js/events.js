@@ -1065,6 +1065,7 @@
   const tr = (k, vars = {}) => (STR[lang()][k] ?? STR.zh[k] ?? k).replace(/\{(\w+)\}/g, (_, v) => vars[v] ?? "");
   const L = (v) => HVI18n.loc(v);
   const $ = (id) => document.getElementById(id);
+  const ava = (name) => (window.HVAvatar ? HVAvatar.tag(name) : ""); // 头像 next to a name (js/avatar.js)
   const esc = (s) =>
     String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const main = $("ev-main");
@@ -1474,7 +1475,7 @@
       ${st === "watching" ? `<p class="ev-wish-watch">${esc(tr("wishWatchingTip"))}</p>` : ""}
       ${w.admin_note ? `<p class="wish-admin-note">${esc(tr("wishAdminNote", { note: w.admin_note }))}</p>` : ""}
       ${w.description ? `<p class="ev-wish-desc">${esc(w.description)}</p>` : ""}
-      <p class="ev-wish-by">${esc(w.name ? tr("wishBy", { name: w.name, date: fmtDate(w.created_at.slice(0, 10)) }) : tr("wishByAnon", { date: fmtDate(w.created_at.slice(0, 10)) }))}</p>
+      <p class="ev-wish-by">${w.name ? ava(w.name) : ""}${esc(w.name ? tr("wishBy", { name: w.name, date: fmtDate(w.created_at.slice(0, 10)) }) : tr("wishByAnon", { date: fmtDate(w.created_at.slice(0, 10)) }))}</p>
       ${polls.filter((p) => p.wish_id === w.id).map(pollBlock).join("")}
       <div class="ev-wish-vote">${voteBtn}<span class="ev-wish-count">${esc(tr("votes", { n: w.votes || 0 }))}</span></div>
       ${admin || own || del ? `<p class="ev-admin-row">${own}${admin}${del}</p>` : ""}
@@ -1673,7 +1674,7 @@
     const chips = players
       .map((p) => {
         const me = mine.has(p.id);
-        const who = `${esc(p.name)}${p.id === hostId ? ` <small>· ${esc(tr("host"))}</small>` : ""}${me ? ` <small>(${esc(tr("me"))})</small>` : ""}`;
+        const who = `${ava(p.name)}${esc(p.name)}${p.id === hostId ? ` <small>· ${esc(tr("host"))}</small>` : ""}${me ? ` <small>(${esc(tr("me"))})</small>` : ""}`;
         const noteBtn = (me && !over) || isAdmin
           ? `<button type="button" class="ev-pnote-btn" data-edit-note="${p.id}" aria-label="${esc(tr("editNoteLabel", { name: p.name }))}">${esc(tr("editNote"))}</button>`
           : "";
@@ -1810,7 +1811,7 @@
       <div class="ev-game-head"><b>${esc(tr("gameN", { n }))}</b><small>${esc(tr("gameAt", { t: new Date(gm.started_at).toLocaleTimeString(lang() === "zh" ? "zh-CN" : "en", { hour: "2-digit", minute: "2-digit" }) }))}</small>
         <span class="ev-game-state${!pending && mode === "coop" && !det.won ? " is-lost" : ""}">${esc(state)}</span></div>
       <ol class="ev-game-players">${list
-        .map((p) => `<li class="${won(p) ? "is-win" : ""}"><span>${esc(p.name)}</span>${val(p) ? `<b>${esc(val(p))}</b>` : ""}</li>`)
+        .map((p) => `<li class="${won(p) ? "is-win" : ""}"><span>${ava(p.name)}${esc(p.name)}</span>${val(p) ? `<b>${esc(val(p))}</b>` : ""}</li>`)
         .join("")}</ol>
       ${acts.length ? `<div class="ev-game-acts">${acts.join("")}</div>` : ""}
     </div>`;
@@ -2109,7 +2110,7 @@
     const comments = rows.filter((r) => r.improve);
     const others = rows.filter((r) => r.like_other);
     const realN = rows.filter((r) => r.name).length;
-    const who = (r) => (r.name ? `👤 ${r.name}` : tr("fbAnonLabel"));
+    const who = (r) => (r.name ? `${ava(r.name)}${esc(r.name)}` : esc(tr("fbAnonLabel")));
     dlg.innerHTML = `${head(tr("fbAdminTitle", { n }))}
       ${
         n
@@ -2122,7 +2123,7 @@
         ${
           others.length
             ? `<p class="ev-fb-sub">${esc(tr("fbOthers"))}</p><ul class="ev-fb-comments">${others
-                .map((r) => `<li><p>${esc(r.like_other)}</p><small>${esc(who(r))}</small></li>`)
+                .map((r) => `<li><p>${esc(r.like_other)}</p><small>${who(r)}</small></li>`)
                 .join("")}</ul>`
             : ""
         }
@@ -2132,7 +2133,7 @@
         ${
           comments.length
             ? `<ul class="ev-fb-comments">${comments
-                .map((r) => `<li><p>${esc(r.improve)}</p><small>${esc(who(r))} · ${"★".repeat(r.rating)} · ${esc(fmtDate(r.created_at.slice(0, 10)))}</small></li>`)
+                .map((r) => `<li><p>${esc(r.improve)}</p><small>${who(r)} · ${"★".repeat(r.rating)} · ${esc(fmtDate(r.created_at.slice(0, 10)))}</small></li>`)
                 .join("")}</ul>`
             : `<p class="ev-hint">${esc(tr("fbNoComments"))}</p>`
         }

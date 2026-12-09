@@ -15,6 +15,7 @@ window.HVLoans = (() => {
   // Event organizers (负责人) and their QR code pictures.
   const STAFF_FIELDS = "id,name,phone,wechat,xhs,wechat_qr,xhs_qr";
   const QR_BUCKET = "staff-qr";
+  const AVATAR_BUCKET = "avatars"; // uploaded player avatars (头像)
   const WISH_PHOTO_BUCKET = "game-wish-photos"; // 想玩桌游 photos (anyone can add)
   const SCRIPT_BUCKET = "script-files"; // 剧本杀 files: private, admins and the script's hosts only
 
@@ -199,9 +200,37 @@ window.HVLoans = (() => {
     // Every player account's nickname and other names (public), for picking players when scoring.
     allProfiles: () => request("/rest/v1/profiles?select=name,aliases&order=name.asc&limit=5000"),
     async profile(userId) {
-      const rows = await request(`/rest/v1/profiles?user_id=eq.${encodeURIComponent(userId)}&select=user_id,name,aliases,bio,created_at`);
+      const rows = await request(`/rest/v1/profiles?user_id=eq.${encodeURIComponent(userId)}&select=user_id,name,aliases,bio,avatar,created_at`);
       return rows[0] || null;
     },
+    // ---------- avatars (头像; js/avatar.js shows them) ----------
+    // Every player account that has chosen an avatar: [{ name, aliases, avatar }].
+    avatarProfiles: () => request("/rest/v1/profiles?select=name,aliases,avatar&avatar=not.is.null&limit=5000"),
+    // value: null (the first character of the name), "p:<id>" (a website avatar) or "u:<file>" (uploaded).
+    async setAvatar(value) {
+      const id = userIdOf(session);
+      const rows = await request(`/rest/v1/profiles?user_id=eq.${encodeURIComponent(id)}&select=avatar`, {
+        method: "PATCH", admin: true, prefer: "return=representation", body: { avatar: value },
+      });
+      if (!rows.length) throw Object.assign(new Error("Nothing saved"), { code: "nothing-updated" });
+      return rows[0].avatar;
+    },
+    // A square picture (blob, already made small) under a random name in the public bucket. Returns the file name.
+    async uploadAvatar(blob) {
+      const ext = blob.type === "image/png" ? "png" : blob.type === "image/webp" ? "webp" : "jpg";
+      const bytes = new Uint8Array(12);
+      crypto.getRandomValues(bytes);
+      const name = [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("") + "." + ext;
+      await storage(`/object/${AVATAR_BUCKET}/${name}`, {
+        method: "POST",
+        admin: true,
+        body: blob,
+        headers: { "Content-Type": blob.type || "image/jpeg", "cache-control": "max-age=31536000" },
+      });
+      return name;
+    },
+    deleteAvatar: (name) => storage(`/object/${AVATAR_BUCKET}/${encodeURIComponent(name)}`, { method: "DELETE", admin: true }),
+    avatarUrl: (name) => `${base}/storage/v1/object/public/${AVATAR_BUCKET}/${encodeURIComponent(name)}`,
     // A player's private contact { phone, wechat }, or null. Only the player themselves and admins get it.
     async contact(userId) {
       const rows = await request(`/rest/v1/profile_contacts?user_id=eq.${encodeURIComponent(userId)}&select=phone,wechat`, { admin: true });
@@ -222,7 +251,7 @@ window.HVLoans = (() => {
     // Saves the signed-in player's profile: { name, aliases, bio }.
     async saveProfile(fields, exists) {
       const id = userIdOf(session);
-      const rows = await request(exists ? `/rest/v1/profiles?user_id=eq.${encodeURIComponent(id)}&select=user_id,name,aliases,bio,created_at` : "/rest/v1/profiles?select=user_id,name,aliases,bio,created_at", {
+      const rows = await request(exists ? `/rest/v1/profiles?user_id=eq.${encodeURIComponent(id)}&select=user_id,name,aliases,bio,avatar,created_at` : "/rest/v1/profiles?select=user_id,name,aliases,bio,avatar,created_at", {
         method: exists ? "PATCH" : "POST",
         admin: true,
         prefer: "return=representation",
@@ -672,12 +701,13 @@ window.HVLoans = (() => {
     unlinkWish: (wishId) =>
       request(`/rest/v1/event_wishes?id=eq.${encodeURIComponent(wishId)}`, { method: "PATCH", admin: true, body: { event_id: null } }),
     // ---------- Avalon rooms (avalon-room.html, 阿瓦隆开房) ----------
-    // Signed-in players only. Create returns the 4-digit room number; view and act return what this player may see of
+    // Create and act need a signed-in player. Create returns the 4-digit room number; view and act return what this player may see of
     // the room (see avalon_room_view in schema.sql), or null when there is no such room.
     avRoomCreate: (name, settings) =>
       request("/rest/v1/rpc/avalon_room_create", { method: "POST", admin: true, body: { p_name: name, p_settings: settings } }),
     // as: an admin looks at the room as one of the simulated players (模拟玩家; their seat number).
-    avRoomView: (code, as = null) => request("/rest/v1/rpc/avalon_room_view", { method: "POST", admin: true, body: { p_code: code, p_as: as } }),
+    // Anyone may look (signed-out visitors watch); the account is sent when signed in.
+    avRoomView: (code, as = null) => request("/rest/v1/rpc/avalon_room_view", { method: "POST", admin: "ifSignedIn", body: { p_code: code, p_as: as } }),
     avRoomAct: (code, action, args = {}) =>
       request("/rest/v1/rpc/avalon_room_act", { method: "POST", admin: true, body: { p_code: code, p_action: action, p_args: args } }),
     // Anyone (the browser's secret, and the account when signed in, let them change or delete it later). Returns the new id.

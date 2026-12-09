@@ -203,3 +203,20 @@ html.pf3d-open { overflow: hidden; }
 .ac-private { color: var(--ok); font-weight: 600; }
 .pf-contact { margin: 8px 0 0; font-size: 0.92rem; }
 .pf-contact.is-missing { color: var(--danger); font-weight: 600; }
+
+/* 头像 picker (profile page) */
+.pf-ava-btn { position: relative; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 50%; }
+.pf-ava-btn i {
+  position: absolute; right: -2px; bottom: -2px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--accent); color: #fff; font-style: normal; font-size: 0.8rem; box-shadow: 0 0 0 2px var(--surface, #fff);
+}
+.pf-ava-up { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 6px 0 10px; }
+.pf-ava-up .btn { cursor: pointer; }
+.pf-ava-up .btn.is-disabled { opacity: 0.5; pointer-events: none; }
+.pf-ava-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 8px; margin: 6px 0 10px; }
+.pf-ava-pick {
+  display: grid; place-items: center; padding: 5px; border-radius: 14px; border: 2px solid transparent;
+  background: var(--surface2, rgba(0, 0, 0, 0.04)); cursor: pointer;
+}
+.pf-ava-pick.is-on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.pf-ava-pick:disabled { opacity: 0.5; cursor: default; }

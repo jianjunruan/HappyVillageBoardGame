@@ -190,7 +190,7 @@
           ${w.status === "adopted" ? `<span class="wish-soon">${esc(tr("soon"))}</span>` : ""}
           ${w.admin_note ? `<span class="wish-admin-note">${esc(tr("adminNote", { note: w.admin_note }))}</span>` : ""}
           ${w.description ? `<span class="hw-desc">${esc(w.description)}</span>` : ""}
-          <small>${esc(w.name ? tr("by", { name: w.name }) : tr("byAnon"))}</small></a>
+          <small>${w.name && window.HVAvatar ? HVAvatar.tag(w.name) : ""}${esc(w.name ? tr("by", { name: w.name }) : tr("byAnon"))}</small></a>
           <div class="hw-vote"><button type="button" class="hw-vote-btn${on ? " is-on" : ""}" data-vote="${w.id}" aria-pressed="${on}" aria-label="${esc(tr("voteLabel", { title: w.title }))}">${esc(tr(on ? "voted" : "vote"))}</button><small>${esc(tr("votes", { n: w.votes || 0 }))}</small></div>
         </li>`;
         })
@@ -314,7 +314,7 @@
           <a href="wishgames.html">${w.photo ? `<img class="hw-photo" src="${esc(HVLoans.wishPhotoUrl(w.photo))}" alt="" loading="lazy">` : ""}<span class="hw-title"><b>${esc(w.title)}</b>${badge}</span>
           ${w.admin_note ? `<span class="wish-admin-note">${esc(tr("adminNote", { note: w.admin_note }))}</span>` : ""}
           ${w.description ? `<span class="hw-desc">${esc(w.description)}</span>` : ""}
-          <small>${esc(w.name ? tr("by", { name: w.name }) : tr("byAnon"))}</small></a>
+          <small>${w.name && window.HVAvatar ? HVAvatar.tag(w.name) : ""}${esc(w.name ? tr("by", { name: w.name }) : tr("byAnon"))}</small></a>
           <div class="hw-vote"><button type="button" class="hw-vote-btn${on ? " is-on" : ""}" data-vote="${w.id}" aria-pressed="${on}" aria-label="${esc(tr("voteLabel", { title: w.title }))}">${esc(tr(on ? "voted" : "vote"))}</button><small>${esc(tr("votes", { n: w.votes || 0 }))}</small></div>
         </li>`;
         })

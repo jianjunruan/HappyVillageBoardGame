@@ -23,6 +23,18 @@
       since: "{date} 加入",
       noBio: "还没有写个人简介。",
       edit: "✏️ 编辑资料",
+      avaChange: "🖼️ 换头像",
+      avaTitle: "选择头像",
+      avaHint: "头像会显示在游戏记录、活动报名、实名反馈、实名提出的期望活动和想玩的桌游旁边。",
+      avaUpload: "📷 上传照片",
+      avaUploadHint: "会自动裁成正方形（取中间）并缩小。",
+      avaPresets: "或者选一个小镇头像：",
+      avaLetter: "用名字首字（默认）",
+      avaLetterNote: "最后一个「{c}」是用名字首字（默认的样子）。",
+      avaSaving: "正在保存头像……",
+      avaSaved: "头像已更新。",
+      avaFailed: "头像没有保存：{msg}",
+      avaClose: "完成",
       signOut: "退出登录",
       account: "账号设置",
       nickname: "昵称",
@@ -117,6 +129,18 @@
       since: "Joined {date}",
       noBio: "No bio yet.",
       edit: "✏️ Edit profile",
+      avaChange: "🖼️ Change avatar",
+      avaTitle: "Choose an avatar",
+      avaHint: "Your avatar shows next to your name in game records, event sign-ups, named feedback, and the events and games you suggest by name.",
+      avaUpload: "📷 Upload a photo",
+      avaUploadHint: "It's cropped to a square (the middle) and made small.",
+      avaPresets: "Or pick a Happy Village avatar:",
+      avaLetter: "First letter of my name (default)",
+      avaLetterNote: "The last one, \"{c}\", is the first letter of your name (the default look).",
+      avaSaving: "Saving your avatar…",
+      avaSaved: "Avatar updated.",
+      avaFailed: "Your avatar wasn't saved: {msg}",
+      avaClose: "Done",
       signOut: "Sign out",
       account: "Account",
       nickname: "Nickname",
@@ -259,6 +283,7 @@
   let editing = null; // { name, aliases, bio, err } while the form is open
   let busy = false;
   let flash = "";
+  let ava = null; // { busy, msg, ok } while the avatar picker is open
 
   function errText(err) {
     if (err instanceof TypeError) return tr("offline");
@@ -371,13 +396,13 @@
     if (editing && editing.setup) return void (main.innerHTML = `<section class="ac-card"><h2>${esc(tr("setupTitle"))}</h2><p class="ac-hint">${esc(tr("setupHint"))}</p>${editForm()}</section>`);
     if (!profile) return void (main.innerHTML = `<p class="ac-msg">${esc(tr("notFound"))}</p>`);
     document.title = `${profile.name} · ${tr("title")} · ${HVI18n.t("siteName")}`;
-    main.innerHTML = hero() + (editing ? `<section class="ac-card">${editForm()}</section>` : "") + statsHtml() + (own ? signupsHtml() : "");
+    main.innerHTML = hero() + (own && ava ? avaHtml() : "") + (editing ? `<section class="ac-card">${editForm()}</section>` : "") + statsHtml() + (own ? signupsHtml() : "");
   }
 
   function hero() {
     const aliases = profile.aliases || [];
     return `<section class="ac-card pf-hero">
-      <span class="pf-avatar" aria-hidden="true">${esc(Array.from(profile.name)[0] || "?")}</span>
+      ${own ? `<button class="pf-ava-btn" type="button" data-ava-open aria-label="${esc(tr("avaChange"))}">${HVAvatar.html(profile.avatar, profile.name, "l")}<i>✎</i></button>` : HVAvatar.html(profile.avatar, profile.name, "l")}
       <div class="pf-who">
         <h2>${esc(profile.name)}</h2>
         ${aliases.length ? `<p class="pf-aka">${esc(tr("aka", { names: aliases.join("、") }))}</p>` : ""}
@@ -386,8 +411,48 @@
       <p class="pf-bio${profile.bio ? "" : " is-empty"}">${esc(profile.bio || tr("noBio"))}</p>
       ${contactLine()}
       ${flash ? `<p class="ac-msg is-ok" role="status">${esc(flash)}</p>` : ""}
-      ${own && !editing ? `<div class="ac-actions"><button class="btn" type="button" data-edit>${esc(tr("edit"))}</button><a class="btn ghost" href="account.html">${esc(tr("account"))}</a><button class="btn signout" type="button" data-signout>${esc(tr("signOut"))}</button></div>` : ""}
+      ${own && !editing ? `<div class="ac-actions"><button class="btn" type="button" data-edit>${esc(tr("edit"))}</button><button class="btn ghost" type="button" data-ava-open>${esc(tr("avaChange"))}</button><a class="btn ghost" href="account.html">${esc(tr("account"))}</a><button class="btn signout" type="button" data-signout>${esc(tr("signOut"))}</button></div>` : ""}
     </section>`;
+  }
+
+  // 头像 picker (own profile): upload a photo, pick one of the website's avatars, or go back to the first letter.
+  function avaHtml() {
+    const cur = profile.avatar || "";
+    const off = ava.busy ? " disabled" : "";
+    return `<section class="ac-card pf-ava-card" id="pf-ava">
+      <h2>${esc(tr("avaTitle"))}</h2>
+      <p class="ac-hint">${esc(tr("avaHint"))}</p>
+      <div class="pf-ava-up">
+        <label class="btn${ava.busy ? " is-disabled" : ""}">${esc(tr("avaUpload"))}<input type="file" accept="image/*" data-ava-file hidden${off}></label>
+        <small class="ac-hint">${esc(tr("avaUploadHint"))}</small>
+      </div>
+      <p class="ac-hint">${esc(tr("avaPresets"))}</p>
+      <div class="pf-ava-grid">
+        ${HVAvatar.PRESETS.map((p) => `<button type="button" class="pf-ava-pick${cur === "p:" + p.id ? " is-on" : ""}" data-ava-set="p:${p.id}" aria-pressed="${cur === "p:" + p.id}" title="${esc(lang() === "zh" ? p.zh : p.en)}"${off}>${HVAvatar.html("p:" + p.id, profile.name, "m")}</button>`).join("")}
+        <button type="button" class="pf-ava-pick${cur ? "" : " is-on"}" data-ava-set="" aria-pressed="${!cur}" title="${esc(tr("avaLetter"))}"${off}>${HVAvatar.html(null, profile.name, "m")}</button>
+      </div>
+      <p class="ac-hint">${esc(tr("avaLetterNote", { c: Array.from(profile.name)[0] || "?" }))}</p>
+      ${ava.msg ? `<p class="ac-msg ${ava.ok ? "is-ok" : "is-err"}" role="status">${esc(ava.msg)}</p>` : ""}
+      <div class="ac-actions"><button class="btn ghost" type="button" data-ava-close>${esc(tr("avaClose"))}</button></div>
+    </section>`;
+  }
+  async function saveAvatar(value, blob) {
+    const old = profile.avatar || "";
+    ava = { busy: true, msg: tr("avaSaving"), ok: true };
+    render();
+    let uploaded = null;
+    try {
+      if (blob) value = "u:" + (uploaded = await HVLoans.uploadAvatar(blob));
+      profile.avatar = await HVLoans.setAvatar(value || null);
+      ava = { busy: false, msg: tr("avaSaved"), ok: true };
+      HVAvatar.remember([profile.name, ...(profile.aliases || [])], profile.avatar);
+      // The old uploaded picture isn't used any more.
+      if (old.startsWith("u:") && old !== profile.avatar) HVLoans.deleteAvatar(old.slice(2)).catch(() => {});
+    } catch (err) {
+      if (uploaded) HVLoans.deleteAvatar(uploaded).catch(() => {});
+      ava = { busy: false, msg: tr("avaFailed", { msg: errText(err) }), ok: false };
+    }
+    render();
   }
 
   function contactLine() {
@@ -890,6 +955,15 @@
       render();
       return void load();
     }
+    if (b.hasAttribute("data-ava-open")) {
+      ava = { busy: false, msg: "", ok: true };
+      render();
+      const c = $("pf-ava");
+      if (c) c.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      return;
+    }
+    if (b.hasAttribute("data-ava-close")) { ava = null; return render(); }
+    if (b.dataset.avaSet != null) return ava && !ava.busy ? void saveAvatar(b.dataset.avaSet) : undefined;
     if (b.hasAttribute("data-edit")) {
       flash = "";
       editing = { name: profile.name, aliases: (profile.aliases || []).join("、"), bio: profile.bio || "", phone: (contact && contact.phone) || "", wechat: (contact && contact.wechat) || "", err: "" };
@@ -902,6 +976,18 @@
     if (b.hasAttribute("data-signout")) {
       HVLoans.signOut();
       location.href = "index.html";
+    }
+  });
+  main.addEventListener("change", async (e) => {
+    const f = e.target.closest("[data-ava-file]");
+    if (!f || !f.files || !f.files[0] || !ava || ava.busy) return;
+    const file = f.files[0];
+    try {
+      const blob = await HVAvatar.squareImage(file);
+      await saveAvatar(null, blob);
+    } catch (err) {
+      ava = { busy: false, msg: tr("avaFailed", { msg: errText(err) }), ok: false };
+      render();
     }
   });
   main.addEventListener("submit", async (e) => {

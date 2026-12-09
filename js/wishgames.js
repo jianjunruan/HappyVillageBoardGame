@@ -161,6 +161,7 @@
   const lang = () => HVI18n.lang;
   const tr = (k, vars = {}) => (STR[lang()][k] ?? STR.zh[k] ?? k).replace(/\{(\w+)\}/g, (_, v) => vars[v] ?? "");
   const $ = (id) => document.getElementById(id);
+  const ava = (name) => (window.HVAvatar ? HVAvatar.tag(name) : ""); // 头像 next to a name (js/avatar.js)
   const esc = (s) =>
     String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const main = $("gw-main");
@@ -255,7 +256,7 @@
       ${st === "bought" && w.status_at ? `<p class="ev-wish-by">${esc(tr("boughtOn", { date: fmtDate(w.status_at) }))}</p>` : ""}
       ${w.admin_note ? `<p class="wish-admin-note">${esc(tr("adminNote", { note: w.admin_note }))}</p>` : ""}
       ${w.description ? `<p class="ev-wish-desc">${esc(w.description)}</p>` : ""}
-      <p class="ev-wish-by">${esc(w.name ? tr("by", { name: w.name, date }) : tr("byAnon", { date }))}</p>
+      <p class="ev-wish-by">${w.name ? ava(w.name) : ""}${esc(w.name ? tr("by", { name: w.name, date }) : tr("byAnon", { date }))}</p>
       <div class="ev-wish-vote">${voteBtn}<span class="ev-wish-count">${esc(tr("votes", { n: w.votes || 0 }))}</span></div>
       ${admin || own || del ? `<p class="ev-admin-row">${own}${admin}${del}</p>` : ""}
     </article>`;

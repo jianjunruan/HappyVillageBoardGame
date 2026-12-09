@@ -1914,9 +1914,30 @@ create policy "Players can change their profile" on public.profiles
 drop policy if exists "Players can delete their profile" on public.profiles;
 create policy "Players can delete their profile" on public.profiles
   for delete to authenticated using (user_id = auth.uid() or public.is_admin());
-grant select (user_id, name, aliases, bio, created_at, updated_at) on public.profiles to anon, authenticated;
-grant insert (user_id, name, aliases, bio) on public.profiles to authenticated;
-grant update (name, aliases, bio) on public.profiles to authenticated;
+-- 头像: null = the first character of the name (the default look); 'p:<id>' = one of the website's own avatars
+-- (js/avatar.js); 'u:<file>' = a picture the player uploaded into the public "avatars" bucket (below).
+alter table public.profiles add column if not exists avatar text;
+alter table public.profiles drop constraint if exists profiles_avatar_check;
+alter table public.profiles add constraint profiles_avatar_check
+  check (avatar is null or avatar ~ '^p:[a-z]{1,20}$' or avatar ~ '^u:[0-9a-f]{24}\.(jpg|png|webp)$');
+grant select (user_id, name, aliases, bio, avatar, created_at, updated_at) on public.profiles to anon, authenticated;
+grant insert (user_id, name, aliases, bio, avatar) on public.profiles to authenticated;
+grant update (name, aliases, bio, avatar) on public.profiles to authenticated;
+
+-- Uploaded avatars: a public bucket (everyone sees them). Signed-in players add one under a random name (the website
+-- crops it square and makes it small first; the bucket takes images up to 2 MB) and delete their own when they change
+-- it; admins can delete any.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('avatars', 'avatars', true, 2097152, array['image/png', 'image/jpeg', 'image/webp'])
+on conflict (id) do update
+  set public = true, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
+drop policy if exists "Players can add avatars" on storage.objects;
+create policy "Players can add avatars" on storage.objects
+  for insert to authenticated
+  with check (bucket_id = 'avatars' and name ~ '^[0-9a-f]{24}\.(jpg|png|webp)$');
+drop policy if exists "Players and admins can delete avatars" on storage.objects;
+create policy "Players and admins can delete avatars" on storage.objects
+  for delete to authenticated using (bucket_id = 'avatars' and (owner = auth.uid() or public.is_admin()));
 grant delete on public.profiles to authenticated;
 
 -- A player's contact (手机号 / 微信号, at least one): private, unlike the profile. Only the player and admins can
@@ -2562,10 +2583,21 @@ alter table public.avalon_seats drop constraint if exists avalon_seats_user_id_f
 -- 混子: the seat they chose to follow (secret). 身份偏好: what side a player would like ('good' / 'evil'), when the host allows it.
 alter table public.avalon_seats add column if not exists follow integer;
 alter table public.avalon_seats add column if not exists pref text;
+-- 观众席: signed-in people looking at a room without a seat (seen in the last minute or so). Opening a room makes you a
+-- watcher; you take a seat by tapping an empty one (座位按板子空着).
+create table if not exists public.avalon_watchers (
+  code text not null references public.avalon_rooms (code) on delete cascade,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  name text not null check (char_length(trim(name)) between 1 and 20),
+  seen_at timestamptz not null default now(),
+  primary key (code, user_id)
+);
 alter table public.avalon_rooms enable row level security;
 alter table public.avalon_seats enable row level security;
+alter table public.avalon_watchers enable row level security;
 revoke all on public.avalon_rooms from anon, authenticated;
 revoke all on public.avalon_seats from anon, authenticated;
+revoke all on public.avalon_watchers from anon, authenticated;
 
 create or replace function public.avalon_team(p_role text)
 returns text
@@ -2679,9 +2711,7 @@ declare
   n integer;
   knows jsonb := '[]';
 begin
-  if uid is null then
-    raise exception 'Sign in first' using errcode = 'HVA01';
-  end if;
+  -- Anyone may look (旁观), signed in or not; only signed-in players can take a seat.
   select * into r from public.avalon_rooms where code = p_code;
   if not found then
     return null;
@@ -2689,11 +2719,12 @@ begin
   select * into me from public.avalon_seats where code = p_code and user_id = uid;
   seated := found;
   self_seat := me.seat;
-  admin := seated and public.is_admin();
+  admin := uid is not null and public.is_admin();
   if p_as is not null then
     if not admin then raise exception 'Only admins can play simulated players' using errcode = 'HVA17'; end if;
     select * into me from public.avalon_seats where code = p_code and seat = p_as and bot;
     if not found then raise exception 'No such simulated player' using errcode = 'HVA18'; end if;
+    seated := true;  -- an admin in the audience can still play the simulated players
   end if;
   select count(*) into n from public.avalon_seats where code = p_code;
   if seated and r.status <> 'lobby' and me.role is not null then
@@ -2712,6 +2743,12 @@ begin
   end if;
   return jsonb_build_object(
     'code', r.code,
+    'signedIn', uid is not null,
+    -- how many seats the room has: the preset's player count, or 12 for 自定义
+    'cap', coalesce((r.settings->>'size')::int, 12),
+    'watchers', (select coalesce(jsonb_agg(jsonb_build_object('name', w.name, 'me', w.user_id = uid) order by w.seen_at), '[]')
+      from public.avalon_watchers w where w.code = p_code and w.seen_at > now() - interval '75 seconds'
+        and not exists (select 1 from public.avalon_seats s where s.code = p_code and s.user_id = w.user_id)),
     'status', r.status,
     'version', r.version,
     'settings', r.settings,
@@ -2773,12 +2810,13 @@ begin
     exit when not exists (select 1 from public.avalon_rooms where code = c);
   end loop;
   insert into public.avalon_rooms (code, host, settings) values (c, uid, public.avalon_clean_settings(p_settings));
-  insert into public.avalon_seats (code, user_id, seat, name) values (c, uid, 0, trim(p_name));
+  -- The host starts in the 观众席 like everyone else and takes a seat when they like.
+  insert into public.avalon_watchers (code, user_id, name) values (c, uid, trim(p_name));
   return c;
 end;
 $$;
 
--- Every move in a room. p_action: join { name } · leave · kick { seat } · move { seat, dir: -1 | 1 } · settings {…} ·
+-- Every move in a room. p_action: watch { name } (观众席) · sit { seat, name } · stand · join { name } · leave · kick { seat } · move { seat, dir: -1 | 1 } · settings {…} ·
 -- start · draft { team: [seats] } (提前车) · propose { team: [seats] } (发起投票) · vote { approve } · quest { success } · lady { seat } · assassin { seat } ·
 -- restart · close. Returns the room as avalon_room_view shows it (null once closed).
 create or replace function public.avalon_room_act(p_code text, p_action text, p_args jsonb default '{}')
@@ -2810,6 +2848,7 @@ declare
   trole text;
   i integer;
   v_as integer;
+  cap integer;
 begin
   if uid is null then
     raise exception 'Sign in first' using errcode = 'HVA01';
@@ -2825,17 +2864,53 @@ begin
   sec := r.secret;
   p_args := coalesce(p_args, '{}');
   v_as := case when p_args->>'as' ~ '^\d+$' then (p_args->>'as')::int end;
+  cap := coalesce((r.settings->>'size')::int, 12);
 
-  if p_action = 'join' then
+  if p_action = 'watch' then  -- 观众席: "I'm looking at this room" (sent now and then while the page is open)
+    if not seated and char_length(trim(coalesce(p_args->>'name', ''))) between 1 and 20 then
+      insert into public.avalon_watchers (code, user_id, name) values (p_code, uid, trim(p_args->>'name'))
+      on conflict (code, user_id) do update set name = excluded.name, seen_at = now();
+    end if;
+    return public.avalon_room_view(p_code);
+
+  -- sit { seat, name }: take an empty seat (or move to it); join { name }: the first empty seat. stand: back to watching.
+  elsif p_action in ('join', 'sit') then
     if char_length(trim(coalesce(p_args->>'name', ''))) not between 1 and 20 then
       raise exception 'Name: 1–20 characters' using errcode = 'HVA02';
     end if;
+    if r.status <> 'lobby' then
+      if seated then
+        update public.avalon_seats set name = trim(p_args->>'name') where code = p_code and user_id = uid;
+        return public.avalon_room_view(p_code);
+      end if;
+      raise exception 'The game has started' using errcode = 'HVA05';
+    end if;
+    t := case when p_action = 'sit' and p_args->>'seat' ~ '^\d+$' then (p_args->>'seat')::int
+      else (select min(g) from generate_series(0, cap - 1) g where not exists (
+        select 1 from public.avalon_seats x where x.code = p_code and x.seat = g)) end;
+    if t is null then raise exception 'The room is full' using errcode = 'HVA06'; end if;
+    if t < 0 or t >= cap then raise exception 'No such seat' using errcode = 'HVA08'; end if;
+    if exists (select 1 from public.avalon_seats x where x.code = p_code and x.seat = t and x.user_id <> uid) then
+      raise exception 'That seat is taken' using errcode = 'HVA22';
+    end if;
     if seated then
-      update public.avalon_seats set name = trim(p_args->>'name') where code = p_code and user_id = uid;
+      update public.avalon_seats set seat = t, name = trim(p_args->>'name') where code = p_code and user_id = uid;
     else
-      if r.status <> 'lobby' then raise exception 'The game has started' using errcode = 'HVA05'; end if;
-      if n >= 12 then raise exception 'The room is full (12 players)' using errcode = 'HVA06'; end if;
-      insert into public.avalon_seats (code, user_id, seat, name) values (p_code, uid, n, trim(p_args->>'name'));
+      insert into public.avalon_seats (code, user_id, seat, name) values (p_code, uid, t, trim(p_args->>'name'));
+    end if;
+    insert into public.avalon_watchers (code, user_id, name) values (p_code, uid, trim(p_args->>'name'))
+    on conflict (code, user_id) do update set name = excluded.name, seen_at = now();
+
+  elsif p_action = 'stand' then
+    if r.status = 'playing' then raise exception 'Not during a game' using errcode = 'HVA05'; end if;
+    if seated then
+      insert into public.avalon_watchers (code, user_id, name) values (p_code, uid, me.name)
+      on conflict (code, user_id) do update set seen_at = now();
+      delete from public.avalon_seats where code = p_code and user_id = uid;
+      if r.status = 'over' then
+        r.status := 'lobby'; st := '{}'; sec := '{}';
+        update public.avalon_seats set role = null, private = '[]' where code = p_code;
+      end if;
     end if;
 
   elsif p_action = 'pref' then
@@ -2845,30 +2920,51 @@ begin
     where code = p_code and user_id = uid;
 
   elsif p_action = 'addBot' then
-    if not (seated and public.is_admin()) then raise exception 'Only admins can add simulated players' using errcode = 'HVA17'; end if;
+    if not public.is_admin() then raise exception 'Only admins can add simulated players' using errcode = 'HVA17'; end if;
     if r.status <> 'lobby' then raise exception 'The game has started' using errcode = 'HVA05'; end if;
-    if n >= 12 then raise exception 'The room is full (12 players)' using errcode = 'HVA06'; end if;
+    t := case when p_args->>'seat' ~ '^\d+$' and (p_args->>'seat')::int < cap and not exists (
+        select 1 from public.avalon_seats x where x.code = p_code and x.seat = (p_args->>'seat')::int) then (p_args->>'seat')::int
+      else (select min(g) from generate_series(0, cap - 1) g where not exists (
+        select 1 from public.avalon_seats x where x.code = p_code and x.seat = g)) end;
+    if t is null then raise exception 'The room is full' using errcode = 'HVA06'; end if;
     insert into public.avalon_seats (code, user_id, seat, name, bot)
-    values (p_code, gen_random_uuid(), n, left(coalesce(nullif(trim(p_args->>'name'), ''),
-      '模拟' || ((select count(*) from public.avalon_seats where code = p_code and bot) + 1)), 20), true);
+    values (p_code, gen_random_uuid(), t, left(coalesce(nullif(trim(p_args->>'name'), ''),
+      '模拟' || (select min(k) from generate_series(1, 13) k where not exists (
+        select 1 from public.avalon_seats x where x.code = p_code and x.bot and x.name = '模拟' || k))), 20), true);
 
   elsif p_action = 'leave' or p_action = 'kick' then
     if p_action = 'kick' then
       select * into me from public.avalon_seats where code = p_code and seat = (p_args->>'seat')::int;
       if not found then raise exception 'No such seat' using errcode = 'HVA08'; end if;
-      if r.host <> uid and not (me.bot and seated and public.is_admin()) then
+      if r.host <> uid and not (me.bot and public.is_admin()) then
         raise exception 'Only the host can do that' using errcode = 'HVA07';
       end if;
-    elsif not seated then
+    elsif not seated then  -- a watcher leaving the room
+      delete from public.avalon_watchers where code = p_code and user_id = uid;
+      if r.host = uid then
+        select user_id into r.host from public.avalon_watchers where code = p_code and seen_at > now() - interval '75 seconds' order by seen_at desc limit 1;
+        if r.host is null then
+          select user_id into r.host from public.avalon_seats where code = p_code and not bot order by seat limit 1;
+        end if;
+        if r.host is null then
+          delete from public.avalon_rooms where code = p_code;
+          return null;
+        end if;
+        update public.avalon_rooms set host = r.host where code = p_code;
+      end if;
       return public.avalon_room_view(p_code);
     end if;
     if r.status = 'playing' then raise exception 'Not during a game' using errcode = 'HVA05'; end if;
+    -- (seats stay where they are: the others keep their seat numbers; a kicked player goes back to watching)
     delete from public.avalon_seats where code = p_code and user_id = me.user_id;
-    update public.avalon_seats s set seat = x.k - 1
-    from (select user_id, row_number() over (order by seat) k from public.avalon_seats where code = p_code) x
-    where s.code = p_code and s.user_id = x.user_id;
-    if me.user_id = r.host then
+    if p_action = 'leave' then
+      delete from public.avalon_watchers where code = p_code and user_id = me.user_id;
+    end if;
+    if p_action = 'leave' and me.user_id = r.host then
       select user_id into r.host from public.avalon_seats where code = p_code and not bot order by seat limit 1;
+      if r.host is null then
+        select user_id into r.host from public.avalon_watchers where code = p_code and seen_at > now() - interval '75 seconds' order by seen_at desc limit 1;
+      end if;
       if r.host is null then
         delete from public.avalon_rooms where code = p_code;
         return null;
@@ -2897,7 +2993,25 @@ begin
       end if;
     elsif p_action = 'settings' then
       r.settings := public.avalon_clean_settings(p_args);
+      -- Fewer seats now: players past the last seat move to empty seats, or back to watching if there are none.
+      cap := coalesce((r.settings->>'size')::int, 12);
+      for i in select seat from public.avalon_seats where code = p_code and seat >= cap order by seat loop
+        t := (select min(g) from generate_series(0, cap - 1) g where not exists (
+          select 1 from public.avalon_seats x where x.code = p_code and x.seat = g));
+        if t is null then
+          insert into public.avalon_watchers (code, user_id, name)
+          select code, user_id, name from public.avalon_seats where code = p_code and seat = i and not bot
+          on conflict (code, user_id) do update set seen_at = now();
+          delete from public.avalon_seats where code = p_code and seat = i;
+        else
+          update public.avalon_seats set seat = t where code = p_code and seat = i;
+        end if;
+      end loop;
     else -- start
+      -- Seats are numbered 1… in table order, with no gaps (自定义 may have empty seats in between).
+      update public.avalon_seats s set seat = x.k - 1
+      from (select user_id, row_number() over (order by seat) k from public.avalon_seats where code = p_code) x
+      where s.code = p_code and s.user_id = x.user_id;
       -- 2–4 players only for the 2人测试 preset (a quick try, never saved).
       if r.settings->>'size' is not null and (r.settings->>'size')::int <> n then
         raise exception 'This preset is for % players', r.settings->>'size' using errcode = 'HVA21';
@@ -2948,7 +3062,7 @@ begin
 
   else -- moves during the game
     if r.status <> 'playing' then raise exception 'The game is not on' using errcode = 'HVA05'; end if;
-    if not seated then raise exception 'You are not in this room' using errcode = 'HVA11'; end if;
+    if not seated and v_as is null then raise exception 'You are not in this room' using errcode = 'HVA11'; end if;
     if v_as is not null then  -- an admin plays a simulated player's move
       if not public.is_admin() then raise exception 'Only admins can play simulated players' using errcode = 'HVA17'; end if;
       select * into me from public.avalon_seats where code = p_code and seat = v_as and bot;
@@ -3136,6 +3250,6 @@ $$;
 revoke execute on function public.avalon_room_view(text, integer) from public;
 revoke execute on function public.avalon_room_create(text, jsonb) from public;
 revoke execute on function public.avalon_room_act(text, text, jsonb) from public;
-grant execute on function public.avalon_room_view(text, integer) to authenticated;
+grant execute on function public.avalon_room_view(text, integer) to anon, authenticated;
 grant execute on function public.avalon_room_create(text, jsonb) to authenticated;
 grant execute on function public.avalon_room_act(text, text, jsonb) to authenticated;
