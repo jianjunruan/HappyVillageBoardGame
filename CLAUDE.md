@@ -20,3 +20,8 @@ The site version lives in `js/config.js` (`version: "X.Y.Z"`) and shows at the b
   in the Supabase SQL Editor; it must stay safe to re-run on the existing database. Tell the owner when a change
   needs it.
 - The owner writes in Chinese and checks on a phone: keep UI text bilingual (zh first) and test at phone width.
+- Player avatars (头像): wherever the site shows a player, show the avatar they set on their profile (uploaded photo,
+  website avatar, or the first character by default) — the owner asked for this site-wide, including new pages. Use
+  `js/avatar.js`: `HVAvatar.tag(name)` matches a shown name to a profile (nickname or other names);
+  `HVAvatar.html(avatar, name)` when the avatar value is known (e.g. a database function returns `profiles.avatar`
+  by user_id, as the Avalon rooms do).
