@@ -1780,7 +1780,7 @@
     else if (tab === "more") h += renderMore();
     else {
       if (S.winner)
-        h += `<div class="ww-card win ${winCls(S.winner)}"><div class="big">${esc(tr(winKey(S.winner)))}</div>${winWhy()}<p class="hint">${esc(tr("winHint"))}</p><div class="ww-btns">${S.recordSaved ? `<a class="ww-b sec" style="text-align:center;text-decoration:none" href="score.html?game=${REC_GAME}">${esc(tr("recSaved"))} · ${esc(tr("recView"))}</a>` : B("gold", "openRecord", tr("recSave"))}${B("sec", "newGame", tr("newGame"))}</div></div>`;
+        h += `<div class="ww-card win ${winCls(S.winner)}"><div class="big">${esc(tr(winKey(S.winner)))}</div>${winWhy()}<p class="hint">${esc(tr("winHint"))}</p><div class="ww-btns">${S.recordSaved ? `<a class="ww-b sec" style="text-align:center;text-decoration:none" href="score.html?game=${REC_GAME}#records">${esc(tr("recSaved"))} · ${esc(tr("recView"))}</a>` : B("gold", "openRecord", tr("recSave"))}${B("sec", "newGame", tr("newGame"))}</div></div>`;
       h += S.phase === "night" ? renderNight() : renderDay();
       h += `<div class="ww-card"><h2>${esc(tr("status"))}</h2>${statusLine()}${seatGrid()}</div>`;
       h += roleRules(BOARD().specials);

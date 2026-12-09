@@ -6,6 +6,7 @@
 //     and what it knows; votes and quest cards stay secret until everyone has voted / played.
 //   • Each leader picks the team on their phone, everyone approves / rejects, the team plays success / fail, the Lady
 //     of the Lake after quests 2–4, and when good wins 3 quests the Assassin names Merlin.
+//   • When the game ends the server saves it as a game record (score.html?game=avalon): names, roles, sides, winner.
 // The page asks the server for the room every 2 seconds while it is open.
 (() => {
   const $ = (id) => document.getElementById(id);
@@ -140,6 +141,8 @@
       why_merlinSafe: "刺客刺杀 {s} 失败，梅林安全",
       evilWhyQuests: "3 个任务失败",
       allRoles: "全部身份",
+      recSaved: "✓ 已自动存入游戏记录 · 查看 →",
+      recFailed: "这一局没能存入游戏记录（可能刚才保存的记录太多），可以去游戏记录页手动补记。",
       again: "🔁 再来一局（同一批人）",
       waitAgain: "等房主开始下一局…",
       logEmpty: "还没有记录。",
@@ -276,6 +279,8 @@
       why_merlinSafe: "The Assassin picked {s}: Merlin is safe",
       evilWhyQuests: "3 quests failed",
       allRoles: "All roles",
+      recSaved: "✓ Saved to the game records · See them →",
+      recFailed: "This game couldn't be saved to the game records (maybe too many were saved just now); you can add it by hand on the records page.",
       again: "🔁 Play again (same players)",
       waitAgain: "Waiting for the host to start the next game…",
       logEmpty: "Nothing yet.",
@@ -607,6 +612,7 @@
       <p>${esc(why)}</p>
       <p class="hint">${esc(tr("allRoles"))}</p>
       <ol class="av-list">${roles}</ol>
+      ${"scoreId" in st ? (st.scoreId ? `<div class="ww-btns"><a class="ww-b sec av-link" href="score.html?game=avalon#records">${esc(tr("recSaved"))}</a></div>` : `<p class="hint">${esc(tr("recFailed"))}</p>`) : ""}
       ${V.host ? `<div class="ww-btns"><button class="ww-b green" type="button" data-act="restart"${busy ? " disabled" : ""}>${esc(tr("again"))}</button></div>
         <div class="ww-btns"><button class="ww-b sec" type="button" data-act="close">${esc(tr("close"))}</button></div>`
         : `<p class="av-wait">⏳ ${esc(tr("waitAgain"))}</p><div class="ww-btns"><button class="ww-b sec" type="button" data-act="leave">${esc(tr("leave"))}</button></div>`}

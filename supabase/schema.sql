@@ -2583,6 +2583,38 @@ as $$
     'lady', coalesce((p->>'lady')::boolean, false));
 $$;
 
+-- When a room game ends it is saved as a game record (游戏记录, game_scores) of 抵抗组织：阿瓦隆: every player's name,
+-- role and side, and which side won. Returns the record's id, or null if it couldn't be saved (e.g. too many records
+-- saved in the last minute); the game still ends either way.
+create or replace function public.avalon_room_record(p_code text, p_state jsonb)
+returns bigint
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  pl jsonb;
+  win text := p_state->>'winner';
+  id bigint;
+begin
+  select jsonb_agg(jsonb_build_object('name', s.name, 'total', case when public.avalon_team(s.role) = win then 1 else 0 end,
+      'team', public.avalon_team(s.role), 'role', s.role) order by s.seat)
+    into pl from public.avalon_seats s where s.code = p_code;
+  begin
+    insert into public.game_scores (game_id, played_on, players, rounds, winner, top_score, round_count, details)
+    values ('avalon', current_date, pl, '[]',
+      left(coalesce((select string_agg(x->>'name', '、') from jsonb_array_elements(pl) x where (x->>'total')::int = 1), '—'), 400),
+      1, least(500, jsonb_array_length(coalesce(p_state->'results', '[]'))),
+      jsonb_build_object('mode', 'teams', 'winTeam', win, 'room', true, 'why', p_state->>'why'))
+    returning game_scores.id into id;
+  exception when others then
+    id := null;
+  end;
+  return id;
+end;
+$$;
+revoke execute on function public.avalon_room_record(text, jsonb) from public;
+
 -- What this player may see of the room, or null when there is no such room.
 create or replace function public.avalon_room_view(p_code text)
 returns jsonb
@@ -2892,6 +2924,10 @@ begin
     end if;
   end if;
 
+  -- The game just ended: save it as a game record.
+  if r.status = 'over' and (select status from public.avalon_rooms where code = p_code) = 'playing' then
+    st := st || jsonb_build_object('scoreId', public.avalon_room_record(p_code, st));
+  end if;
   update public.avalon_rooms set status = r.status, host = r.host, settings = r.settings, state = st, secret = sec,
     version = version + 1, updated_at = now()
   where code = p_code;
