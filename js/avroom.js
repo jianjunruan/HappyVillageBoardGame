@@ -304,6 +304,9 @@
       e_HVA21: "这个预设的人数和房间人数不一样。",
       e_HVA22: "这个座位已经有人了，换一个空位吧。",
       emptyShort: "空位",
+      allYes: "⚡ 测试：一键通过（{n} 票赞成）",
+      allYesHint: "只有管理员看得到：所有还没投票的模拟玩家（还有你自己，如果你坐在桌上）一起投赞成。真人玩家仍要自己投。",
+      allYesAsk: "让 {n} 个还没投票的（模拟玩家和你自己）全部投赞成？",
       emptyMoveShort: "换到这",
       botHereShort: "加模拟",
       seatedMid: "已入座",
@@ -614,6 +617,9 @@
       e_HVA21: "This preset is for a different number of players than the room has.",
       e_HVA22: "Someone is already in that seat; pick an empty one.",
       emptyShort: "Empty",
+      allYes: "⚡ Test: approve all ({n} votes)",
+      allYesHint: "Admins only: every simulated player who hasn't voted (and you, if you're seated) approves at once. Real players still vote themselves.",
+      allYesAsk: "Have the {n} who haven't voted yet (simulated players and you) all approve?",
       emptyMoveShort: "Move here",
       botHereShort: "Add bot",
       seatedMid: "Seated",
@@ -1029,6 +1035,34 @@
     if (st.phase === "team") return V.me && st.leader === V.me.seat ? ui.pick : draftOf(st) || [];
     return ["vote", "quest", "excalGive", "excalUse"].includes(st.phase) ? st.team : [];
   }
+  // Admins testing with simulated players: every simulated player (and the admin, if seated) who hasn't voted yet
+  // votes 赞成 in one go.
+  const allYesLeft = () => {
+    if (!V || !V.admin || V.status !== "playing" || V.state.phase !== "vote") return [];
+    const bots = (V.bots || []).filter((b) => b.todo).map((b) => b.seat);
+    return V.self != null && !V.voted.includes(V.self) ? [null, ...bots] : bots;
+  };
+  function allYesHtml() {
+    const left = allYesLeft();
+    if (!left.length) return "";
+    return `<div class="av-test"><button class="ww-b gold" type="button" data-act="allYes"${busy ? " disabled" : ""}>${esc(tr("allYes", { n: left.length }))}</button>
+      <p class="hint">${esc(tr("allYesHint"))}</p></div>`;
+  }
+  async function allYes() {
+    const left = allYesLeft();
+    if (!left.length || busy || !confirm(tr("allYesAsk", { n: left.length }))) return;
+    busy = true;
+    msg = null;
+    render();
+    try {
+      for (const as of left) V = await HVLoans.avRoomAct(code, "vote", as == null ? { approve: true } : { approve: true, as });
+    } catch (e) {
+      msg = { text: errText(e), ok: false };
+    }
+    busy = false;
+    await refresh();
+    render();
+  }
   // A player's face at the table: their 头像 (profile avatar: uploaded photo or website avatar) or the first character.
   function seatFace(s) {
     const l = s.avatar && window.HVAvatar ? HVAvatar.look(s.avatar, s.name) : null;
@@ -1168,7 +1202,8 @@
           : mine == null
           ? `<div class="ww-btns"><button class="ww-b green" type="button" data-act="voteAsk" data-arg="1"${busy ? " disabled" : ""}>${esc(tr("approve"))}</button><button class="ww-b red" type="button" data-act="voteAsk" data-arg="0"${busy ? " disabled" : ""}>${esc(tr("reject"))}</button></div>`
           : `<p class="av-voted ${mine ? "yes" : "no"}">🔒 ${esc(tr("yourVote", { v: tr(mine ? "approve" : "reject") }))}</p>`}
-        <p class="hint">${esc(tr("votedN", { k: V.voted.length, n }))}</p></section>`;
+        <p class="hint">${esc(tr("votedN", { k: V.voted.length, n }))}</p>
+        ${allYesHtml()}</section>`;
     } else if (st.phase === "quest") {
       const onTeam = st.team.includes(me.seat);
       const r0 = me.role;
@@ -1388,6 +1423,7 @@
       }
       case "stand": return act("stand");
       case "standAsk": if (confirm(tr("standAsk"))) act("stand"); return;
+      case "allYes": return allYes();
       case "botMode": ui.botMode = !ui.botMode; return render();
       case "loginNo": ui.login = false; return render();
       case "lanceSeen": store.set(b.dataset.key, b.dataset.arg); return render();

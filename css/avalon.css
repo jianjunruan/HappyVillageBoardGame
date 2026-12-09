@@ -236,3 +236,6 @@
 .av-flip-front small { font-size: 16px; font-weight: 800; margin-top: 6px; }
 @keyframes av-turn { from { transform: rotateY(0); } to { transform: rotateY(180deg); } }
 @media (prefers-reduced-motion: reduce) { .av-flip-in { animation: none; transform: rotateY(180deg); } }
+/* Admin test shortcut (一键通过) */
+.av-test { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); }
+.av-test .hint { margin: 4px 0 0; }
