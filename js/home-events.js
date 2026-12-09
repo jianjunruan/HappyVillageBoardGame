@@ -165,9 +165,11 @@
   function render() {
     if (!wishes) return;
     box.hidden = false;
-    const all = wishes.filter((w) => w.status !== "rejected"); // already most votes first
-    // Wishes with an open poll come first, so their "投票进行中" tag is always seen.
-    const live = [...all.filter((w) => polling.has(w.id)), ...all.filter((w) => !polling.has(w.id))];
+    // Declined ones and ones already made into an event (关联活动, shown under 已采纳 on the events page) are left out.
+    const all = wishes.filter((w) => w.status !== "rejected" && !w.event_id); // already most votes first
+    // Adopted first, then those with an open poll (so their "投票进行中" tag is always seen), then the rest.
+    const rank = (w) => (w.status === "adopted" ? 0 : polling.has(w.id) ? 1 : 2);
+    const live = all.map((w, i) => [w, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map((x) => x[0]);
     if (!live.length) {
       box.className = "home-wishes is-empty";
       box.innerHTML = `<a class="hw-none" id="home-wishes-title" href="events.html#wishes">${esc(tr("none"))}</a>`;

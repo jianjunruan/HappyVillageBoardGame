@@ -647,9 +647,30 @@ window.HVLoans = (() => {
       request("/rest/v1/rpc/add_event_table_player", { method: "POST", admin: "ifSignedIn", body: { p_table: tableId, p_token: token, p_name: name, p_score: scoreId || null } }),
     // ---------- event wishes (期望活动) ----------
     // Most "+1" votes first, then newest: [{ id, name, title, description, status: "open" | "adopted" | "rejected",
-    // votes, created_at }]. Optional limit.
-    wishes: (limit) =>
-      request("/rest/v1/event_wishes?select=id,name,title,description,status,votes,created_at,admin_note&order=votes.desc,created_at.desc,id.desc" + (limit ? `&limit=${limit}` : "")),
+    // votes, created_at, admin_note, event_id, event: { id, title, event_date } | null }]. Optional limit. event_id is the
+    // event the wish became (关联活动); before schema.sql adds that column the list still loads, without it.
+    async wishes(limit) {
+      const tail = "&order=votes.desc,created_at.desc,id.desc" + (limit ? `&limit=${limit}` : "");
+      const cols = "id,name,title,description,status,votes,created_at,admin_note";
+      try {
+        return await request(`/rest/v1/event_wishes?select=${cols},event_id,event:events(id,title,event_date)${tail}`);
+      } catch {
+        return request(`/rest/v1/event_wishes?select=${cols}${tail}`);
+      }
+    },
+    // Admins: link a wish to an event (关联活动; it becomes 已采纳), or with wishId null unlink whatever wish that event had.
+    // One wish per event.
+    async linkWishEvent(eventId, wishId) {
+      await request(`/rest/v1/event_wishes?event_id=eq.${encodeURIComponent(eventId)}`, { method: "PATCH", admin: true, body: { event_id: null } });
+      if (wishId) {
+        const rows = await request(`/rest/v1/event_wishes?id=eq.${encodeURIComponent(wishId)}&select=id`, {
+          method: "PATCH", admin: true, prefer: "return=representation", body: { event_id: Number(eventId), status: "adopted" },
+        });
+        if (!rows.length) throw Object.assign(new Error("Nothing updated"), { code: "nothing-updated" });
+      }
+    },
+    unlinkWish: (wishId) =>
+      request(`/rest/v1/event_wishes?id=eq.${encodeURIComponent(wishId)}`, { method: "PATCH", admin: true, body: { event_id: null } }),
     // Anyone (the browser's secret, and the account when signed in, let them change or delete it later). Returns the new id.
     addWish: (name, title, description, token) =>
       request("/rest/v1/rpc/add_event_wish", { method: "POST", admin: "ifSignedIn", body: { p_name: name, p_title: title, p_description: description, p_token: token } }),

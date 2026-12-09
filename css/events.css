@@ -403,3 +403,9 @@ p.ev-tpl { margin: 0; color: var(--muted); }
 .an-body { margin: 0 0 6px; font-size: 1.02rem; font-weight: 600; white-space: pre-line; overflow-wrap: anywhere; }
 .ev-wish-badge.is-poll { background: #e07a1f; }
 @media (prefers-color-scheme: dark) { .ev-wish-badge.is-poll { background: #f0a560; color: #111; } }
+/* Event wishes: 期望中 / 已采纳 tabs, and the event an adopted wish became */
+.ev-wish-tabs { display: flex; gap: 8px; margin: 10px 0; }
+.ev-wish-tab { flex: 1; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--card, transparent); color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
+.ev-wish-tab.is-on { border-color: var(--accent); background: var(--accent); color: #fff; }
+.ev-wish-event { margin: 8px 0 2px; }
+.ev-wish-event a { display: inline-block; padding: 4px 10px; border-radius: 12px; background: var(--ok); color: #fff; font-size: 0.85rem; font-weight: 700; text-decoration: none; }
