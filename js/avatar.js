@@ -121,5 +121,5 @@ window.HVAvatar = (() => {
     }
   }
 
-  return { PRESETS, html, tag, fill, load, remember, squareImage };
+  return { PRESETS, look, html, tag, fill, load, remember, squareImage };
 })();

@@ -879,7 +879,7 @@
       if (host || (V.admin && s.bot)) return { attrs: `data-act="kick" data-seat="${s.seat}"`, tag, disabled: busy };
       return { disabled: true, tag };
     }, cap);
-    const watchers = (V.watchers || []).map((w) => `<li>${esc(w.name)}${w.me ? ` <small class="av-tag">${esc(tr("you"))}</small>` : ""}</li>`).join("");
+    const watchers = (V.watchers || []).map((w) => `<li>${face(w.avatar, w.name)}${esc(w.name)}${w.me ? ` <small class="av-tag">${esc(tr("you"))}</small>` : ""}</li>`).join("");
     const chip = (on, a, arg, label) => `<button type="button" class="ww-chip${on ? " on" : ""}" data-act="${a}" data-arg="${esc(arg)}"${host ? "" : " disabled"}>${label}</button>`;
     const preset = PRESETS.find((b) => b.id === set.board) || null; // null: 自定义
     const size = preset ? preset.size : null;
@@ -1011,6 +1011,13 @@
     if (st.phase === "team") return V.me && st.leader === V.me.seat ? ui.pick : draftOf(st) || [];
     return ["vote", "quest", "excalGive", "excalUse"].includes(st.phase) ? st.team : [];
   }
+  // A player's face at the table: their 头像 (profile avatar: uploaded photo or website avatar) or the first character.
+  function seatFace(s) {
+    const l = s.avatar && window.HVAvatar ? HVAvatar.look(s.avatar, s.name) : null;
+    if (!l || l.kind === "letter") return `<span class="av-ava">${esc([...String(s.name)][0] || "?")}<i>${s.seat + 1}</i></span>`;
+    return `<span class="av-ava has-pic is-${l.kind}" style="${l.style}">${l.html}<i>${s.seat + 1}</i></span>`;
+  }
+  const face = (avatar, name) => (window.HVAvatar ? HVAvatar.html(avatar || null, name) : "");
   // slots: how many chairs (the lobby shows every chair of the board, empty ones too); else one per player.
   function seatGrid(opts, slots = null) {
     const n = slots || V.seats.length;
@@ -1037,7 +1044,7 @@
         (o.cls || "").replace(/\b(sel|dim)\b/g, "")].filter(Boolean).join(" ");
       const name = o.label ?? s.name;
       return `<button type="button" class="${cls}" style="left:${x}%;top:${y}%;--h:${hue(s.name)}" ${o.attrs || ""}${o.disabled ? " disabled" : ""} aria-pressed="${lit}">
-        <span class="av-ava">${esc([...String(s.name)][0] || "?")}<i>${s.seat + 1}</i></span>
+        ${seatFace(s)}
         <span class="av-nm">${esc(name)}</span>${o.tag ? `<span class="av-tags">${o.tag}</span>` : ""}</button>`;
     }).join("");
     const mid = !stage && slots ? `<span class="av-mid-ic">🪑</span><span>${esc(tr("seatedMid"))}</span><b>${V.seats.length}/${n}</b>`
@@ -1208,7 +1215,7 @@
       const r = s.role && ROLES[s.role];
       const side = s.side || (r && r.team);
       const changed = s.role === "hunzi" || ((s.role === "lancelot_good" || s.role === "lancelot_evil") && side !== r.team);
-      return `<li class="av-li"><span class="av-li-no">${s.seat + 1}</span><b>${esc(s.name)}</b> <span class="${side === "evil" ? "bad" : "av-good"}">${r ? r.icon + " " + esc(roleName(s.role)) : ""}</span>${s.follow != null ? ` <small class="hint">${esc(tr("followed", { s: seatName(s.follow) }))}</small>` : ""}${changed ? ` <small class="${side === "evil" ? "bad" : "av-good"}">${esc(tr("sideNow", { team: tr(side === "evil" ? "teamEvil" : "teamGood") }))}</small>` : ""}</li>`;
+      return `<li class="av-li"><span class="av-li-no">${s.seat + 1}</span>${face(s.avatar, s.name)}<b>${esc(s.name)}</b> <span class="${side === "evil" ? "bad" : "av-good"}">${r ? r.icon + " " + esc(roleName(s.role)) : ""}</span>${s.follow != null ? ` <small class="hint">${esc(tr("followed", { s: seatName(s.follow) }))}</small>` : ""}${changed ? ` <small class="${side === "evil" ? "bad" : "av-good"}">${esc(tr("sideNow", { team: tr(side === "evil" ? "teamEvil" : "teamGood") }))}</small>` : ""}</li>`;
     }).join("");
     return `<section class="ww-card av-over ${st.winner === "evil" ? "is-evil" : "is-good"}">
       <h2>${esc(tr(st.winner === "evil" ? "winEvil" : "winGood"))}</h2>

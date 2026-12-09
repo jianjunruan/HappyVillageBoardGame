@@ -2746,7 +2746,8 @@ begin
     'signedIn', uid is not null,
     -- how many seats the room has: the preset's player count, or 12 for 自定义
     'cap', coalesce((r.settings->>'size')::int, 12),
-    'watchers', (select coalesce(jsonb_agg(jsonb_build_object('name', w.name, 'me', w.user_id = uid) order by w.seen_at), '[]')
+    'watchers', (select coalesce(jsonb_agg(jsonb_build_object('name', w.name, 'me', w.user_id = uid,
+        'avatar', (select pr.avatar from public.profiles pr where pr.user_id = w.user_id)) order by w.seen_at), '[]')
       from public.avalon_watchers w where w.code = p_code and w.seen_at > now() - interval '75 seconds'
         and not exists (select 1 from public.avalon_seats s where s.code = p_code and s.user_id = w.user_id)),
     'status', r.status,
@@ -2758,7 +2759,8 @@ begin
     'seats', (select coalesce(jsonb_agg(jsonb_build_object('seat', s.seat, 'name', s.name, 'me', seated and s.user_id = me.user_id,
         'self', s.user_id = uid, 'bot', s.bot, 'host', s.user_id = r.host, 'role', case when r.status = 'over' then s.role end,
         'side', case when r.status = 'over' then public.avalon_side(p_code, s.seat) end,
-        'follow', case when r.status = 'over' then s.follow end) order by s.seat), '[]')
+        'follow', case when r.status = 'over' then s.follow end,
+        'avatar', (select pr.avatar from public.profiles pr where pr.user_id = s.user_id)) order by s.seat), '[]')
       from public.avalon_seats s where s.code = p_code),
     'admin', admin,
     'self', self_seat,
