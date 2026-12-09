@@ -139,7 +139,10 @@
       voteNow: "你同意这个队伍出任务吗？（全部人投完才公开）",
       approve: "👍 赞成",
       reject: "👎 反对",
-      yourVote: "你投了：{v}（投完前可以改）",
+      yourVote: "你已投：{v}（已确认，不能修改）",
+      voteAskTitle: "确认投「{v}」？",
+      voteAskBody: "{s} 对队伍 {team} 投票。确认后不能修改。",
+      voteAskYes: "确认{v}",
       votedN: "已投票 {k}/{n}",
       questNow: "你在队伍里：选择任务牌（只有你自己看到）",
       success: "✅ 成功",
@@ -206,6 +209,7 @@
       e_HVA14: "你已经出过牌了。",
       e_HVA15: "请选别人。",
       e_HVA17: "只有管理员可以操作模拟玩家。",
+      e_HVA19: "你已经投过票了，不能修改。",
       e_HVA18: "没有这个模拟玩家。",
       notSetUp: "开房功能还没开通：请管理员在 Supabase 里重新运行 supabase/schema.sql。",
     },
@@ -316,7 +320,10 @@
       voteNow: "Do you approve this team? (Shown once everyone has voted)",
       approve: "👍 Approve",
       reject: "👎 Reject",
-      yourVote: "Your vote: {v} (you can change it until everyone has voted)",
+      yourVote: "You voted: {v} (final)",
+      voteAskTitle: "Vote \"{v}\"?",
+      voteAskBody: "{s} votes on the team {team}. You can't change it afterwards.",
+      voteAskYes: "Yes, {v}",
       votedN: "{k}/{n} voted",
       questNow: "You're on the quest: play a card (only you see it)",
       success: "✅ Success",
@@ -383,6 +390,7 @@
       e_HVA14: "You've already played.",
       e_HVA15: "Please pick someone else.",
       e_HVA17: "Only admins can play simulated players.",
+      e_HVA19: "You've already voted; votes can't be changed.",
       e_HVA18: "No such simulated player.",
       notSetUp: "Rooms aren't set up yet: an admin needs to re-run supabase/schema.sql in Supabase.",
     },
@@ -513,6 +521,14 @@
     </section>`;
   }
   function askHtml() {
+    if (ui.vote != null && V && V.me) {
+      const yes = ui.vote === 1;
+      return `<div class="av-modal" role="dialog" aria-modal="true" aria-labelledby="av-vote-title"><div class="ww-card av-vote-ask ${yes ? "yes" : "no"}">
+        <h2 id="av-vote-title">${esc(tr("voteAskTitle", { v: tr(yes ? "approve" : "reject") }))}</h2>
+        <p>${esc(tr("voteAskBody", { team: list(V.state.team), s: seatName(V.me.seat) }))}</p>
+        <div class="ww-btns"><button class="ww-b sec" type="button" data-act="voteNo">${esc(tr("askNo"))}</button><button class="ww-b ${yes ? "green" : "red"}" type="button" data-act="voteYes">${esc(tr("voteAskYes", { v: tr(yes ? "approve" : "reject") }))}</button></div>
+      </div></div>`;
+    }
     if (ui.ask === undefined || !V) return "";
     const target = ui.ask == null ? tr("asSelf", { s: seatName(V.self) }) : seatName(ui.ask);
     return `<div class="av-modal" role="dialog" aria-modal="true" aria-labelledby="av-ask-title"><div class="ww-card">
@@ -751,8 +767,9 @@
       main = `<section class="ww-card"><h2>${esc(tr("team", { list: list(st.team) }))}</h2>
         ${seatGrid((i) => ({ disabled: true, cls: st.team.includes(i) ? "sel" : "dim", tag: tagsOf(i) + (V.voted.includes(i) ? "✔️" : "") }))}
         <p>${esc(tr("voteNow"))}</p>
-        <div class="ww-btns"><button class="ww-b green${mine === true ? " av-on" : ""}" type="button" data-act="vote" data-arg="1"${busy ? " disabled" : ""}>${esc(tr("approve"))}</button><button class="ww-b red${mine === false ? " av-on" : ""}" type="button" data-act="vote" data-arg="0"${busy ? " disabled" : ""}>${esc(tr("reject"))}</button></div>
-        ${mine != null ? `<p class="hint">${esc(tr("yourVote", { v: tr(mine ? "approve" : "reject") }))}</p>` : ""}
+        ${mine == null
+          ? `<div class="ww-btns"><button class="ww-b green" type="button" data-act="voteAsk" data-arg="1"${busy ? " disabled" : ""}>${esc(tr("approve"))}</button><button class="ww-b red" type="button" data-act="voteAsk" data-arg="0"${busy ? " disabled" : ""}>${esc(tr("reject"))}</button></div>`
+          : `<p class="av-voted ${mine ? "yes" : "no"}">🔒 ${esc(tr("yourVote", { v: tr(mine ? "approve" : "reject") }))}</p>`}
         <p class="hint">${esc(tr("votedN", { k: V.voted.length, n }))}</p></section>`;
     } else if (st.phase === "quest") {
       const onTeam = st.team.includes(me.seat);
@@ -935,7 +952,13 @@
       }
       case "draft": return act("draft", { team: ui.pick });
       case "propose": return act("propose", { team: ui.pick });
-      case "vote": return act("vote", { approve: b.dataset.arg === "1" });
+      case "voteAsk": ui.vote = Number(b.dataset.arg); return render();
+      case "voteNo": ui.vote = null; return render();
+      case "voteYes": {
+        const approve = ui.vote === 1;
+        ui.vote = null;
+        return act("vote", { approve });
+      }
       case "card": return act("quest", { success: b.dataset.arg === "1" });
       case "ladyPick": return act("lady", { seat });
       case "stab": return act("assassin", { seat });

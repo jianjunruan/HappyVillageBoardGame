@@ -133,3 +133,10 @@
 .av-seat:focus-visible { outline: none; }
 .av-seat:focus-visible .av-ava { outline: 2px solid #fff; outline-offset: 2px; }
 .av-seat.av-seen { opacity: 0.3; }
+/* Votes: confirmed in a dialog, then locked */
+.av-vote-ask.yes { border: 2px solid var(--vil); }
+.av-vote-ask.no { border: 2px solid var(--wolf); }
+.av-vote-ask h2 { font-size: 22px; }
+.av-voted { margin: 6px 0; padding: 10px 12px; border-radius: 10px; font-weight: 700; text-align: center; }
+.av-voted.yes { background: #10301f; color: var(--vil); }
+.av-voted.no { background: #3a1416; color: #ff9da0; }
