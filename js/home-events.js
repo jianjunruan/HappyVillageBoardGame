@@ -104,6 +104,8 @@
       all: "全部 {n} 个 →",
       adopted: "✓ 已采纳",
       soon: "🚀 即将上线，敬请期待",
+      poll: "🗳️ 投票进行中",
+      pollTip: "这个活动有投票正在进行，点进去参与投票。",
       watching: "👀 关注中",
       watchingTip: "管理员已经注意到了，还在观望，还没确定是否采纳。",
       adminNote: "📝 {note}",
@@ -122,6 +124,8 @@
       all: "All {n} →",
       adopted: "✓ Adopted",
       soon: "🚀 Coming soon. Stay tuned!",
+      poll: "🗳️ Poll open",
+      pollTip: "There is an open poll on this event. Tap to vote.",
       watching: "👀 Watching",
       watchingTip: "The admins have seen this and are thinking about it; not decided yet.",
       adminNote: "📝 {note}",
@@ -156,11 +160,14 @@
   }
   let wishes = null;
   let voted = new Set();
+  let polling = new Set(); // ids of wishes with an open poll (投票进行中)
   let busy = false;
   function render() {
     if (!wishes) return;
     box.hidden = false;
-    const live = wishes.filter((w) => w.status !== "rejected"); // already most votes first
+    const all = wishes.filter((w) => w.status !== "rejected"); // already most votes first
+    // Wishes with an open poll come first, so their "投票进行中" tag is always seen.
+    const live = [...all.filter((w) => polling.has(w.id)), ...all.filter((w) => !polling.has(w.id))];
     if (!live.length) {
       box.className = "home-wishes is-empty";
       box.innerHTML = `<a class="hw-none" id="home-wishes-title" href="events.html#wishes">${esc(tr("none"))}</a>`;
@@ -175,8 +182,9 @@
           const on = voted.has(w.id);
           const badge = w.status === "adopted" ? ` <span class="hw-badge">${esc(tr("adopted"))}</span>`
             : w.status === "watching" ? ` <span class="hw-badge is-watch" title="${esc(tr("watchingTip"))}">${esc(tr("watching"))}</span>` : "";
-          return `<li class="hw-item${w.status === "adopted" ? " is-adopted" : w.status === "watching" ? " is-watching" : ""}">
-          <a href="events.html#wishes"><span class="hw-title"><b>${esc(w.title)}</b>${badge}</span>
+          const pollTag = polling.has(w.id) ? ` <span class="hw-badge is-poll" title="${esc(tr("pollTip"))}">${esc(tr("poll"))}</span>` : "";
+          return `<li class="hw-item${w.status === "adopted" ? " is-adopted" : w.status === "watching" ? " is-watching" : ""}${polling.has(w.id) ? " is-polling" : ""}">
+          <a href="events.html#wishes"><span class="hw-title"><b>${esc(w.title)}</b>${badge}${pollTag}</span>
           ${w.status === "adopted" ? `<span class="wish-soon">${esc(tr("soon"))}</span>` : ""}
           ${w.admin_note ? `<span class="wish-admin-note">${esc(tr("adminNote", { note: w.admin_note }))}</span>` : ""}
           ${w.description ? `<span class="hw-desc">${esc(w.description)}</span>` : ""}
@@ -206,10 +214,11 @@
     render();
   });
   HVI18n.onChange(render);
-  Promise.all([HVLoans.wishes(50), HVLoans.wishState(token()).catch(() => null)]).then(
-    ([rows, st]) => {
+  Promise.all([HVLoans.wishes(50), HVLoans.wishState(token()).catch(() => null), HVLoans.wishPolls().catch(() => [])]).then(
+    ([rows, st, pl]) => {
       wishes = rows;
       voted = new Set(((st && st.voted) || []).map(Number));
+      polling = new Set((pl || []).filter((p) => !p.closed).map((p) => Number(p.wish_id)));
       render();
     },
     () => {}

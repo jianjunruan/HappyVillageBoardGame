@@ -401,3 +401,5 @@ p.ev-tpl { margin: 0; color: var(--muted); }
 .an-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .an-item { padding: 12px 14px; border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); border-left: 4px solid #e0b100; }
 .an-body { margin: 0 0 6px; font-size: 1.02rem; font-weight: 600; white-space: pre-line; overflow-wrap: anywhere; }
+.ev-wish-badge.is-poll { background: #e07a1f; }
+@media (prefers-color-scheme: dark) { .ev-wish-badge.is-poll { background: #f0a560; color: #111; } }
