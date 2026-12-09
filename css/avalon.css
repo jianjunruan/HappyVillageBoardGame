@@ -105,3 +105,38 @@
 .av-draftcard h2 { color: var(--god); }
 .av-draftnow { margin: 0 0 10px; padding: 8px 10px; border-radius: 10px; background: #2a2210; color: var(--god); font-weight: 600; }
 .av-changed { color: #ffd27a; }
+/* Avalon rooms: the round table. Seats around it; the team on the table lights up, linked to the leader by lines. */
+.av-table { --c: var(--blue); position: relative; width: 100%; max-width: 380px; aspect-ratio: 1; margin: 4px auto 10px; }
+.av-table.is-draft { --c: var(--god); }
+.av-table.is-vote { --c: #9b6bff; }
+.av-table.is-quest { --c: var(--vil); }
+.av-felt { position: absolute; inset: 20%; border-radius: 50%; background: radial-gradient(circle at 50% 40%, #2a3550, #161c2b); border: 2px solid #334063; box-shadow: inset 0 0 24px rgb(0 0 0 / 0.5); }
+.av-mid { position: absolute; inset: 30%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; font-size: 12px; font-weight: 700; color: var(--mute); pointer-events: none; }
+.av-mid-ic { font-size: 26px; line-height: 1.1; }
+.av-mid b { margin-top: 2px; font-size: 16px; color: var(--c); }
+.av-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.av-lines line { stroke: var(--c); stroke-width: 1.1; stroke-linecap: round; stroke-dasharray: 2.2 1.6; filter: drop-shadow(0 0 1.2px var(--c)); animation: av-flow 1.2s linear infinite; }
+@keyframes av-flow { to { stroke-dashoffset: -3.8; } }
+.av-seat { position: absolute; transform: translate(-50%, -50%); width: 66px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0; border: 0; background: none; color: var(--txt); font: inherit; cursor: pointer; transition: opacity 0.2s; }
+.av-seat:disabled { cursor: default; }
+.av-ava { position: relative; width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 19px; font-weight: 800; color: #fff;
+  background: hsl(var(--h) 45% 34%); border: 3px solid #3a4560; transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s; }
+.av-ava i { position: absolute; left: -6px; bottom: -4px; min-width: 18px; height: 18px; padding: 0 3px; border-radius: 9px; background: #0e1320; border: 1px solid var(--line); font-style: normal; font-size: 11px; line-height: 16px; color: var(--txt); }
+.av-nm { max-width: 66px; font-size: 11px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.av-tags { position: absolute; top: -8px; right: 2px; font-size: 13px; }
+.av-seat.lit .av-ava { border-color: var(--c); background: hsl(var(--h) 60% 46%); transform: scale(1.12); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 35%, transparent), 0 0 18px var(--c); }
+.av-seat.lit .av-nm { color: var(--c); }
+.av-seat.off { opacity: 0.45; }
+.av-seat.lead .av-ava { border-color: #f5c542; }
+.av-seat.lit.lead .av-ava { border-color: var(--c); }
+.av-seat:not(:disabled):hover .av-ava { transform: scale(1.08); }
+.av-seat:focus-visible { outline: none; }
+.av-seat:focus-visible .av-ava { outline: 2px solid #fff; outline-offset: 2px; }
+.av-seat.av-seen { opacity: 0.3; }
+/* Votes: confirmed in a dialog, then locked */
+.av-vote-ask.yes { border: 2px solid var(--vil); }
+.av-vote-ask.no { border: 2px solid var(--wolf); }
+.av-vote-ask h2 { font-size: 22px; }
+.av-voted { margin: 6px 0; padding: 10px 12px; border-radius: 10px; font-weight: 700; text-align: center; }
+.av-voted.yes { background: #10301f; color: var(--vil); }
+.av-voted.no { background: #3a1416; color: #ff9da0; }

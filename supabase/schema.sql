@@ -2898,6 +2898,7 @@ begin
 
     elsif p_action = 'vote' then
       if st->>'phase' <> 'vote' then raise exception 'Not voting now' using errcode = 'HVA12'; end if;
+      if sec->'votes' ? me.seat::text then raise exception 'Already voted' using errcode = 'HVA19'; end if;  -- votes are final
       sec := jsonb_set(sec, array['votes', me.seat::text], to_jsonb(coalesce((p_args->>'approve')::boolean, false)));
       if (select count(*) from jsonb_object_keys(sec->'votes')) >= n then
         select count(*) into yes from jsonb_each(sec->'votes') e where e.value = 'true';
