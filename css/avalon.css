@@ -86,3 +86,22 @@
 .av-modal { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgb(0 0 0 / 0.75); }
 .av-modal .ww-card { max-width: 420px; width: 100%; margin: 0; }
 .ww-btns + .hint { margin-top: 8px; }
+/* Avalon rooms: the stage banner (which step of the round we're in), colour per stage */
+.av-stage { --c: var(--blue); margin: 0 0 12px; padding: 12px 14px; border-radius: 14px; border: 2px solid var(--c); background: color-mix(in srgb, var(--c) 18%, var(--card)); text-align: center; }
+.av-stage.is-draft { --c: var(--god); }
+.av-stage.is-vote { --c: #9b6bff; }
+.av-stage.is-quest { --c: var(--vil); }
+.av-stage.is-lady { --c: #2ec4c4; }
+.av-stage.is-assassin { --c: var(--wolf); }
+.av-stage-q { margin: 0; font-size: 13px; color: var(--mute); }
+.av-stage-now { margin: 2px 0; font-size: 26px; font-weight: 800; color: var(--c); }
+.av-stage-sub { margin: 0 0 10px; font-size: 14px; font-weight: 600; }
+.av-steps { list-style: none; margin: 0; padding: 0; display: flex; gap: 4px; }
+.av-steps li { flex: 1; padding: 5px 2px; border-radius: 8px; background: var(--card2); color: var(--mute); font-size: 11px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.av-steps li.done { color: var(--txt); opacity: 0.7; }
+.av-steps li.done::before { content: "✓ "; }
+.av-steps li.on { background: var(--c); color: #111; font-weight: 800; }
+.av-draftcard { border: 2px dashed var(--god); }
+.av-draftcard h2 { color: var(--god); }
+.av-draftnow { margin: 0 0 10px; padding: 8px 10px; border-radius: 10px; background: #2a2210; color: var(--god); font-weight: 600; }
+.av-changed { color: #ffd27a; }
