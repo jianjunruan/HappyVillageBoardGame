@@ -141,6 +141,9 @@
       voteAskTitle: "确认投「{v}」？",
       voteAskBody: "{s} 对队伍 {team} 投票。确认后不能修改。",
       voteAskYes: "确认{v}",
+      cardAskTitle: "确认出「{v}」？",
+      cardAskBody: "{s} 在第 {q} 个任务出牌。确认后不能修改。",
+      yourCard: "你已出：{v}（已确认，不能修改）",
       votedN: "已投票 {k}/{n}",
       questNow: "你在队伍里：选择任务牌（只有你自己看到）",
       success: "✅ 成功",
@@ -321,6 +324,9 @@
       voteAskTitle: "Vote \"{v}\"?",
       voteAskBody: "{s} votes on the team {team}. You can't change it afterwards.",
       voteAskYes: "Yes, {v}",
+      cardAskTitle: "Play \"{v}\"?",
+      cardAskBody: "{s} plays a card on quest {q}. You can't change it afterwards.",
+      yourCard: "You played: {v} (final)",
       votedN: "{k}/{n} voted",
       questNow: "You're on the quest: play a card (only you see it)",
       success: "✅ Success",
@@ -519,6 +525,14 @@
     </section>`;
   }
   function askHtml() {
+    if (ui.card != null && V && V.me && V.state.phase === "quest") {
+      const ok = ui.card === 1;
+      return `<div class="av-modal" role="dialog" aria-modal="true" aria-labelledby="av-card-title"><div class="ww-card av-vote-ask ${ok ? "yes" : "no"}">
+        <h2 id="av-card-title">${esc(tr("cardAskTitle", { v: tr(ok ? "success" : "fail") }))}</h2>
+        <p>${esc(tr("cardAskBody", { s: seatName(V.me.seat), q: V.state.quest + 1 }))}</p>
+        <div class="ww-btns"><button class="ww-b sec" type="button" data-act="cardNo">${esc(tr("askNo"))}</button><button class="ww-b ${ok ? "green" : "red"}" type="button" data-act="cardYes">${esc(tr("voteAskYes", { v: tr(ok ? "success" : "fail") }))}</button></div>
+      </div></div>`;
+    }
     if (ui.vote != null && V && V.me) {
       const yes = ui.vote === 1;
       return `<div class="av-modal" role="dialog" aria-modal="true" aria-labelledby="av-vote-title"><div class="ww-card av-vote-ask ${yes ? "yes" : "no"}">
@@ -775,9 +789,9 @@
       const good = ROLES[me.role].team === "good";
       main = `<section class="ww-card"><h2>${esc(tr("team", { list: list(st.team) }))}</h2>
         ${onTeam && me.card == null ? `<p>${esc(tr("questNow"))}</p>
-          <div class="ww-btns av-pick"><button class="ww-b green" type="button" data-act="card" data-arg="1"${busy ? " disabled" : ""}>${esc(tr("success"))}</button><button class="ww-b red" type="button" data-act="card" data-arg="0"${good || busy ? " disabled" : ""}>${esc(tr("fail"))}</button></div>
+          <div class="ww-btns av-pick"><button class="ww-b green" type="button" data-act="cardAsk" data-arg="1"${busy ? " disabled" : ""}>${esc(tr("success"))}</button><button class="ww-b red" type="button" data-act="cardAsk" data-arg="0"${good || busy ? " disabled" : ""}>${esc(tr("fail"))}</button></div>
           ${good ? `<p class="hint">${esc(tr("goodOnly"))}</p>` : ""}`
-          : onTeam ? `<p class="av-wait">✅ ${esc(tr("played"))}</p>` : ""}
+          : onTeam ? `<p class="av-voted ${me.card === false ? "no" : "yes"}">🔒 ${esc(tr("yourCard", { v: tr(me.card === false ? "fail" : "success") }))}</p><p class="av-wait">${esc(tr("played"))}</p>` : ""}
         <p class="hint">${esc(tr("waitQuest", { k: V.played, n: st.team.length }))}</p></section>`;
     } else if (st.phase === "lady") {
       main = st.lady === me.seat
@@ -958,7 +972,13 @@
         ui.vote = null;
         return act("vote", { approve });
       }
-      case "card": return act("quest", { success: b.dataset.arg === "1" });
+      case "cardAsk": ui.card = Number(b.dataset.arg); return render();
+      case "cardNo": ui.card = null; return render();
+      case "cardYes": {
+        const success = ui.card === 1;
+        ui.card = null;
+        return act("quest", { success });
+      }
       case "ladyPick": return act("lady", { seat });
       case "stab": return act("assassin", { seat });
     }
