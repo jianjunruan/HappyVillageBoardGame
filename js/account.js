@@ -139,7 +139,7 @@
   }
 
   // view: "in" | "up" | "forgot" | "newpw" | "done"
-  let view = "in";
+  let view = new URLSearchParams(location.search).get("mode") === "up" ? "up" : "in"; // ?mode=up: open on 注册
   let busy = false;
   let msg = null; // { text, ok }
   let typed = {}; // what was typed, kept across redraws

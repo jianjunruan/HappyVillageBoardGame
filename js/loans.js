@@ -672,12 +672,13 @@ window.HVLoans = (() => {
     unlinkWish: (wishId) =>
       request(`/rest/v1/event_wishes?id=eq.${encodeURIComponent(wishId)}`, { method: "PATCH", admin: true, body: { event_id: null } }),
     // ---------- Avalon rooms (avalon-room.html, 阿瓦隆开房) ----------
-    // Signed-in players only. Create returns the 4-digit room number; view and act return what this player may see of
+    // Create and act need a signed-in player. Create returns the 4-digit room number; view and act return what this player may see of
     // the room (see avalon_room_view in schema.sql), or null when there is no such room.
     avRoomCreate: (name, settings) =>
       request("/rest/v1/rpc/avalon_room_create", { method: "POST", admin: true, body: { p_name: name, p_settings: settings } }),
     // as: an admin looks at the room as one of the simulated players (模拟玩家; their seat number).
-    avRoomView: (code, as = null) => request("/rest/v1/rpc/avalon_room_view", { method: "POST", admin: true, body: { p_code: code, p_as: as } }),
+    // Anyone may look (signed-out visitors watch); the account is sent when signed in.
+    avRoomView: (code, as = null) => request("/rest/v1/rpc/avalon_room_view", { method: "POST", admin: "ifSignedIn", body: { p_code: code, p_as: as } }),
     avRoomAct: (code, action, args = {}) =>
       request("/rest/v1/rpc/avalon_room_act", { method: "POST", admin: true, body: { p_code: code, p_action: action, p_args: args } }),
     // Anyone (the browser's secret, and the account when signed in, let them change or delete it later). Returns the new id.

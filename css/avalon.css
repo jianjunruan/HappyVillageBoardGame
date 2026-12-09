@@ -195,3 +195,9 @@
 .av-seg button { padding: 7px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--mute); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; }
 .av-seg button.on { border-color: var(--god); color: var(--god); background: rgba(245, 165, 36, 0.12); }
 .av-seg button:disabled { cursor: default; }
+/* Avalon rooms: empty seats to tap, and the 观众席 (audience) */
+.av-li.av-empty { opacity: 0.95; }
+.av-li .av-sit { flex: 1; min-height: 40px; padding: 6px 10px; font-size: 14px; border-style: dashed; }
+.av-wlist { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.av-wlist li { background: rgba(255, 255, 255, 0.08); border-radius: 999px; padding: 4px 12px; font-size: 14px; }
+.av-watching p { margin: 0 0 6px; }

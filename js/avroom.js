@@ -302,6 +302,25 @@
       e_HVA19: "你已经投过票了，不能修改。",
       e_HVA20: "要先发提前车，才能发起投票。",
       e_HVA21: "这个预设的人数和房间人数不一样。",
+      e_HVA22: "这个座位已经有人了，换一个空位吧。",
+      seatsTitle: "座位（{k}/{n}）",
+      emptySeat: "空位 · 点击入座",
+      emptyMove: "空位 · 换到这里",
+      botHere: "在这里加模拟玩家",
+      stand: "站起来",
+      toWatch: "请去观众席",
+      sitHint: "你在观众席：点一个空位入座，就能参加这一局。",
+      sitHintIn: "你已入座。点别的空位可以换座位；点「站起来」回到观众席。",
+      sitHintOut: "你在旁观。要参加，请点一个空位（需要先登录）。",
+      watchers: "👀 观众席（{n}）",
+      watchersNone: "还没有观众。",
+      watching: "你在旁观这一局，看得到进度和记录，看不到任何人的身份。",
+      asWatch: "我自己（旁观）",
+      signedOut: "不登录也可以输入房间号进去旁观；要入座或创建房间需要登录。",
+      loginTitle: "登录后才能入座",
+      loginBody: "旁观不用登录。要坐下参加游戏（或创建房间），请先登录；还没有账号就注册一个。登录后会回到这个房间。",
+      loginIn: "登录",
+      loginUp: "注册",
       st_hunzi: "🃏 混子选人",
       stSub_hunzi: "混子正在选跟谁混（大家等一下）",
       hunziNow: "你是混子：选一个人跟他混。你不会知道他的身份；他的阵营就是你的阵营，他赢你就赢。",
@@ -576,6 +595,25 @@
       e_HVA19: "You've already voted; votes can't be changed.",
       e_HVA20: "Show the team as a draft first, then put it to the vote.",
       e_HVA21: "This preset is for a different number of players than the room has.",
+      e_HVA22: "Someone is already in that seat; pick an empty one.",
+      seatsTitle: "Seats ({k}/{n})",
+      emptySeat: "Empty · tap to sit",
+      emptyMove: "Empty · move here",
+      botHere: "Add a simulated player here",
+      stand: "Stand up",
+      toWatch: "Send to audience",
+      sitHint: "You're in the audience: tap an empty seat to play in this game.",
+      sitHintIn: "You're seated. Tap another empty seat to move; \"Stand up\" takes you back to the audience.",
+      sitHintOut: "You're watching. To play, tap an empty seat (sign in first).",
+      watchers: "👀 Audience ({n})",
+      watchersNone: "No one is watching yet.",
+      watching: "You're watching this game: you see the progress and the log, but nobody's role.",
+      asWatch: "Me (watching)",
+      signedOut: "You can watch a room with its number without signing in; sitting down or creating a room needs an account.",
+      loginTitle: "Sign in to take a seat",
+      loginBody: "Watching needs no account. To sit down and play (or create a room), sign in first, or sign up if you don't have an account. You'll come back to this room afterwards.",
+      loginIn: "Sign in",
+      loginUp: "Sign up",
       st_hunzi: "🃏 Drifter picks",
       stSub_hunzi: "The Drifter is choosing whom to follow (wait a moment)",
       hunziNow: "You are the Drifter: pick a player to follow. You won't learn their role; their side is your side, you win when they win.",
@@ -634,8 +672,9 @@
   }
 
   // ---------- server ----------
+  let lastWatch = 0;
   async function refresh() {
-    if (!code || !HVLoans.userId) return;
+    if (!code) return;
     try {
       let v;
       try {
@@ -651,7 +690,13 @@
         return;
       }
       ui.gone = false;
-      if (!V || v.version !== V.version || JSON.stringify(v.me) !== JSON.stringify(V.me)) {
+      // 观众席: a signed-in visitor who isn't seated tells the room they're watching (every 20 s or so).
+      const name = store.get(NAME_KEY);
+      if (HVLoans.userId && !v.me && name && Date.now() - lastWatch > 20000) {
+        lastWatch = Date.now();
+        HVLoans.avRoomAct(code, "watch", { name }).catch(() => {});
+      }
+      if (!V || v.version !== V.version || JSON.stringify(v.me) !== JSON.stringify(V.me) || JSON.stringify(v.watchers) !== JSON.stringify(V.watchers)) {
         V = v;
         if (v.me) store.set(ROOM_KEY, code);
         render();
@@ -702,15 +747,15 @@
     const m = msg ? `<p class="${msg.ok ? "ok" : "bad"} av-msg" role="status">${esc(msg.text)}</p>` : "";
     let body;
     if (!window.HVLoans || !HVLoans.enabled) body = `<section class="ww-card"><p class="bad">${esc(tr("notSetUp"))}</p></section>`;
-    else if (!HVLoans.userId) body = signInHtml();
     else if (!code) body = startHtml();
     else if (ui.gone) body = `<section class="ww-card"><p>${esc(tr("gone", { code }))}</p><div class="ww-btns"><button class="ww-b" type="button" data-act="home">${esc(tr("home"))}</button></div></section>`;
     else if (!V || ui.switching) body = `<section class="ww-card"><p class="hint">${esc(tr("loading"))}</p></section>`;
-    else if (!V.me) body = notInHtml();
     else if (V.status === "lobby") body = lobbyHtml();
     else {
       const tabs = `<div class="ww-tabs">${["game", "log"].map((k) => `<button type="button" data-tab="${k}" class="${ui.tab === k ? "on" : ""}">${esc(tr(k === "game" ? "tabGame" : "tabLog"))}</button>`).join("")}</div>`;
-      body = asBarHtml() + tabs + (ui.tab === "log" ? logHtml() : gameHtml());
+      const watch = V.me ? "" : `<section class="ww-card av-watching"><p>👀 ${esc(tr("watching"))}</p>
+        <div class="ww-btns"><button class="ww-b sec" type="button" data-act="${HVLoans.userId ? "leave" : "home"}">${esc(tr("leave"))}</button></div></section>`;
+      body = asBarHtml() + watch + tabs + (ui.tab === "log" ? logHtml() : gameHtml());
     }
     $("app").innerHTML = m + body + askHtml();
   }
@@ -719,15 +764,25 @@
   function asBarHtml() {
     if (!V.admin || V.status !== "playing" || !(V.bots || []).length) return "";
     const cur = ui.as;
+    const self = V.self == null ? tr("asWatch") : tr("asSelf", { s: seatName(V.self) });
     const btn = (seat, label, todo) => `<button type="button" class="ww-chip${cur === seat ? " on" : ""}${todo ? " av-todo" : ""}" data-act="askAs" data-seat="${seat == null ? "" : seat}"${cur === seat ? " disabled" : ""}>${label}${todo ? " ⏳" : ""}</button>`;
     return `<section class="ww-card av-asbar${cur != null ? " is-bot" : ""}">
       <p class="hint">${esc(tr("asTitle"))}</p>
-      <div class="ww-palette">${btn(null, `🙋 ${esc(tr("asSelf", { s: seatName(V.self) }))}`, false)}${V.bots.map((b) => btn(b.seat, `🤖 ${esc(seatName(b.seat))}`, b.todo)).join("")}</div>
+      <div class="ww-palette">${btn(null, `🙋 ${esc(self)}`, false)}${V.bots.map((b) => btn(b.seat, `🤖 ${esc(seatName(b.seat))}`, b.todo)).join("")}</div>
       ${cur != null ? `<p class="av-asnow">🤖 ${esc(tr("asNow", { s: seatName(cur) }))}</p>` : ""}
       ${V.bots.some((b) => b.todo) ? `<p class="hint">${esc(tr("asTodo"))}</p>` : ""}
     </section>`;
   }
   function askHtml() {
+    if (ui.login) {
+      const next = encodeURIComponent("avalon-room.html" + (code ? `?room=${code}` : ""));
+      return `<div class="av-modal" role="dialog" aria-modal="true" aria-labelledby="av-login-title"><div class="ww-card">
+        <h2 id="av-login-title">🔐 ${esc(tr("loginTitle"))}</h2>
+        <p>${esc(tr("loginBody"))}</p>
+        <div class="ww-btns"><a class="ww-b av-link" href="account.html?next=${next}">${esc(tr("loginIn"))}</a><a class="ww-b green av-link" href="account.html?mode=up&amp;next=${next}">${esc(tr("loginUp"))}</a></div>
+        <div class="ww-btns"><button class="ww-b sec" type="button" data-act="loginNo">${esc(tr("askNo"))}</button></div>
+      </div></div>`;
+    }
     if (ui.card != null && V && V.me && V.state.phase === "quest") {
       const ok = ui.card === 1;
       return `<div class="av-modal" role="dialog" aria-modal="true" aria-labelledby="av-card-title"><div class="ww-card av-vote-ask ${ok ? "yes" : "no"}">
@@ -745,7 +800,7 @@
       </div></div>`;
     }
     if (ui.ask === undefined || !V) return "";
-    const target = ui.ask == null ? tr("asSelf", { s: seatName(V.self) }) : seatName(ui.ask);
+    const target = ui.ask == null ? (V.self == null ? tr("asWatch") : tr("asSelf", { s: seatName(V.self) })) : seatName(ui.ask);
     return `<div class="av-modal" role="dialog" aria-modal="true" aria-labelledby="av-ask-title"><div class="ww-card">
       <h2 id="av-ask-title">${esc(tr("askTitle", { s: target }))}</h2>
       <p>${esc(tr(ui.ask == null ? "askBodySelf" : "askBody"))}</p>
@@ -769,20 +824,12 @@
     return `<section class="ww-card">
       <h2>${esc(tr("title"))}</h2>
       <p class="hint">${esc(tr("intro"))}</p>
-      ${nameField()}
+      ${HVLoans.userId ? nameField() : `<p class="hint">${esc(tr("signedOut"))}</p>`}
       ${last ? `<div class="ww-btns"><button class="ww-b gold" type="button" data-act="rejoin" data-code="${esc(last)}">${esc(tr("rejoin", { code: last }))}</button></div>` : ""}
       <div class="ww-btns"><button class="ww-b" type="button" data-act="create"${busy ? " disabled" : ""}>${esc(tr("create"))}</button></div>
       <hr class="ww-hr">
       <label class="av-field"><span>${esc(tr("code"))}</span><input id="av-code" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off"></label>
       <div class="ww-btns"><button class="ww-b green" type="button" data-act="joinCode"${busy ? " disabled" : ""}>${esc(tr("join"))}</button></div>
-    </section>`;
-  }
-  function notInHtml() {
-    return `<section class="ww-card">
-      <h2>${esc(tr("room"))} ${esc(V.code)}</h2>
-      <p>${esc(V.status === "lobby" ? tr("notIn") : tr("started"))}</p>
-      ${V.status === "lobby" ? `${nameField()}<div class="ww-btns"><button class="ww-b green" type="button" data-act="join"${busy ? " disabled" : ""}>${esc(tr("joinThis"))}</button></div>` : ""}
-      <div class="ww-btns"><button class="ww-b sec" type="button" data-act="home">${esc(tr("home"))}</button></div>
     </section>`;
   }
   function roleError(n, roles) {
@@ -798,11 +845,21 @@
     const roles = set.roles || [];
     const host = V.host;
     const err = n >= 2 ? roleError(n, (set.roles || [])) : "";
-    const seats = V.seats.map((s) => `<li class="av-li">
+    const cap = V.cap || 12;
+    const me = V.me;
+    const seats = Array.from({ length: cap }, (_, i) => {
+      const s = V.seats.find((x) => x.seat === i);
+      if (!s) return `<li class="av-li av-empty">
+        <span class="av-li-no">${i + 1}</span><button class="ww-b sec av-sit" type="button" data-act="sit" data-seat="${i}"${busy ? " disabled" : ""}>${esc(tr(me ? "emptyMove" : "emptySeat"))}</button>
+        ${V.admin ? `<span class="av-li-act"><button class="ww-chip" type="button" data-act="addBot" data-seat="${i}"${busy ? " disabled" : ""} aria-label="${esc(tr("botHere"))}">🤖</button></span>` : ""}
+      </li>`;
+      return `<li class="av-li">
         <span class="av-li-no">${s.seat + 1}</span><b>${esc(s.name)}</b>${s.self ? ` <small class="av-tag">${esc(tr("you"))}</small>` : ""}${s.bot ? ` <small class="av-tag bot">🤖 ${esc(tr("bot"))}</small>` : ""}${s.host ? ` <small class="av-tag gold">${esc(tr("host"))}</small>` : ""}
-        ${!host && V.admin && s.bot ? `<span class="av-li-act"><button class="ww-chip" type="button" data-act="kick" data-seat="${s.seat}">${esc(tr("kick"))}</button></span>` : ""}
-        ${host ? `<span class="av-li-act"><button class="ww-chip" type="button" data-act="move" data-seat="${s.seat}" data-dir="-1"${s.seat === 0 ? " disabled" : ""} aria-label="↑">${tr("up")}</button><button class="ww-chip" type="button" data-act="move" data-seat="${s.seat}" data-dir="1"${s.seat === n - 1 ? " disabled" : ""} aria-label="↓">${tr("down")}</button>${s.self ? "" : `<button class="ww-chip" type="button" data-act="kick" data-seat="${s.seat}">${esc(tr("kick"))}</button>`}</span>` : ""}
-      </li>`).join("");
+        ${s.self ? `<span class="av-li-act"><button class="ww-chip" type="button" data-act="stand"${busy ? " disabled" : ""}>${esc(tr("stand"))}</button></span>`
+          : host || (V.admin && s.bot) ? `<span class="av-li-act"><button class="ww-chip" type="button" data-act="kick" data-seat="${s.seat}">${esc(tr(s.bot ? "kick" : "toWatch"))}</button></span>` : ""}
+      </li>`;
+    }).join("");
+    const watchers = (V.watchers || []).map((w) => `<li>${esc(w.name)}${w.me ? ` <small class="av-tag">${esc(tr("you"))}</small>` : ""}</li>`).join("");
     const chip = (on, a, arg, label) => `<button type="button" class="ww-chip${on ? " on" : ""}" data-act="${a}" data-arg="${esc(arg)}"${host ? "" : " disabled"}>${label}</button>`;
     const preset = PRESETS.find((b) => b.id === set.board) || null; // null: 自定义
     const size = preset ? preset.size : null;
@@ -823,10 +880,15 @@
       <div class="ww-btns"><button class="ww-b sec" type="button" data-act="share">${esc(tr("share"))}</button></div>
     </section>
     <section class="ww-card">
-      <h2>${esc(tr("players", { n }))}</h2>
-      ${EVIL_COUNT[n] ? `<p class="ww-counts">${esc(tr("sides", { g: n - EVIL_COUNT[n], e: EVIL_COUNT[n] }))}</p>` : ""}
-      <ol class="av-list">${seats}</ol>
-      ${V.admin ? `<div class="ww-btns"><button class="ww-b purple" type="button" data-act="addBot"${n >= 12 || busy ? " disabled" : ""}>${esc(tr("addBot"))}</button></div><p class="hint">${esc(tr("botHint"))}</p>` : ""}
+      <h2>${esc(tr("seatsTitle", { k: n, n: cap }))}</h2>
+      <p class="${me ? "hint" : "av-draftnow"}">${esc(tr(me ? "sitHintIn" : HVLoans.userId ? "sitHint" : "sitHintOut"))}</p>
+      ${HVLoans.userId && !me ? nameField() : ""}
+      <ol class="av-list av-seats">${seats}</ol>
+      ${V.admin ? `<div class="ww-btns"><button class="ww-b purple" type="button" data-act="addBot"${n >= cap || busy ? " disabled" : ""}>${esc(tr("addBot"))}</button></div><p class="hint">${esc(tr("botHint"))}</p>` : ""}
+    </section>
+    <section class="ww-card av-watchers">
+      <h2>${esc(tr("watchers", { n: (V.watchers || []).length }))}</h2>
+      ${watchers ? `<ul class="av-wlist">${watchers}</ul>` : `<p class="hint">${esc(tr("watchersNone"))}</p>`}
     </section>
     ${prefOn && V.me ? `<section class="ww-card">
       <h2>${esc(tr("prefTitle"))}</h2>
@@ -848,7 +910,7 @@
       </div>
       ${host ? `<div class="ww-btns"><button class="ww-b green" type="button" data-act="start"${!okN || err || busy ? " disabled" : ""}>${esc(tr("start"))}</button></div>`
         : `<p class="av-wait">⏳ ${esc(tr("waitHost"))}</p>`}
-      <div class="ww-btns">${host ? `<button class="ww-b sec" type="button" data-act="close">${esc(tr("close"))}</button>` : ""}<button class="ww-b sec" type="button" data-act="leave">${esc(tr("leave"))}</button></div>
+      <div class="ww-btns">${host ? `<button class="ww-b sec" type="button" data-act="close">${esc(tr("close"))}</button>` : ""}<button class="ww-b sec" type="button" data-act="${HVLoans.userId ? "leave" : "home"}">${esc(tr("leave"))}</button></div>
     </section>`;
   }
 
@@ -875,7 +937,7 @@
   // My role: hidden until tapped, so a neighbour can't read it off the screen.
   function roleHtml() {
     const me = V.me;
-    const r = me.role;
+    const r = me && me.role;
     if (!r) return "";
     if (!ui.showRole) return `<section class="ww-card"><button class="ww-b purple av-reveal" type="button" data-act="showRole">${esc(tr("tapShow"))}</button></section>`;
     const lance = r === "lancelot_good" || r === "lancelot_evil";
@@ -923,7 +985,7 @@
   function onTable() {
     if (!V || V.status !== "playing") return [];
     const st = V.state;
-    if (st.phase === "team") return st.leader === V.me.seat ? ui.pick : draftOf(st) || [];
+    if (st.phase === "team") return V.me && st.leader === V.me.seat ? ui.pick : draftOf(st) || [];
     return ["vote", "quest", "excalGive", "excalUse"].includes(st.phase) ? st.team : [];
   }
   function seatGrid(opts) {
@@ -961,7 +1023,7 @@
   }
   const tagsOf = (i) => {
     const st = V.state;
-    return [i === st.leader && V.status === "playing" ? "👑" : "", st.lady === i && V.status === "playing" ? "🌊" : "", st.sword === i && V.status === "playing" && ["quest", "excalUse"].includes(st.phase) ? "🗡️" : "", V.me.seat === i ? "🙋" : ""].join("");
+    return [i === st.leader && V.status === "playing" ? "👑" : "", st.lady === i && V.status === "playing" ? "🌊" : "", st.sword === i && V.status === "playing" && ["quest", "excalUse"].includes(st.phase) ? "🗡️" : "", V.me && V.me.seat === i ? "🙋" : ""].join("");
   };
 
   // Where the round is, in big letters: 👑 队长选人 → 🚗 提前车 → 🗳️ 正式投票 → ⚔️ 执行任务 (→ 🌊 湖中仙女 / 🗡️ 刺杀梅林).
@@ -999,7 +1061,7 @@
   }
   function gameHtml() {
     const st = V.state;
-    const me = V.me;
+    const me = V.me || { seat: -1, watch: true }; // 观众: no seat, no role, no moves
     const n = V.n;
     let main = "";
     if (V.status === "over") main = overHtml();
@@ -1049,14 +1111,15 @@
       main = `<section class="ww-card"><h2>${esc(tr("team", { list: list(st.team) }))}</h2>
         ${seatGrid((i) => ({ disabled: true, cls: st.team.includes(i) ? "sel" : "dim", tag: tagsOf(i) + (V.voted.includes(i) ? "✔️" : "") }))}
         <p>${esc(tr("voteNow"))}</p>
-        ${mine == null
+        ${me.watch ? ""
+          : mine == null
           ? `<div class="ww-btns"><button class="ww-b green" type="button" data-act="voteAsk" data-arg="1"${busy ? " disabled" : ""}>${esc(tr("approve"))}</button><button class="ww-b red" type="button" data-act="voteAsk" data-arg="0"${busy ? " disabled" : ""}>${esc(tr("reject"))}</button></div>`
           : `<p class="av-voted ${mine ? "yes" : "no"}">🔒 ${esc(tr("yourVote", { v: tr(mine ? "approve" : "reject") }))}</p>`}
         <p class="hint">${esc(tr("votedN", { k: V.voted.length, n }))}</p></section>`;
     } else if (st.phase === "quest") {
       const onTeam = st.team.includes(me.seat);
       const r0 = me.role;
-      const good = r0 === "hunzi" ? false
+      const good = !r0 || r0 === "hunzi" ? false
         : r0 === "lancelot_good" || r0 === "lancelot_evil" ? (r0 === "lancelot_good") === ((st.lanceSwaps || 0) % 2 === 0)
         : ROLES[r0].team === "good";
       main = `<section class="ww-card"><h2>${esc(tr("team", { list: list(st.team) }))}</h2>
@@ -1173,6 +1236,7 @@
     return v;
   };
   async function create() {
+    if (!HVLoans.userId) { ui.login = true; return render(); }
     const name = nameValue();
     if (!name) return void ((msg = { text: tr("needName"), ok: false }), render());
     busy = true;
@@ -1190,14 +1254,18 @@
     }
     render();
   }
+  // Going into a room means watching it (观众席); a seat is taken by tapping it.
   async function join(c) {
-    const name = nameValue();
-    if (!name) return void ((msg = { text: tr("needName"), ok: false }), render());
+    if (HVLoans.userId) nameValue();
     if (!/^\d{4}$/.test(c || "")) return void ((msg = { text: tr("needCode"), ok: false }), render());
     setCode(c);
     ui.gone = false;
-    await act("join", { name });
-    if (!V) await refresh();
+    V = null;
+    lastWatch = 0;
+    msg = null;
+    render();
+    await refresh();
+    poll();
   }
   async function copyShare() {
     const url = `${location.origin}${location.pathname}?room=${V.code}`;
@@ -1227,10 +1295,16 @@
       case "create": return create();
       case "joinCode": return join(($("av-code") || {}).value?.trim());
       case "rejoin": return join(b.dataset.code);
-      case "join": return join(code);
+      case "sit": {
+        if (!HVLoans.userId) { ui.login = true; return render(); }
+        const name = nameValue() || store.get(NAME_KEY);
+        if (!name) { msg = { text: tr("needName"), ok: false }; render(); if ($("av-name")) $("av-name").focus(); return; }
+        return act("sit", { seat, name });
+      }
+      case "stand": return act("stand");
+      case "loginNo": ui.login = false; return render();
       case "home": setCode(null); V = null; ui.gone = false; msg = null; return render();
       case "share": return copyShare();
-      case "move": return act("move", { seat, dir: Number(b.dataset.dir) });
       case "kick": {
         const s = V.seats.find((x) => x.seat === seat);
         if (s && confirm(tr("kickAsk", { name: s.name }))) act("kick", { seat });
@@ -1260,7 +1334,7 @@
       case "pref": return act("pref", { pref: b.dataset.arg === "any" ? null : b.dataset.arg });
       case "start": ui.showRole = false; ui.tab = "game"; return act("start");
       case "restart": ui.showRole = false; return act("restart");
-      case "addBot": return act("addBot");
+      case "addBot": return act("addBot", seat != null ? { seat } : {});
       case "askAs": ui.ask = b.dataset.seat === "" ? null : Number(b.dataset.seat); return render();
       case "askNo": ui.ask = undefined; return render();
       case "askYes":
@@ -1322,8 +1396,8 @@
 
   // ---------- start ----------
   render();
-  if (window.HVLoans && HVLoans.enabled && HVLoans.userId) {
-    if (!store.get(NAME_KEY))
+  if (window.HVLoans && HVLoans.enabled) {
+    if (HVLoans.userId && !store.get(NAME_KEY))
       HVLoans.profile(HVLoans.userId).then((p) => {
         if (p && p.name && !store.get(NAME_KEY)) {
           store.set(NAME_KEY, p.name);
