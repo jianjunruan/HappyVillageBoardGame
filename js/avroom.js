@@ -126,6 +126,15 @@
       st_lady: "🌊 湖中仙女",
       st_assassin: "🗡️ 刺杀梅林",
       stSub_team: "{s} 正在选队员",
+      st_force: "🚀 直接发车",
+      stSub_force: "已连续否决 2 次：{s} 选好人直接做任务，不用提前车、不用投票",
+      forceTitle: "🚀 直接发车：选 {n} 名队员",
+      forceHint: "这个任务已经连续否决 2 次，这一车不用发提前车，也不用投票，选好人就直接出发做任务。",
+      forceGo: "🚀 直接出发做任务",
+      forceWait: "已连续否决 2 次：等待 👑 {s} 直接选 {n} 人出发，不用投票…",
+      forceTag: "🚀 直接发车",
+      forceLine: "这一车不投票（前面连续否决 2 次）",
+      forceMark: "第 3 次直接发车",
       stSub_draft: "{s} 发了提前车，大家讨论中（还不是投票）",
       stSub_vote: "所有人投赞成或反对，投完才公开",
       stSub_quest: "队员暗出任务牌",
@@ -313,6 +322,15 @@
       st_lady: "🌊 Lady of the Lake",
       st_assassin: "🗡️ Find Merlin",
       stSub_team: "{s} is picking the team",
+      st_force: "🚀 Straight to the quest",
+      stSub_force: "2 teams rejected in a row: {s} picks a team that goes straight to the quest, no draft, no vote",
+      forceTitle: "🚀 Straight to the quest: pick {n} players",
+      forceHint: "2 teams in a row were rejected on this quest, so this team needs no draft and no vote: pick and it goes straight to the quest.",
+      forceGo: "🚀 Go on the quest",
+      forceWait: "2 teams rejected in a row: waiting for 👑 {s} to pick {n} players for the quest, no vote…",
+      forceTag: "🚀 No vote",
+      forceLine: "No vote for this team (2 rejected in a row before it)",
+      forceMark: "3rd: straight to quest",
       stSub_draft: "{s} showed a draft team; talk it over (not the vote yet)",
       stSub_vote: "Everyone approves or rejects; shown once all have voted",
       stSub_quest: "The team plays quest cards in secret",
@@ -643,7 +661,8 @@
       const cls = r ? (r.ok ? "ok" : "bad") : i === st.quest && V.status === "playing" ? "cur" : "";
       return `<span class="av-q ${cls}" title="${two ? esc(tr("needTwo")) : ""}"><b>${r ? (r.ok ? "✓" : "✗") : k}</b>${two ? "<i>★</i>" : ""}</span>`;
     }).join("");
-    const rj = Array.from({ length: 5 }, (_, i) => `<span class="av-rj${i < st.rejects ? " on" : ""}"></span>`).join("");
+    const rj = Array.from({ length: 2 }, (_, i) => `<span class="av-rj${i < st.rejects ? " on" : ""}"></span>`).join("")
+      + `<span class="av-rj-force${st.rejects >= 2 && st.phase === "team" ? " on" : ""}">🚀 ${esc(tr("forceMark"))}</span>`;
     return `<section class="ww-card av-board">
       <div class="av-track"><span class="av-lbl">${esc(tr("questTrack"))}</span>${q}</div>
       <div class="av-track"><span class="av-lbl">${esc(tr("rejectTrack"))}</span>${rj}</div>
@@ -739,13 +758,14 @@
   const STAGES = ["team", "draft", "vote", "quest"];
   // The current leader's draft team (提前车), or null. A draft stays until the next quest; only the leader's own counts.
   const draftOf = (st) => (st.phase === "team" && st.draft && st.draftBy === st.leader ? st.draft : null);
-  const stageOf = (st) => (draftOf(st) ? "draft" : st.phase);
+  const forced = (st) => st.phase === "team" && st.rejects >= 2; // 直接发车: no draft, no vote
+  const stageOf = (st) => (forced(st) ? "force" : draftOf(st) ? "draft" : st.phase);
   function stageHtml() {
     if (V.status !== "playing") return "";
     const st = V.state;
     const cur = stageOf(st);
     const at = STAGES.indexOf(cur);
-    const steps = [...STAGES, ...(cur === "lady" || cur === "assassin" ? [cur] : [])];
+    const steps = cur === "force" ? ["force", "quest"] : [...STAGES, ...(cur === "lady" || cur === "assassin" ? [cur] : [])];
     return `<section class="av-stage is-${cur}" aria-live="polite">
       <p class="av-stage-q">${esc(tr("phQuest", { n: st.quest + 1 - (cur === "lady" ? 1 : 0) }))}${st.rejects ? ` · ${esc(tr("rejectsN", { n: st.rejects }))}` : ""}</p>
       <p class="av-stage-now">${esc(tr("st_" + cur))}</p>
@@ -761,7 +781,19 @@
     if (V.status === "over") main = overHtml();
     else if (st.phase === "team") {
       const size = st.sizes[st.quest];
-      if (st.leader === me.seat) {
+      if (forced(st) && st.leader === me.seat) {
+        const key = `${st.quest}-${st.history.length}-${me.seat}`;
+        if (ui.pickKey !== key) { ui.pickKey = key; ui.pick = []; }
+        const full = ui.pick.length === size;
+        main = `<section class="ww-card av-forcecard"><h2>${esc(tr("forceTitle", { n: size }))}</h2>
+          <p class="av-draftnow">${esc(tr("forceHint"))}</p>
+          ${seatGrid((i) => ({ cls: ui.pick.includes(i) ? "sel" : "", attrs: `data-act="pick" data-seat="${i}"`, tag: tagsOf(i) }))}
+          <p class="hint">${esc(tr("picked", { k: ui.pick.length, n: size }))}</p>
+          <div class="ww-btns"><button class="ww-b green" type="button" data-act="propose"${!full || busy ? " disabled" : ""}>${esc(tr("forceGo"))}</button></div></section>`;
+      } else if (forced(st)) {
+        main = `<section class="ww-card av-forcecard"><p class="av-wait">⏳ ${esc(tr("forceWait", { s: seatName(st.leader), n: size }))}</p>
+          ${seatGrid((i) => ({ disabled: true, tag: tagsOf(i) }))}</section>`;
+      } else if (st.leader === me.seat) {
         const draft = draftOf(st);
         // Start from my draft; else from the last team put to the vote in this quest (a rejected one), to keep or change.
         const prev = [...st.history].reverse().find((h) => h.quest === st.quest);
@@ -827,7 +859,7 @@
     if (!h && !r) return "";
     const out = [];
     if (r) out.push(`<p class="${r.ok ? "av-good" : "bad"}"><b>${esc(tr("lastQuest", { q: r.quest + 1, res: tr(r.ok ? "qOk" : "qBad"), f: r.fails }))}</b></p>`);
-    if (h) out.push(`<p><b>${esc(tr("lastVote", { who: seatName(h.leader), team: list(h.team) }))}</b> ${carBadge(h.ok)}</p>${voteRows(h)}`);
+    if (h) out.push(`<p><b>${esc(tr("lastVote", { who: seatName(h.leader), team: list(h.team) }))}</b> ${h.forced ? `<span class="av-car force">${esc(tr("forceTag"))}</span>` : carBadge(h.ok)}</p>${h.forced ? "" : voteRows(h)}`);
     return `<section class="ww-card">${out.join("")}</section>`;
   }
   function overHtml() {
@@ -855,7 +887,7 @@
     let r = 0;
     let l = 0;
     st.history.forEach((h) => {
-      rows.push(`<li>${esc(tr("logVote", { q: h.quest + 1, s: seatName(h.leader), team: list(h.team) }))} ${carBadge(h.ok)}${h.drafts ? ` <small>${esc(tr("logDrafts", { n: h.drafts }))}</small>` : ""}${voteRows(h)}</li>`);
+      rows.push(`<li>${esc(tr("logVote", { q: h.quest + 1, s: seatName(h.leader), team: list(h.team) }))} ${h.forced ? `<span class="av-car force">${esc(tr("forceTag"))}</span>` : carBadge(h.ok)}${h.drafts ? ` <small>${esc(tr("logDrafts", { n: h.drafts }))}</small>` : ""}${h.forced ? `<div class="av-vrows"><div class="av-vrow force">${esc(tr("forceLine"))}</div></div>` : voteRows(h)}</li>`);
       if (h.ok) {
         const res = st.results[r];
         if (res && res.quest === h.quest) {

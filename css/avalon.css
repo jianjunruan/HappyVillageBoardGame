@@ -152,3 +152,10 @@
 .av-vrow.yes b { color: var(--vil); }
 .av-vrow.no { background: rgba(255, 100, 110, 0.1); }
 .av-vrow.no b { color: #ff9da0; }
+/* Avalon rooms: after 2 rejections the next team goes straight to the quest (直接发车) */
+.av-rj-force { font-size: 12px; padding: 1px 8px; border-radius: 999px; border: 1px dashed var(--line); color: var(--muted); white-space: nowrap; }
+.av-rj-force.on { border: 1px solid #ff8a3d; color: #ffb27a; background: rgba(255, 138, 61, 0.15); font-weight: 700; }
+.av-stage.is-force, .av-table.is-force { --c: #ff8a3d; }
+.av-forcecard { border-color: #ff8a3d; }
+.av-car.force { background: rgba(255, 138, 61, 0.15); color: #ffb27a; border: 1px solid #ff8a3d; }
+.av-vrow.force { background: rgba(255, 138, 61, 0.1); color: #ffb27a; }
