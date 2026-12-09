@@ -2584,7 +2584,8 @@ as $$
     'roles', coalesce((select jsonb_agg(distinct x) from jsonb_array_elements_text(
       case when jsonb_typeof(p->'roles') = 'array' then p->'roles' else '[]'::jsonb end) x
       where x in ('merlin', 'percival', 'morgana', 'mordred', 'oberon')), '[]'::jsonb),
-    'lady', coalesce((p->>'lady')::boolean, false));
+    'lady', coalesce((p->>'lady')::boolean, false),
+    'excal', coalesce((p->>'excal')::boolean, false));
 $$;
 
 -- When a room game ends it is saved as a game record (游戏记录, game_scores) of 抵抗组织：阿瓦隆: every player's name,
@@ -2688,6 +2689,8 @@ begin
           when 'vote' then not coalesce(r.secret->'votes' ? s.seat::text, false)
           when 'quest' then r.state->'team' @> to_jsonb(s.seat) and not coalesce(r.secret->'cards' ? s.seat::text, false)
           when 'lady' then (r.state->>'lady')::int = s.seat
+          when 'excalGive' then (r.state->>'leader')::int = s.seat
+          when 'excalUse' then (r.state->>'sword')::int = s.seat
           else false end) order by s.seat), '[]')
       from public.avalon_seats s where s.code = p_code and s.bot) end,
     'me', case when seated then jsonb_build_object('seat', me.seat, 'name', me.name,
@@ -2786,14 +2789,14 @@ begin
       update public.avalon_seats set name = trim(p_args->>'name') where code = p_code and user_id = uid;
     else
       if r.status <> 'lobby' then raise exception 'The game has started' using errcode = 'HVA05'; end if;
-      if n >= 10 then raise exception 'The room is full (10 players)' using errcode = 'HVA06'; end if;
+      if n >= 12 then raise exception 'The room is full (12 players)' using errcode = 'HVA06'; end if;
       insert into public.avalon_seats (code, user_id, seat, name) values (p_code, uid, n, trim(p_args->>'name'));
     end if;
 
   elsif p_action = 'addBot' then
     if not (seated and public.is_admin()) then raise exception 'Only admins can add simulated players' using errcode = 'HVA17'; end if;
     if r.status <> 'lobby' then raise exception 'The game has started' using errcode = 'HVA05'; end if;
-    if n >= 10 then raise exception 'The room is full (10 players)' using errcode = 'HVA06'; end if;
+    if n >= 12 then raise exception 'The room is full (12 players)' using errcode = 'HVA06'; end if;
     insert into public.avalon_seats (code, user_id, seat, name, bot)
     values (p_code, gen_random_uuid(), n, left(coalesce(nullif(trim(p_args->>'name'), ''),
       '模拟' || ((select count(*) from public.avalon_seats where code = p_code and bot) + 1)), 20), true);
@@ -2844,10 +2847,11 @@ begin
     elsif p_action = 'settings' then
       r.settings := public.avalon_clean_settings(p_args);
     else -- start
-      if n not between 5 and 10 then raise exception '5–10 players' using errcode = 'HVA09'; end if;
-      evil_n := case when n <= 6 then 2 when n <= 9 then 3 else 4 end;
+      if n not between 5 and 12 then raise exception '5–12 players' using errcode = 'HVA09'; end if;
+      -- 11–12 players (民间扩展): 7 good + 4 / 5 evil, quests 3-4-5-6-6 (the 4th needs 2 fails).
+      evil_n := case when n <= 6 then 2 when n <= 9 then 3 when n <= 11 then 4 else 5 end;
       sizes := case n when 5 then array[2,3,2,3,3] when 6 then array[2,3,4,3,4] when 7 then array[2,3,3,4,4]
-        else array[3,4,4,5,5] end;
+        when 11 then array[3,4,5,6,6] when 12 then array[3,4,5,6,6] else array[3,4,4,5,5] end;
       select coalesce(array_agg(x), '{}') into roles from jsonb_array_elements_text(r.settings->'roles') x where x in ('merlin', 'percival');
       select coalesce(array_agg(x), '{}') into extra from jsonb_array_elements_text(r.settings->'roles') x where x in ('morgana', 'mordred', 'oberon');
       if 'merlin' = any(roles) then extra := extra || 'assassin'::text; end if;
@@ -2865,7 +2869,7 @@ begin
         'sizes', to_jsonb(sizes), 'twoFails', n >= 7, 'results', '[]'::jsonb, 'history', '[]'::jsonb,
         'lady', case when (r.settings->>'lady')::boolean then (t + n - 1) % n end,
         'ladyUsed', case when (r.settings->>'lady')::boolean then jsonb_build_array((t + n - 1) % n) else '[]'::jsonb end,
-        'ladyLog', '[]'::jsonb);
+        'ladyLog', '[]'::jsonb, 'excal', coalesce((r.settings->>'excal')::boolean, false), 'excalLog', '[]'::jsonb);
     end if;
 
   else -- moves during the game
@@ -2897,7 +2901,8 @@ begin
       elsif (st->>'rejects')::int >= 2 then
         st := jsonb_set(st, '{history}', (st->'history') || jsonb_build_array(jsonb_build_object(
           'quest', q, 'leader', st->'leader', 'team', team, 'ok', true, 'forced', true, 'drafts', 0, 'yes', '[]'::jsonb, 'no', '[]'::jsonb)));
-        st := st || jsonb_build_object('team', team, 'draft', team, 'phase', 'quest');
+        st := st || jsonb_build_object('team', team, 'draft', team,
+          'phase', case when (st->>'excal')::boolean then 'excalGive' else 'quest' end);
         sec := jsonb_build_object('cards', '{}'::jsonb);
       else
         if (st->>'draftBy')::int is distinct from me.seat then
@@ -2919,7 +2924,7 @@ begin
           'yes', (select coalesce(jsonb_agg(k::int order by k::int), '[]') from jsonb_each(sec->'votes') e(k, v) where v = 'true'),
           'no', (select coalesce(jsonb_agg(k::int order by k::int), '[]') from jsonb_each(sec->'votes') e(k, v) where v = 'false'))));
         if ok then
-          st := st || jsonb_build_object('phase', 'quest');
+          st := st || jsonb_build_object('phase', case when (st->>'excal')::boolean then 'excalGive' else 'quest' end);
           sec := jsonb_build_object('cards', '{}'::jsonb);
         else
           st := st || jsonb_build_object('rejects', (st->>'rejects')::int + 1);
@@ -2933,13 +2938,42 @@ begin
         end if;
       end if;
 
-    elsif p_action = 'quest' then
-      if st->>'phase' <> 'quest' or not (st->'team' @> to_jsonb(me.seat)) then raise exception 'Not your turn' using errcode = 'HVA12'; end if;
-      if sec->'cards' ? me.seat::text then raise exception 'Already played' using errcode = 'HVA14'; end if;
-      -- Good players can only play success.
-      sec := jsonb_set(sec, array['cards', me.seat::text],
-        to_jsonb(public.avalon_team(me.role) = 'good' or coalesce((p_args->>'success')::boolean, true)));
-      if (select count(*) from jsonb_object_keys(sec->'cards')) >= jsonb_array_length(st->'team') then
+    -- 石中剑 (Excalibur): once a team is on its way the leader gives the sword to another team member (excalGive);
+    -- after all cards are played its holder may flip one other member's card (excal), and only they see what that
+    -- card was. Who used it on whom is public.
+    elsif p_action = 'excalGive' then
+      t := (p_args->>'seat')::int;
+      if st->>'phase' <> 'excalGive' or (st->>'leader')::int <> me.seat then raise exception 'Not your turn' using errcode = 'HVA12'; end if;
+      if t is null or t = me.seat or not (st->'team' @> to_jsonb(t)) then raise exception 'Pick someone else' using errcode = 'HVA15'; end if;
+      st := st || jsonb_build_object('sword', t, 'phase', 'quest');
+
+    elsif p_action in ('quest', 'excal') then
+      if p_action = 'quest' then
+        if st->>'phase' <> 'quest' or not (st->'team' @> to_jsonb(me.seat)) then raise exception 'Not your turn' using errcode = 'HVA12'; end if;
+        if sec->'cards' ? me.seat::text then raise exception 'Already played' using errcode = 'HVA14'; end if;
+        -- Good players can only play success.
+        sec := jsonb_set(sec, array['cards', me.seat::text],
+          to_jsonb(public.avalon_team(me.role) = 'good' or coalesce((p_args->>'success')::boolean, true)));
+        ok := (select count(*) from jsonb_object_keys(sec->'cards')) >= jsonb_array_length(st->'team');
+        if ok and (st->>'excal')::boolean and st->>'sword' is not null then
+          st := st || jsonb_build_object('phase', 'excalUse');
+          ok := false;  -- wait for the sword
+        end if;
+      else
+        if st->>'phase' <> 'excalUse' or (st->>'sword')::int <> me.seat then raise exception 'Not your turn' using errcode = 'HVA12'; end if;
+        t := (p_args->>'seat')::int;
+        if t is not null then
+          if t = me.seat or not (st->'team' @> to_jsonb(t)) then raise exception 'Pick someone else' using errcode = 'HVA15'; end if;
+          update public.avalon_seats set private = private || jsonb_build_array(jsonb_build_object(
+            'kind', 'excal', 'seat', t, 'quest', q, 'card', sec->'cards'->(t::text)))
+          where code = p_code and seat = me.seat;
+          sec := jsonb_set(sec, array['cards', t::text], to_jsonb(not (sec->'cards'->>(t::text))::boolean));
+        end if;
+        st := st || jsonb_build_object('excalLog', coalesce(st->'excalLog', '[]'::jsonb) || jsonb_build_array(jsonb_build_object(
+          'quest', q, 'by', me.seat, 'to', t)));
+        ok := true;
+      end if;
+      if ok then
         select count(*) into fails from jsonb_each(sec->'cards') e where e.value = 'false';
         ok := fails < case when q = 3 and (st->>'twoFails')::boolean then 2 else 1 end;
         st := jsonb_set(st, '{results}', (st->'results') || jsonb_build_array(jsonb_build_object(
@@ -2958,7 +2992,7 @@ begin
             st := st || jsonb_build_object('phase', 'over', 'winner', 'good', 'why', 'quests');
           end if;
         else
-          st := (st - 'draft' - 'draftBy' - 'draftN') || jsonb_build_object('quest', q + 1, 'rejects', 0, 'team', '[]'::jsonb, 'leader', ((st->>'leader')::int + 1) % n,
+          st := (st - 'draft' - 'draftBy' - 'draftN' - 'sword') || jsonb_build_object('quest', q + 1, 'rejects', 0, 'team', '[]'::jsonb, 'leader', ((st->>'leader')::int + 1) % n,
             'phase', case when st->'lady' is not null and st->>'lady' is not null and q between 1 and 3 then 'lady' else 'team' end);
         end if;
       end if;
