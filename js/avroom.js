@@ -111,11 +111,11 @@
       picked: "已选 {k}/{n}",
       proposeDraft: "✅ 就用这辆提前车，发起投票",
       draftSend: "🚗 先发提前车（大家讨论）",
-      draftAgain: "🚗 改好了，重新发提前车",
+      proposeChanged: "✅ 用改好的队伍，直接发起投票",
       prevKept: "已帮你选好上一辆车（{s} 的队伍），可以直接发提前车，也可以先改。",
-      draftHint: "先发提前车让大家讨论，发了之后才会出现「发起投票」。提前车会一直保留：不用改就直接发起投票；要改就点人修改，再重新发提前车，次数不限。",
+      draftHint: "先发提前车让大家讨论，发了之后才会出现「发起投票」。之后不用改就直接发起投票；要改就点人修改，改完直接发起投票。",
       draftNow: "已发的提前车（第 {n} 版）：{list}",
-      draftChanged: "· 你改过了，还没重新发",
+      draftChanged: "· 你改过了，发起投票时用改好的队伍",
       draftTitle: "提前车（第 {n} 版）· 讨论中",
       draftOthers: "这是 👑 {s} 先给大家看的队伍，还不是投票。队长可能还会改，发起投票后才投票。",
       rejectsN: "已否决 {n} 次",
@@ -298,11 +298,11 @@
       picked: "{k}/{n} picked",
       proposeDraft: "✅ Put this draft team to the vote",
       draftSend: "🚗 Show a draft team first (to discuss)",
-      draftAgain: "🚗 Show the changed draft",
+      proposeChanged: "✅ Put the changed team straight to the vote",
       prevKept: "The last team ({s}'s) is already picked: show it as your draft as it is, or change it first.",
-      draftHint: "Show a draft team first so everyone can talk it over; the vote button appears after that. The draft stays: if it's fine, put it to the vote; to change it, tap players and show the new draft, as often as you like.",
+      draftHint: "Show a draft team first so everyone can talk it over; the vote button appears after that. Then put it to the vote as it is, or tap players to change it and put the changed team straight to the vote.",
       draftNow: "Draft shown (version {n}): {list}",
-      draftChanged: "· changed, not shown yet",
+      draftChanged: "· changed: the vote uses your new picks",
       draftTitle: "Draft team (version {n}) · discussing",
       draftOthers: "👑 {s} is showing this team to talk about; it isn't the vote yet. The leader may still change it before putting it to the vote.",
       rejectsN: "{n} rejected",
@@ -775,9 +775,9 @@
             : samePrev ? `<p class="av-draftnow">↩︎ ${esc(tr("prevKept", { s: seatName(prev.leader) }))}</p>` : ""}
           ${seatGrid((i) => ({ cls: ui.pick.includes(i) ? "sel" : "", attrs: `data-act="pick" data-seat="${i}"`, tag: tagsOf(i) }))}
           <p class="hint">${esc(tr("picked", { k: ui.pick.length, n: size }))}</p>
-          <div class="ww-btns">${same
-            ? `<button class="ww-b green" type="button" data-act="propose"${busy ? " disabled" : ""}>${esc(tr("proposeDraft"))}</button>`
-            : `<button class="ww-b gold" type="button" data-act="draft"${!full || busy ? " disabled" : ""}>${esc(tr(draft ? "draftAgain" : "draftSend"))}</button>`}</div>
+          <div class="ww-btns">${draft
+            ? `<button class="ww-b green" type="button" data-act="propose"${!full || busy ? " disabled" : ""}>${esc(tr(same ? "proposeDraft" : "proposeChanged"))}</button>`
+            : `<button class="ww-b gold" type="button" data-act="draft"${!full || busy ? " disabled" : ""}>${esc(tr("draftSend"))}</button>`}</div>
           <p class="hint">${esc(tr("draftHint"))}</p></section>`;
       } else if (draftOf(st)) {
         main = `<section class="ww-card av-draftcard"><h2>🚗 ${esc(tr("draftTitle", { n: st.draftN }))}</h2>
@@ -976,7 +976,7 @@
         return render();
       }
       case "draft": return act("draft", { team: ui.pick });
-      case "propose": return act("propose", { team: draftOf(V.state) || ui.pick });
+      case "propose": return act("propose", { team: ui.pick });
       case "voteAsk": ui.vote = Number(b.dataset.arg); return render();
       case "voteNo": ui.vote = null; return render();
       case "voteYes": {
