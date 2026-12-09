@@ -2621,7 +2621,7 @@ as $$
     'size', case when p->>'size' ~ '^\d{1,2}$' and (p->>'size')::int between 2 and 12 then (p->>'size')::int end,
     'openVotes', coalesce((p->>'openVotes')::boolean, true),   -- 明票: show who voted what
     'prefs', coalesce((p->>'prefs')::boolean, false),          -- 身份偏好: players may ask for a side
-    'randomLeader', coalesce((p->>'randomLeader')::boolean, true),
+    'randomLeader', coalesce((p->>'randomLeader')::boolean, false),
     -- 强制通过: round3/round5 = the 3rd/5th team of a quest goes without a vote; game5/game7 = after 4/6 rejections
     -- in the whole game the next team goes without a vote (then the count starts again)
     'force', case when p->>'force' in ('round3', 'round5', 'game5', 'game7') then p->>'force' else 'round3' end);
@@ -2931,7 +2931,7 @@ begin
           random()) as k
         from public.avalon_seats where code = p_code) o
       where a.code = p_code and a.seat = o.seat;
-      t := case when coalesce((r.settings->>'randomLeader')::boolean, true) then floor(random() * n)::int else 0 end;
+      t := case when coalesce((r.settings->>'randomLeader')::boolean, false) then floor(random() * n)::int else 0 end;
       r.status := 'playing';
       sec := '{}';
       st := jsonb_build_object('phase', 'team', 'quest', 0, 'leader', t, 'rejects', 0, 'team', '[]'::jsonb,
