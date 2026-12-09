@@ -109,13 +109,11 @@
       needTwo: "需要 2 张失败才失败",
       pickTeam: "你是队长：选 {n} 名队员（可以选自己）",
       picked: "已选 {k}/{n}",
-      propose: "✅ 用选好的人发起投票",
       proposeDraft: "✅ 就用这辆提前车，发起投票",
       draftSend: "🚗 先发提前车（大家讨论）",
       draftAgain: "🚗 改好了，重新发提前车",
-      draftSent: "🚗 提前车已发出（改人后可以重新发）",
-      prevKept: "已帮你选好上一辆车（{s} 的队伍），可以直接用，也可以改。",
-      draftHint: "提前车：先让大家看到你想带谁、讨论一下。提前车会一直保留：不用改就直接点「发起投票」；要改就点人修改，可以重新发，次数不限。也可以不发提前车，直接发起投票。",
+      prevKept: "已帮你选好上一辆车（{s} 的队伍），可以直接发提前车，也可以先改。",
+      draftHint: "先发提前车让大家讨论，发了之后才会出现「发起投票」。提前车会一直保留：不用改就直接发起投票；要改就点人修改，再重新发提前车，次数不限。",
       draftNow: "已发的提前车（第 {n} 版）：{list}",
       draftChanged: "· 你改过了，还没重新发",
       draftTitle: "提前车（第 {n} 版）· 讨论中",
@@ -143,6 +141,9 @@
       voteAskTitle: "确认投「{v}」？",
       voteAskBody: "{s} 对队伍 {team} 投票。确认后不能修改。",
       voteAskYes: "确认{v}",
+      cardAskTitle: "确认出「{v}」？",
+      cardAskBody: "{s} 在第 {q} 个任务出牌。确认后不能修改。",
+      yourCard: "你已出：{v}（已确认，不能修改）",
       votedN: "已投票 {k}/{n}",
       questNow: "你在队伍里：选择任务牌（只有你自己看到）",
       success: "✅ 成功",
@@ -210,6 +211,7 @@
       e_HVA15: "请选别人。",
       e_HVA17: "只有管理员可以操作模拟玩家。",
       e_HVA19: "你已经投过票了，不能修改。",
+      e_HVA20: "要先发提前车，才能发起投票。",
       e_HVA18: "没有这个模拟玩家。",
       notSetUp: "开房功能还没开通：请管理员在 Supabase 里重新运行 supabase/schema.sql。",
     },
@@ -290,13 +292,11 @@
       needTwo: "Fails only with 2 fail cards",
       pickTeam: "You lead: pick {n} players (you can pick yourself)",
       picked: "{k}/{n} picked",
-      propose: "✅ Put this team to the vote",
       proposeDraft: "✅ Put this draft team to the vote",
       draftSend: "🚗 Show a draft team first (to discuss)",
       draftAgain: "🚗 Show the changed draft",
-      draftSent: "🚗 Draft shown (change players to show it again)",
-      prevKept: "The last team ({s}'s) is already picked: use it as it is or change it.",
-      draftHint: "Draft team: let everyone see who you'd take and talk it over. The draft stays: if it's fine, just put it to the vote; to change it, tap players and show it again, as often as you like. You can also skip the draft.",
+      prevKept: "The last team ({s}'s) is already picked: show it as your draft as it is, or change it first.",
+      draftHint: "Show a draft team first so everyone can talk it over; the vote button appears after that. The draft stays: if it's fine, put it to the vote; to change it, tap players and show the new draft, as often as you like.",
       draftNow: "Draft shown (version {n}): {list}",
       draftChanged: "· changed, not shown yet",
       draftTitle: "Draft team (version {n}) · discussing",
@@ -324,6 +324,9 @@
       voteAskTitle: "Vote \"{v}\"?",
       voteAskBody: "{s} votes on the team {team}. You can't change it afterwards.",
       voteAskYes: "Yes, {v}",
+      cardAskTitle: "Play \"{v}\"?",
+      cardAskBody: "{s} plays a card on quest {q}. You can't change it afterwards.",
+      yourCard: "You played: {v} (final)",
       votedN: "{k}/{n} voted",
       questNow: "You're on the quest: play a card (only you see it)",
       success: "✅ Success",
@@ -391,6 +394,7 @@
       e_HVA15: "Please pick someone else.",
       e_HVA17: "Only admins can play simulated players.",
       e_HVA19: "You've already voted; votes can't be changed.",
+      e_HVA20: "Show the team as a draft first, then put it to the vote.",
       e_HVA18: "No such simulated player.",
       notSetUp: "Rooms aren't set up yet: an admin needs to re-run supabase/schema.sql in Supabase.",
     },
@@ -521,6 +525,14 @@
     </section>`;
   }
   function askHtml() {
+    if (ui.card != null && V && V.me && V.state.phase === "quest") {
+      const ok = ui.card === 1;
+      return `<div class="av-modal" role="dialog" aria-modal="true" aria-labelledby="av-card-title"><div class="ww-card av-vote-ask ${ok ? "yes" : "no"}">
+        <h2 id="av-card-title">${esc(tr("cardAskTitle", { v: tr(ok ? "success" : "fail") }))}</h2>
+        <p>${esc(tr("cardAskBody", { s: seatName(V.me.seat), q: V.state.quest + 1 }))}</p>
+        <div class="ww-btns"><button class="ww-b sec" type="button" data-act="cardNo">${esc(tr("askNo"))}</button><button class="ww-b ${ok ? "green" : "red"}" type="button" data-act="cardYes">${esc(tr("voteAskYes", { v: tr(ok ? "success" : "fail") }))}</button></div>
+      </div></div>`;
+    }
     if (ui.vote != null && V && V.me) {
       const yes = ui.vote === 1;
       return `<div class="av-modal" role="dialog" aria-modal="true" aria-labelledby="av-vote-title"><div class="ww-card av-vote-ask ${yes ? "yes" : "no"}">
@@ -750,8 +762,9 @@
             : samePrev ? `<p class="av-draftnow">↩︎ ${esc(tr("prevKept", { s: seatName(prev.leader) }))}</p>` : ""}
           ${seatGrid((i) => ({ cls: ui.pick.includes(i) ? "sel" : "", attrs: `data-act="pick" data-seat="${i}"`, tag: tagsOf(i) }))}
           <p class="hint">${esc(tr("picked", { k: ui.pick.length, n: size }))}</p>
-          <div class="ww-btns"><button class="ww-b gold" type="button" data-act="draft"${!full || same || busy ? " disabled" : ""}>${esc(tr(draft ? (same ? "draftSent" : "draftAgain") : "draftSend"))}</button></div>
-          <div class="ww-btns"><button class="ww-b green" type="button" data-act="propose"${!full || busy ? " disabled" : ""}>${esc(tr(same ? "proposeDraft" : "propose"))}</button></div>
+          <div class="ww-btns">${same
+            ? `<button class="ww-b green" type="button" data-act="propose"${busy ? " disabled" : ""}>${esc(tr("proposeDraft"))}</button>`
+            : `<button class="ww-b gold" type="button" data-act="draft"${!full || busy ? " disabled" : ""}>${esc(tr(draft ? "draftAgain" : "draftSend"))}</button>`}</div>
           <p class="hint">${esc(tr("draftHint"))}</p></section>`;
       } else if (draftOf(st)) {
         main = `<section class="ww-card av-draftcard"><h2>🚗 ${esc(tr("draftTitle", { n: st.draftN }))}</h2>
@@ -776,9 +789,9 @@
       const good = ROLES[me.role].team === "good";
       main = `<section class="ww-card"><h2>${esc(tr("team", { list: list(st.team) }))}</h2>
         ${onTeam && me.card == null ? `<p>${esc(tr("questNow"))}</p>
-          <div class="ww-btns av-pick"><button class="ww-b green" type="button" data-act="card" data-arg="1"${busy ? " disabled" : ""}>${esc(tr("success"))}</button><button class="ww-b red" type="button" data-act="card" data-arg="0"${good || busy ? " disabled" : ""}>${esc(tr("fail"))}</button></div>
+          <div class="ww-btns av-pick"><button class="ww-b green" type="button" data-act="cardAsk" data-arg="1"${busy ? " disabled" : ""}>${esc(tr("success"))}</button><button class="ww-b red" type="button" data-act="cardAsk" data-arg="0"${good || busy ? " disabled" : ""}>${esc(tr("fail"))}</button></div>
           ${good ? `<p class="hint">${esc(tr("goodOnly"))}</p>` : ""}`
-          : onTeam ? `<p class="av-wait">✅ ${esc(tr("played"))}</p>` : ""}
+          : onTeam ? `<p class="av-voted ${me.card === false ? "no" : "yes"}">🔒 ${esc(tr("yourCard", { v: tr(me.card === false ? "fail" : "success") }))}</p><p class="av-wait">${esc(tr("played"))}</p>` : ""}
         <p class="hint">${esc(tr("waitQuest", { k: V.played, n: st.team.length }))}</p></section>`;
     } else if (st.phase === "lady") {
       main = st.lady === me.seat
@@ -951,7 +964,7 @@
         return render();
       }
       case "draft": return act("draft", { team: ui.pick });
-      case "propose": return act("propose", { team: ui.pick });
+      case "propose": return act("propose", { team: draftOf(V.state) || ui.pick });
       case "voteAsk": ui.vote = Number(b.dataset.arg); return render();
       case "voteNo": ui.vote = null; return render();
       case "voteYes": {
@@ -959,7 +972,13 @@
         ui.vote = null;
         return act("vote", { approve });
       }
-      case "card": return act("quest", { success: b.dataset.arg === "1" });
+      case "cardAsk": ui.card = Number(b.dataset.arg); return render();
+      case "cardNo": ui.card = null; return render();
+      case "cardYes": {
+        const success = ui.card === 1;
+        ui.card = null;
+        return act("quest", { success });
+      }
       case "ladyPick": return act("lady", { seat });
       case "stab": return act("assassin", { seat });
     }
