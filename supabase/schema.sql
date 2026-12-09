@@ -2882,6 +2882,8 @@ begin
     -- propose (发起投票): only after the leader has shown a draft; the team voted on may differ from it (changed picks go
     -- straight to the vote, and become the draft too). The draft stays
     -- (draftBy = whose it is) and is dropped when the next quest starts.
+    -- House rule: after 2 teams in a row are rejected in a quest, the next leader's team goes straight to the quest
+    -- (直接发车): no draft and no vote.
     if p_action in ('draft', 'propose') then
       if st->>'phase' <> 'team' or (st->>'leader')::int <> me.seat then raise exception 'Not your turn' using errcode = 'HVA12'; end if;
       select coalesce(jsonb_agg(distinct (x)::int), '[]') into team from jsonb_array_elements_text(
@@ -2892,6 +2894,11 @@ begin
       if p_action = 'draft' then
         st := st || jsonb_build_object('draft', team, 'draftBy', me.seat, 'draftN',
           case when (st->>'draftBy')::int = me.seat then coalesce((st->>'draftN')::int, 0) + 1 else 1 end);
+      elsif (st->>'rejects')::int >= 2 then
+        st := jsonb_set(st, '{history}', (st->'history') || jsonb_build_array(jsonb_build_object(
+          'quest', q, 'leader', st->'leader', 'team', team, 'ok', true, 'forced', true, 'drafts', 0, 'yes', '[]'::jsonb, 'no', '[]'::jsonb)));
+        st := st || jsonb_build_object('team', team, 'draft', team, 'phase', 'quest');
+        sec := jsonb_build_object('cards', '{}'::jsonb);
       else
         if (st->>'draftBy')::int is distinct from me.seat then
           raise exception 'Show the team as a draft first' using errcode = 'HVA20';
