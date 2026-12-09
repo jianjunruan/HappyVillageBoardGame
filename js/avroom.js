@@ -344,7 +344,14 @@
       lanceLeft: "⚜️ 转换牌剩 {k} 张（换边 {s} 张） · 已换边 {w} 次",
       logLance: "⚜️ 第 {q} 个任务前翻转换牌：{res}",
       lanceSwap: "换边！两个兰斯洛特交换阵营",
-      lanceNone: "不换",
+      lanceNone: "不换边，阵营不变",
+      lanceTrack: "转换牌",
+      lanceQ: "第 {q} 个任务前",
+      lanceFlipped: "第 {q} 个任务开始前，翻了一张转换牌",
+      lanceCardSwap: "换边",
+      lanceCardNone: "不换",
+      lanceSwapHint: "两个兰斯洛特交换了阵营：原来的好兰斯洛特现在是坏人，坏兰斯洛特现在是好人（出任务牌、湖中仙女、最后输赢都按新阵营）。",
+      lanceOk: "知道了",
       hiddenRow: "不公开谁投了什么",
       forceMark_round3: "第 3 次直接发车",
       forceMark_round5: "第 5 次直接发车",
@@ -647,7 +654,14 @@
       lanceLeft: "⚜️ Loyalty cards left: {k} ({s} switch) · switched {w} times",
       logLance: "⚜️ Loyalty card before quest {q}: {res}",
       lanceSwap: "Switch! The Lancelots change sides",
-      lanceNone: "no change",
+      lanceNone: "No change: sides stay the same",
+      lanceTrack: "Loyalty",
+      lanceQ: "Before quest {q}",
+      lanceFlipped: "A loyalty card was turned before quest {q}",
+      lanceCardSwap: "Switch",
+      lanceCardNone: "No change",
+      lanceSwapHint: "The two Lancelots have changed sides: the good one is evil now and the evil one is good (quest cards, the Lady and the result all follow the new sides).",
+      lanceOk: "Got it",
       hiddenRow: "Who voted what is hidden",
       forceMark_round3: "3rd: straight to quest",
       forceMark_round5: "5th: straight to quest",
@@ -777,7 +791,7 @@
         <div class="ww-btns"><button class="ww-b sec" type="button" data-act="${HVLoans.userId ? "leave" : "home"}">${esc(tr("leave"))}</button></div></section>`;
       body = asBarHtml() + watch + tabs + (ui.tab === "log" ? logHtml() : gameHtml());
     }
-    $("app").innerHTML = m + body + askHtml();
+    $("app").innerHTML = m + body + (askHtml() || lancePopHtml());
   }
 
   // Admins with simulated players: whose eyes the page shows. Switching always asks first (it shows that player's role).
@@ -949,7 +963,11 @@
     const fo = forceOf(st);
     const rj = Array.from({ length: fo.limit }, (_, i) => `<span class="av-rj${i < fo.count ? " on" : ""}"></span>`).join("")
       + `<span class="av-rj-force${forced(st) ? " on" : ""}">🚀 ${esc(tr("forceMark_" + fo.f))}</span>`;
-    const lance = st.lance && st.lanceLeft ? `<p class="av-who">${esc(tr("lanceLeft", { k: st.lanceLeft.swap + st.lanceLeft.none, s: st.lanceLeft.swap, w: st.lanceSwaps || 0 }))}</p>` : "";
+    const lance = st.lance && st.lanceLeft ? `<div class="av-track av-lancetrack"><span class="av-lbl">${esc(tr("lanceTrack"))}</span>${[2, 3, 4].map((q) => {
+        const x = (st.lanceLog || []).find((e) => e.quest === q);
+        return `<span class="av-lc ${x ? (x.swap ? "swap" : "none") : ""}" title="${esc(tr("lanceQ", { q: q + 1 }))}"><b>${x ? (x.swap ? "🔄" : "➖") : "🂠"}</b><i>${q + 1}</i></span>`;
+      }).join("")}</div>
+      <p class="av-who">${esc(tr("lanceLeft", { k: st.lanceLeft.swap + st.lanceLeft.none, s: st.lanceLeft.swap, w: st.lanceSwaps || 0 }))}</p>` : "";
     return `<section class="ww-card av-board">
       <div class="av-track"><span class="av-lbl">${esc(tr("questTrack"))}</span>${q}</div>
       <div class="av-track av-rjtrack"><span class="av-lbl">${esc(tr(fo.game ? "rejectTrackGame" : "rejectTrack"))}</span>${rj}</div>
@@ -1193,7 +1211,39 @@
             ${seatGrid((i) => ({ disabled: i === me.seat, attrs: `data-act="stab" data-seat="${i}"`, tag: tagsOf(i) }))}</section>`
         : `<section class="ww-card"><p class="av-wait">⏳ ${esc(tr("waitAssassin"))}</p></section>`;
     }
-    return stageHtml() + boardHtml() + main + lastHtml() + (V.status === "over" ? "" : roleHtml());
+    return stageHtml() + lanceNowHtml() + boardHtml() + main + lastHtml() + (V.status === "over" ? "" : roleHtml());
+  }
+  // 兰斯洛特: the loyalty card turned before this quest, shown big for the whole quest.
+  function lanceNowHtml() {
+    const st = V.state;
+    const x = st.lance && V.status === "playing" && (st.lanceLog || []).find((e) => e.quest === st.quest);
+    if (!x) return "";
+    return `<section class="ww-card av-lancecard ${x.swap ? "swap" : "none"}">
+      <div class="av-lc-big"><span>${x.swap ? "🔄" : "➖"}</span></div>
+      <div><p class="hint">${esc(tr("lanceFlipped", { q: x.quest + 1 }))}</p>
+        <p class="av-lc-res">${esc(tr(x.swap ? "lanceSwap" : "lanceNone"))}</p>
+        ${x.swap ? `<p class="hint">${esc(tr("lanceSwapHint"))}</p>` : ""}</div>
+    </section>`;
+  }
+  // A new loyalty card turned since this phone last looked: show it once, turning over.
+  function lancePopHtml() {
+    const st = V && V.state;
+    if (!st || !st.lance || V.status === "lobby") return "";
+    const log = st.lanceLog || [];
+    if (!log.length) return "";
+    const x = log[log.length - 1];
+    // What this phone last dismissed: the cards turned so far and the quests before the last one (fixed by then,
+    // and different in the next game of the same room).
+    const k = `hv-av-lance-${V.code}`;
+    const sig = JSON.stringify([log, (st.results || []).slice(0, x.quest).map((r) => r.ok)]);
+    if (store.get(k) === sig) return "";
+    return `<div class="av-modal" role="dialog" aria-modal="true" aria-labelledby="av-lance-title"><div class="ww-card av-lancepop">
+      <h2 id="av-lance-title">⚜️ ${esc(tr("lanceFlipped", { q: x.quest + 1 }))}</h2>
+      <div class="av-flip ${x.swap ? "swap" : "none"}"><div class="av-flip-in"><div class="av-flip-back">🂠</div><div class="av-flip-front">${x.swap ? "🔄" : "➖"}<small>${esc(tr(x.swap ? "lanceCardSwap" : "lanceCardNone"))}</small></div></div></div>
+      <p class="av-lc-res">${esc(tr(x.swap ? "lanceSwap" : "lanceNone"))}</p>
+      ${x.swap ? `<p class="hint">${esc(tr("lanceSwapHint"))}</p>` : ""}
+      <div class="ww-btns"><button class="ww-b purple" type="button" data-act="lanceSeen" data-arg="${esc(sig)}" data-key="${esc(k)}">${esc(tr("lanceOk"))}</button></div>
+    </div></div>`;
   }
   // The latest vote and quest, so everyone sees how it went.
   function lastHtml() {
@@ -1340,6 +1390,7 @@
       case "standAsk": if (confirm(tr("standAsk"))) act("stand"); return;
       case "botMode": ui.botMode = !ui.botMode; return render();
       case "loginNo": ui.login = false; return render();
+      case "lanceSeen": store.set(b.dataset.key, b.dataset.arg); return render();
       case "home": setCode(null); V = null; ui.gone = false; msg = null; return render();
       case "share": return copyShare();
       case "kick": {
