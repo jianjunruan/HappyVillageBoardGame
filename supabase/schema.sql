@@ -2731,7 +2731,7 @@ end;
 $$;
 
 -- Every move in a room. p_action: join { name } · leave · kick { seat } · move { seat, dir: -1 | 1 } · settings {…} ·
--- start · draft { team: [seats] } (提前车) · propose { team: [seats] } (正式发车) · vote { approve } · quest { success } · lady { seat } · assassin { seat } ·
+-- start · draft { team: [seats] } (提前车) · propose { team: [seats] } (发起投票) · vote { approve } · quest { success } · lady { seat } · assassin { seat } ·
 -- restart · close. Returns the room as avalon_room_view shows it (null once closed).
 create or replace function public.avalon_room_act(p_code text, p_action text, p_args jsonb default '{}')
 returns jsonb
@@ -2879,7 +2879,8 @@ begin
     q := (st->>'quest')::int;
 
     -- draft (提前车): the leader shows a team for the table to talk about, and may change it as often as they like;
-    -- propose (正式发车): the team goes to the vote. A draft is optional.
+    -- propose (发起投票): the team goes to the vote. A draft is optional. The draft stays (draftBy = whose it is) so
+    -- the leader can send it to the vote as it is; it is dropped when the next quest starts.
     if p_action in ('draft', 'propose') then
       if st->>'phase' <> 'team' or (st->>'leader')::int <> me.seat then raise exception 'Not your turn' using errcode = 'HVA12'; end if;
       select coalesce(jsonb_agg(distinct (x)::int), '[]') into team from jsonb_array_elements_text(
@@ -2888,9 +2889,10 @@ begin
         raise exception 'This quest needs % players', st->'sizes'->>q using errcode = 'HVA13';
       end if;
       if p_action = 'draft' then
-        st := st || jsonb_build_object('draft', team, 'draftN', coalesce((st->>'draftN')::int, 0) + 1);
+        st := st || jsonb_build_object('draft', team, 'draftBy', me.seat, 'draftN',
+          case when (st->>'draftBy')::int = me.seat then coalesce((st->>'draftN')::int, 0) + 1 else 1 end);
       else
-        st := (st - 'draft') || jsonb_build_object('team', team, 'phase', 'vote');
+        st := st || jsonb_build_object('team', team, 'phase', 'vote');
         sec := jsonb_build_object('votes', '{}'::jsonb);
       end if;
 
@@ -2901,10 +2903,9 @@ begin
         select count(*) into yes from jsonb_each(sec->'votes') e where e.value = 'true';
         ok := yes * 2 > n;
         st := jsonb_set(st, '{history}', (st->'history') || jsonb_build_array(jsonb_build_object(
-          'quest', q, 'leader', st->'leader', 'team', st->'team', 'ok', ok, 'drafts', coalesce((st->>'draftN')::int, 0),
+          'quest', q, 'leader', st->'leader', 'team', st->'team', 'ok', ok, 'drafts', case when (st->>'draftBy')::int = (st->>'leader')::int then coalesce((st->>'draftN')::int, 0) else 0 end,
           'yes', (select coalesce(jsonb_agg(k::int order by k::int), '[]') from jsonb_each(sec->'votes') e(k, v) where v = 'true'),
           'no', (select coalesce(jsonb_agg(k::int order by k::int), '[]') from jsonb_each(sec->'votes') e(k, v) where v = 'false'))));
-        st := st - 'draftN';
         if ok then
           st := st || jsonb_build_object('phase', 'quest');
           sec := jsonb_build_object('cards', '{}'::jsonb);
@@ -2945,7 +2946,7 @@ begin
             st := st || jsonb_build_object('phase', 'over', 'winner', 'good', 'why', 'quests');
           end if;
         else
-          st := st || jsonb_build_object('quest', q + 1, 'rejects', 0, 'team', '[]'::jsonb, 'leader', ((st->>'leader')::int + 1) % n,
+          st := (st - 'draft' - 'draftBy' - 'draftN') || jsonb_build_object('quest', q + 1, 'rejects', 0, 'team', '[]'::jsonb, 'leader', ((st->>'leader')::int + 1) % n,
             'phase', case when st->'lady' is not null and st->>'lady' is not null and q between 1 and 3 then 'lady' else 'team' end);
         end if;
       end if;
