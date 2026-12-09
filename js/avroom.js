@@ -155,11 +155,15 @@
       waitLady: "等待 🌊 {s} 用湖中仙女查验…",
       assassinNow: "好人完成了 3 个任务！你是刺客：选出你认为是梅林的人",
       waitAssassin: "好人完成了 3 个任务。等待刺客找出梅林…（坏人可以公开讨论）",
-      lastVote: "上一次投票：{who} 的队伍 {team} → {res}",
+      lastVote: "上一次投票：{who} 的队伍 {team}",
       passed: "通过",
       rejected: "否决",
       yesList: "赞成：{list}",
       noList: "反对：{list}",
+      yesRow: "👍 赞成 {n}",
+      noRow: "👎 反对 {n}",
+      carOk: "✅ 通过",
+      carNo: "❌ 否决",
       lastQuest: "第 {q} 个任务：{res}（{f} 张失败）",
       qOk: "成功",
       qBad: "失败",
@@ -189,7 +193,7 @@
       again: "🔁 再来一局（同一批人）",
       waitAgain: "等房主开始下一局…",
       logEmpty: "还没有记录。",
-      logVote: "第 {q} 个任务 · 👑 {s} 组队 {team}：{res}",
+      logVote: "第 {q} 个任务 · 👑 {s} 组队 {team}",
       logQuest: "📜 第 {q} 个任务{res}：{f} 张失败",
       logLady: "🌊 {a} 用湖中仙女查验了 {b}",
       seat: "{n}号",
@@ -338,11 +342,15 @@
       waitLady: "Waiting for 🌊 {s} to use the Lady of the Lake…",
       assassinNow: "Good won 3 quests! You are the Assassin: pick who you think is Merlin",
       waitAssassin: "Good won 3 quests. Waiting for the Assassin to name Merlin… (evil may talk openly)",
-      lastVote: "Last vote: {who}'s team {team} → {res}",
+      lastVote: "Last vote: {who}'s team {team}",
       passed: "approved",
       rejected: "rejected",
       yesList: "Approve: {list}",
       noList: "Reject: {list}",
+      yesRow: "👍 Approve {n}",
+      noRow: "👎 Reject {n}",
+      carOk: "✅ Approved",
+      carNo: "❌ Rejected",
       lastQuest: "Quest {q}: {res} ({f} fail cards)",
       qOk: "success",
       qBad: "failed",
@@ -372,7 +380,7 @@
       again: "🔁 Play again (same players)",
       waitAgain: "Waiting for the host to start the next game…",
       logEmpty: "Nothing yet.",
-      logVote: "Quest {q} · 👑 {s} picked {team}: {res}",
+      logVote: "Quest {q} · 👑 {s} picked {team}",
       logQuest: "📜 Quest {q} {res}: {f} fail cards",
       logLady: "🌊 {a} checked {b} with the Lady",
       seat: "#{n}",
@@ -723,6 +731,11 @@
   };
 
   // Where the round is, in big letters: 👑 队长选人 → 🚗 提前车 → 🗳️ 正式投票 → ⚔️ 执行任务 (→ 🌊 湖中仙女 / 🗡️ 刺杀梅林).
+  // A vote's result as a coloured badge, and who approved / rejected, one row each.
+  const carBadge = (ok) => `<span class="av-car ${ok ? "ok" : "no"}">${esc(tr(ok ? "carOk" : "carNo"))}</span>`;
+  const voteRows = (h) => `<div class="av-vrows">
+      <div class="av-vrow yes"><b>${esc(tr("yesRow", { n: h.yes.length }))}</b><span>${esc(list(h.yes))}</span></div>
+      <div class="av-vrow no"><b>${esc(tr("noRow", { n: h.no.length }))}</b><span>${esc(list(h.no))}</span></div></div>`;
   const STAGES = ["team", "draft", "vote", "quest"];
   // The current leader's draft team (提前车), or null. A draft stays until the next quest; only the leader's own counts.
   const draftOf = (st) => (st.phase === "team" && st.draft && st.draftBy === st.leader ? st.draft : null);
@@ -814,8 +827,7 @@
     if (!h && !r) return "";
     const out = [];
     if (r) out.push(`<p class="${r.ok ? "av-good" : "bad"}"><b>${esc(tr("lastQuest", { q: r.quest + 1, res: tr(r.ok ? "qOk" : "qBad"), f: r.fails }))}</b></p>`);
-    if (h) out.push(`<p><b>${esc(tr("lastVote", { who: seatName(h.leader), team: list(h.team), res: tr(h.ok ? "passed" : "rejected") }))}</b></p>
-      <p class="hint">${esc(tr("yesList", { list: list(h.yes) }))}<br>${esc(tr("noList", { list: list(h.no) }))}</p>`);
+    if (h) out.push(`<p><b>${esc(tr("lastVote", { who: seatName(h.leader), team: list(h.team) }))}</b> ${carBadge(h.ok)}</p>${voteRows(h)}`);
     return `<section class="ww-card">${out.join("")}</section>`;
   }
   function overHtml() {
@@ -843,7 +855,7 @@
     let r = 0;
     let l = 0;
     st.history.forEach((h) => {
-      rows.push(`<li>${esc(tr("logVote", { q: h.quest + 1, s: seatName(h.leader), team: list(h.team), res: tr(h.ok ? "passed" : "rejected") }))}${h.drafts ? ` <small>${esc(tr("logDrafts", { n: h.drafts }))}</small>` : ""}<br><small>${esc(tr("yesList", { list: list(h.yes) }))} · ${esc(tr("noList", { list: list(h.no) }))}</small></li>`);
+      rows.push(`<li>${esc(tr("logVote", { q: h.quest + 1, s: seatName(h.leader), team: list(h.team) }))} ${carBadge(h.ok)}${h.drafts ? ` <small>${esc(tr("logDrafts", { n: h.drafts }))}</small>` : ""}${voteRows(h)}</li>`);
       if (h.ok) {
         const res = st.results[r];
         if (res && res.quest === h.quest) {
