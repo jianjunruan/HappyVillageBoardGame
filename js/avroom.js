@@ -1,0 +1,764 @@
+// Avalon rooms (avalon-room.html, 阿瓦隆开房): an online game where everyone plays on their own phone, signed in to
+// their own account, like the WeChat mini program 我的派在哪.
+//   • The host opens a room (4-digit room number), picks the special roles and the Lady of the Lake; the others join
+//     with the number or the shared link (5–10 players). The host can change the seat order and remove players.
+//   • The server (avalon_room_* in supabase/schema.sql) deals the roles and only ever tells each player their own role
+//     and what it knows; votes and quest cards stay secret until everyone has voted / played.
+//   • Each leader picks the team on their phone, everyone approves / rejects, the team plays success / fail, the Lady
+//     of the Lake after quests 2–4, and when good wins 3 quests the Assassin names Merlin.
+//   • When the game ends the server saves it as a game record (score.html?game=avalon): names, roles, sides, winner.
+// The page asks the server for the room every 2 seconds while it is open.
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const lang = () => (window.HVI18n && HVI18n.lang === "en" ? "en" : "zh");
+  const NAME_KEY = "hv-av-room-name";
+  const ROOM_KEY = "hv-av-room";
+
+  const ROLES = {
+    merlin: { team: "good", icon: "🧙", zh: "梅林", en: "Merlin" },
+    percival: { team: "good", icon: "🛡️", zh: "派西维尔", en: "Percival" },
+    loyal: { team: "good", icon: "⚔️", zh: "亚瑟的忠臣", en: "Loyal Servant of Arthur" },
+    assassin: { team: "evil", icon: "🗡️", zh: "刺客", en: "Assassin" },
+    morgana: { team: "evil", icon: "🔮", zh: "莫甘娜", en: "Morgana" },
+    mordred: { team: "evil", icon: "👑", zh: "莫德雷德", en: "Mordred" },
+    oberon: { team: "evil", icon: "🌑", zh: "奥伯伦", en: "Oberon" },
+    minion: { team: "evil", icon: "😈", zh: "莫德雷德的爪牙", en: "Minion of Mordred" },
+  };
+  const OPTIONAL = ["merlin", "percival", "morgana", "mordred", "oberon"]; // 刺客 comes with 梅林
+  const EVIL_COUNT = { 5: 2, 6: 2, 7: 3, 8: 3, 9: 3, 10: 4 };
+  const DEFAULT_SETTINGS = { roles: ["merlin", "percival", "morgana"], lady: false };
+
+  const STR = {
+    zh: {
+      title: "阿瓦隆开房",
+      back: "← 阿瓦隆法官",
+      toggle: "EN",
+      toggleLabel: "Switch to English",
+      signIn: "开房需要每个人用自己的账号登录。",
+      signInBtn: "👤 登录 / 注册",
+      intro: "每个人用自己的手机和账号加入同一个房间：系统发身份，每人只看到自己的身份；组队、投票、出任务牌都在自己手机上完成。",
+      yourName: "你的名字（显示给同房间的人）",
+      create: "🏰 创建房间",
+      join: "🚪 加入房间",
+      code: "房间号（4 位数字）",
+      needName: "请填名字。",
+      needCode: "请输入 4 位房间号。",
+      rejoin: "回到房间 {code}",
+      loading: "加载中…",
+      gone: "房间 {code} 不存在或已经关闭。",
+      home: "返回",
+      room: "房间号",
+      share: "📋 复制邀请链接",
+      copied: "✓ 已复制，发到群里，大家点开就能加入",
+      shareText: "来玩阿瓦隆！房间号 {code}：{url}",
+      players: "玩家 {n} 人（5–10 人才能开始）",
+      sides: "好人 {g} · 坏人 {e}",
+      you: "我",
+      host: "房主",
+      up: "↑",
+      down: "↓",
+      kick: "移出",
+      kickAsk: "把 {name} 移出房间？",
+      leave: "离开房间",
+      leaveAsk: "离开这个房间？",
+      close: "关闭房间",
+      closeAsk: "关闭房间？所有人都会被移出。",
+      roles: "特殊角色（房主设置）",
+      rolesHint: "其余好人是亚瑟的忠臣，其余坏人是莫德雷德的爪牙。选梅林会自动加上刺客。",
+      lady: "湖中仙女",
+      ladyOn: "🌊 用湖中仙女",
+      ladyOff: "不用",
+      ladyHint: "第 2、3、4 个任务后，拿湖中仙女的人查验一名玩家的阵营，然后把湖中仙女交给他。",
+      tooMany: "特殊角色太多：{n} 人局只有 {g} 个好人、{e} 个坏人。",
+      start: "▶︎ 开始游戏（发身份）",
+      waitHost: "等房主开始游戏…",
+      notIn: "你还没加入这个房间。",
+      joinThis: "🚪 加入",
+      started: "游戏已经开始，不能再加入。",
+      phLobby: "等人中",
+      phQuest: "第 {n} 个任务",
+      phOver: "游戏结束",
+      tabGame: "游戏",
+      tabLog: "记录",
+      myRole: "🎭 我的身份",
+      tapShow: "👆 点这里查看身份（别让别人看到）",
+      tapHide: "🙈 点这里隐藏",
+      youAre: "你是 {icon} {role}",
+      teamGood: "好人阵营",
+      teamEvil: "坏人阵营",
+      seeEvil: "你看到的坏人：{list}",
+      seeEvilNone: "你没看到坏人。",
+      mordredHidden: "（莫德雷德不会被你看到）",
+      seeMerlin: "梅林在这两人中（另一个是莫甘娜）：{list}",
+      seeMerlin1: "梅林是：{list}",
+      seeMates: "你的坏人同伴：{list}",
+      seeMatesNone: "你没有看到坏人同伴。",
+      oberonExists: "奥伯伦也是坏人，但你们互相不认识。",
+      oberonAlone: "你是坏人，但不认识其他坏人，他们也不认识你。",
+      seeNothing: "你没有额外信息。",
+      ladySaw: "🌊 湖中仙女查验：{seat} 是{team}",
+      good: "好人",
+      evil: "坏人",
+      questTrack: "任务",
+      rejectTrack: "否决",
+      leader: "队长",
+      ladyHolder: "湖中仙女：{s}",
+      needTwo: "需要 2 张失败才失败",
+      pickTeam: "你是队长：选 {n} 名队员（可以选自己）",
+      picked: "已选 {k}/{n}",
+      propose: "✅ 提交队伍，开始投票",
+      waitTeam: "等待 👑 {s} 选队员（{n} 人）…",
+      team: "队伍：{list}",
+      voteNow: "你同意这个队伍出任务吗？（全部人投完才公开）",
+      approve: "👍 赞成",
+      reject: "👎 反对",
+      yourVote: "你投了：{v}（投完前可以改）",
+      votedN: "已投票 {k}/{n}",
+      questNow: "你在队伍里：选择任务牌（只有你自己看到）",
+      success: "✅ 成功",
+      fail: "❌ 失败",
+      goodOnly: "好人只能出成功。",
+      played: "你已出牌，等其他队员…",
+      waitQuest: "队伍正在出任务牌：{k}/{n}",
+      ladyNow: "你拿着湖中仙女：选一名玩家查验阵营",
+      waitLady: "等待 🌊 {s} 用湖中仙女查验…",
+      assassinNow: "好人完成了 3 个任务！你是刺客：选出你认为是梅林的人",
+      waitAssassin: "好人完成了 3 个任务。等待刺客找出梅林…（坏人可以公开讨论）",
+      lastVote: "上一次投票：{who} 的队伍 {team} → {res}",
+      passed: "通过",
+      rejected: "否决",
+      yesList: "赞成：{list}",
+      noList: "反对：{list}",
+      lastQuest: "第 {q} 个任务：{res}（{f} 张失败）",
+      qOk: "成功",
+      qBad: "失败",
+      winGood: "🛡️ 好人胜利",
+      winEvil: "😈 坏人胜利",
+      why_quests: "完成了 3 个任务",
+      why_rejects: "连续 5 次组队被否决",
+      why_merlinKilled: "刺客找到了梅林（{s}）",
+      why_merlinSafe: "刺客刺杀 {s} 失败，梅林安全",
+      evilWhyQuests: "3 个任务失败",
+      allRoles: "全部身份",
+      recSaved: "✓ 已自动存入游戏记录 · 查看 →",
+      recFailed: "这一局没能存入游戏记录（可能刚才保存的记录太多），可以去游戏记录页手动补记。",
+      again: "🔁 再来一局（同一批人）",
+      waitAgain: "等房主开始下一局…",
+      logEmpty: "还没有记录。",
+      logVote: "第 {q} 个任务 · 👑 {s} 组队 {team}：{res}",
+      logQuest: "📜 第 {q} 个任务{res}：{f} 张失败",
+      logLady: "🌊 {a} 用湖中仙女查验了 {b}",
+      seat: "{n}号",
+      none: "无",
+      errNet: "网络出错：{msg}",
+      e_HVA01: "请先登录。",
+      e_HVA02: "名字要 1–20 个字。",
+      e_HVA03: "刚才开房的人太多，请一分钟后再试。",
+      e_HVA04: "没有这个房间。",
+      e_HVA05: "游戏已经开始或已经结束，现在不能这样做。",
+      e_HVA06: "房间满了（最多 10 人）。",
+      e_HVA07: "只有房主能这样做。",
+      e_HVA09: "要 5–10 人才能开始。",
+      e_HVA10: "特殊角色太多了。",
+      e_HVA11: "你不在这个房间里。",
+      e_HVA12: "还没轮到你。",
+      e_HVA13: "队员人数不对。",
+      e_HVA14: "你已经出过牌了。",
+      e_HVA15: "请选别人。",
+      notSetUp: "开房功能还没开通：请管理员在 Supabase 里重新运行 supabase/schema.sql。",
+    },
+    en: {
+      title: "Avalon rooms",
+      back: "← Avalon judge",
+      toggle: "中文",
+      toggleLabel: "切换到中文",
+      signIn: "Everyone signs in with their own account to play in a room.",
+      signInBtn: "👤 Sign in / sign up",
+      intro: "Everyone joins the same room on their own phone and account: roles are dealt and each player only sees their own; teams, votes and quest cards are all on your own phone.",
+      yourName: "Your name (shown to the room)",
+      create: "🏰 Create a room",
+      join: "🚪 Join a room",
+      code: "Room number (4 digits)",
+      needName: "Please type your name.",
+      needCode: "Please type the 4-digit room number.",
+      rejoin: "Back to room {code}",
+      loading: "Loading…",
+      gone: "Room {code} doesn't exist or was closed.",
+      home: "Back",
+      room: "Room",
+      share: "📋 Copy invite link",
+      copied: "✓ Copied: send it to the group, everyone taps it to join",
+      shareText: "Let's play Avalon! Room {code}: {url}",
+      players: "{n} players (5–10 to start)",
+      sides: "Good {g} · Evil {e}",
+      you: "me",
+      host: "host",
+      up: "↑",
+      down: "↓",
+      kick: "Remove",
+      kickAsk: "Remove {name} from the room?",
+      leave: "Leave room",
+      leaveAsk: "Leave this room?",
+      close: "Close room",
+      closeAsk: "Close the room? Everyone will be removed.",
+      roles: "Special roles (set by the host)",
+      rolesHint: "The other good players are Loyal Servants, the other evil players Minions. Merlin comes with the Assassin.",
+      lady: "Lady of the Lake",
+      ladyOn: "🌊 Use the Lady",
+      ladyOff: "No",
+      ladyHint: "After quests 2, 3 and 4, whoever holds the Lady checks one player's side, then hands the Lady to them.",
+      tooMany: "Too many special roles: {n} players means {g} good and {e} evil.",
+      start: "▶︎ Start (deal roles)",
+      waitHost: "Waiting for the host to start…",
+      notIn: "You haven't joined this room.",
+      joinThis: "🚪 Join",
+      started: "The game has started; you can't join now.",
+      phLobby: "Lobby",
+      phQuest: "Quest {n}",
+      phOver: "Game over",
+      tabGame: "Game",
+      tabLog: "Log",
+      myRole: "🎭 My role",
+      tapShow: "👆 Tap to see your role (don't let others see)",
+      tapHide: "🙈 Tap to hide",
+      youAre: "You are {icon} {role}",
+      teamGood: "Good",
+      teamEvil: "Evil",
+      seeEvil: "Evil players you see: {list}",
+      seeEvilNone: "You see no evil players.",
+      mordredHidden: "(Mordred is hidden from you)",
+      seeMerlin: "Merlin is one of these two (the other is Morgana): {list}",
+      seeMerlin1: "Merlin is: {list}",
+      seeMates: "Your evil team: {list}",
+      seeMatesNone: "You see no other evil players.",
+      oberonExists: "Oberon is evil too, but you don't know each other.",
+      oberonAlone: "You are evil but don't know the others, and they don't know you.",
+      seeNothing: "You know nothing more.",
+      ladySaw: "🌊 Lady of the Lake: {seat} is {team}",
+      good: "good",
+      evil: "evil",
+      questTrack: "Quests",
+      rejectTrack: "Rejected",
+      leader: "Leader",
+      ladyHolder: "Lady: {s}",
+      needTwo: "Fails only with 2 fail cards",
+      pickTeam: "You lead: pick {n} players (you can pick yourself)",
+      picked: "{k}/{n} picked",
+      propose: "✅ Send the team to a vote",
+      waitTeam: "Waiting for 👑 {s} to pick {n} players…",
+      team: "Team: {list}",
+      voteNow: "Do you approve this team? (Shown once everyone has voted)",
+      approve: "👍 Approve",
+      reject: "👎 Reject",
+      yourVote: "Your vote: {v} (you can change it until everyone has voted)",
+      votedN: "{k}/{n} voted",
+      questNow: "You're on the quest: play a card (only you see it)",
+      success: "✅ Success",
+      fail: "❌ Fail",
+      goodOnly: "Good players can only play success.",
+      played: "Card played, waiting for the others…",
+      waitQuest: "The team is playing quest cards: {k}/{n}",
+      ladyNow: "You hold the Lady of the Lake: pick a player to check",
+      waitLady: "Waiting for 🌊 {s} to use the Lady of the Lake…",
+      assassinNow: "Good won 3 quests! You are the Assassin: pick who you think is Merlin",
+      waitAssassin: "Good won 3 quests. Waiting for the Assassin to name Merlin… (evil may talk openly)",
+      lastVote: "Last vote: {who}'s team {team} → {res}",
+      passed: "approved",
+      rejected: "rejected",
+      yesList: "Approve: {list}",
+      noList: "Reject: {list}",
+      lastQuest: "Quest {q}: {res} ({f} fail cards)",
+      qOk: "success",
+      qBad: "failed",
+      winGood: "🛡️ Good wins",
+      winEvil: "😈 Evil wins",
+      why_quests: "3 quests succeeded",
+      why_rejects: "5 teams rejected in a row",
+      why_merlinKilled: "The Assassin found Merlin ({s})",
+      why_merlinSafe: "The Assassin picked {s}: Merlin is safe",
+      evilWhyQuests: "3 quests failed",
+      allRoles: "All roles",
+      recSaved: "✓ Saved to the game records · See them →",
+      recFailed: "This game couldn't be saved to the game records (maybe too many were saved just now); you can add it by hand on the records page.",
+      again: "🔁 Play again (same players)",
+      waitAgain: "Waiting for the host to start the next game…",
+      logEmpty: "Nothing yet.",
+      logVote: "Quest {q} · 👑 {s} picked {team}: {res}",
+      logQuest: "📜 Quest {q} {res}: {f} fail cards",
+      logLady: "🌊 {a} checked {b} with the Lady",
+      seat: "#{n}",
+      none: "none",
+      errNet: "Network error: {msg}",
+      e_HVA01: "Please sign in first.",
+      e_HVA02: "Names are 1–20 characters.",
+      e_HVA03: "Too many rooms opened just now; try again in a minute.",
+      e_HVA04: "No such room.",
+      e_HVA05: "The game has started or ended; you can't do that now.",
+      e_HVA06: "The room is full (10 players).",
+      e_HVA07: "Only the host can do that.",
+      e_HVA09: "5–10 players are needed.",
+      e_HVA10: "Too many special roles.",
+      e_HVA11: "You are not in this room.",
+      e_HVA12: "It's not your turn.",
+      e_HVA13: "Wrong number of players on the team.",
+      e_HVA14: "You've already played.",
+      e_HVA15: "Please pick someone else.",
+      notSetUp: "Rooms aren't set up yet: an admin needs to re-run supabase/schema.sql in Supabase.",
+    },
+  };
+  const tr = (k, vars = {}) => String(STR[lang()][k] ?? STR.zh[k] ?? k).replace(/\{(\w+)\}/g, (_, v) => vars[v] ?? "");
+  const roleName = (r) => (ROLES[r] ? ROLES[r][lang()] : r);
+  const errText = (e) => (e && e.code && STR.zh["e_" + e.code] ? tr("e_" + e.code)
+    : e && (e.code === "PGRST202" || e.status === 404) ? tr("notSetUp") : tr("errNet", { msg: (e && e.message) || e }));
+
+  // ---------- state ----------
+  const params = new URLSearchParams(location.search);
+  let code = (params.get("room") || "").replace(/\D/g, "").slice(0, 4) || null;
+  let V = null; // the room as the server shows it to this player
+  let loaded = false;
+  let msg = null; // { text, ok }
+  let busy = false;
+  const ui = { tab: "game", showRole: false, pick: [], pickKey: "", gone: false };
+  const store = {
+    get: (k) => { try { return localStorage.getItem(k) || ""; } catch { return ""; } },
+    set: (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch {} },
+  };
+  const seatName = (i) => {
+    const s = V && V.seats.find((x) => x.seat === i);
+    return `${tr("seat", { n: i + 1 })}${s ? " " + s.name : ""}`;
+  };
+  const list = (arr) => (arr && arr.length ? arr.map(seatName).join("、") : tr("none"));
+  function setCode(c) {
+    code = c;
+    store.set(ROOM_KEY, c || "");
+    const u = new URL(location.href);
+    c ? u.searchParams.set("room", c) : u.searchParams.delete("room");
+    history.replaceState(null, "", u);
+  }
+
+  // ---------- server ----------
+  async function refresh() {
+    if (!code || !HVLoans.userId) return;
+    try {
+      const v = await HVLoans.avRoomView(code);
+      loaded = true;
+      if (!v) {
+        if (V || !ui.gone) { V = null; ui.gone = true; store.set(ROOM_KEY, ""); render(); }
+        return;
+      }
+      ui.gone = false;
+      if (!V || v.version !== V.version || JSON.stringify(v.me) !== JSON.stringify(V.me)) {
+        V = v;
+        if (v.me) store.set(ROOM_KEY, code);
+        render();
+      }
+    } catch (e) {
+      loaded = true;
+      if (!V) { msg = { text: errText(e), ok: false }; render(); }
+    }
+  }
+  async function act(action, args = {}) {
+    if (busy) return;
+    busy = true;
+    msg = null;
+    render();
+    try {
+      const v = await HVLoans.avRoomAct(code, action, args);
+      V = v;
+      if (!v) { setCode(null); ui.gone = false; }
+    } catch (e) {
+      msg = { text: errText(e), ok: false };
+    }
+    busy = false;
+    render();
+  }
+  let timer = null;
+  function poll() {
+    clearTimeout(timer);
+    timer = setTimeout(async () => {
+      if (!document.hidden && !busy) await refresh();
+      poll();
+    }, 2000);
+  }
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+
+  // ---------- rendering ----------
+  function render() {
+    document.documentElement.lang = lang() === "zh" ? "zh-CN" : "en";
+    document.title = `${tr("title")} · ${lang() === "zh" ? "欢乐小镇桌游" : "Happy Village Board Games"}`;
+    $("av-title").textContent = tr("title");
+    $("av-back").textContent = tr("back");
+    $("av-back").href = "avalon.html";
+    $("lang-toggle").textContent = tr("toggle");
+    $("lang-toggle").setAttribute("aria-label", tr("toggleLabel"));
+    const st = V && V.state;
+    $("av-phase").textContent = !V ? "" : V.status === "lobby" ? tr("phLobby") : V.status === "over" ? tr("phOver") : tr("phQuest", { n: st.quest + 1 });
+    $("av-phase").className = `ww-phase${V && V.status === "playing" ? " day" : ""}`;
+    const m = msg ? `<p class="${msg.ok ? "ok" : "bad"} av-msg" role="status">${esc(msg.text)}</p>` : "";
+    let body;
+    if (!window.HVLoans || !HVLoans.enabled) body = `<section class="ww-card"><p class="bad">${esc(tr("notSetUp"))}</p></section>`;
+    else if (!HVLoans.userId) body = signInHtml();
+    else if (!code) body = startHtml();
+    else if (ui.gone) body = `<section class="ww-card"><p>${esc(tr("gone", { code }))}</p><div class="ww-btns"><button class="ww-b" type="button" data-act="home">${esc(tr("home"))}</button></div></section>`;
+    else if (!V) body = `<section class="ww-card"><p class="hint">${esc(tr("loading"))}</p></section>`;
+    else if (!V.me) body = notInHtml();
+    else if (V.status === "lobby") body = lobbyHtml();
+    else {
+      const tabs = `<div class="ww-tabs">${["game", "log"].map((k) => `<button type="button" data-tab="${k}" class="${ui.tab === k ? "on" : ""}">${esc(tr(k === "game" ? "tabGame" : "tabLog"))}</button>`).join("")}</div>`;
+      body = tabs + (ui.tab === "log" ? logHtml() : gameHtml());
+    }
+    $("app").innerHTML = m + body;
+  }
+
+  function signInHtml() {
+    const next = "avalon-room.html" + (code ? `?room=${code}` : "");
+    return `<section class="ww-card">
+      <h2>${esc(tr("title"))}</h2>
+      <p>${esc(tr("intro"))}</p>
+      <p class="hint">${esc(tr("signIn"))}</p>
+      <a class="ww-b av-link" href="account.html?next=${encodeURIComponent(next)}">${esc(tr("signInBtn"))}</a>
+    </section>`;
+  }
+  const nameField = () =>
+    `<label class="av-field"><span>${esc(tr("yourName"))}</span><input id="av-name" maxlength="20" value="${esc(store.get(NAME_KEY))}" autocomplete="nickname"></label>`;
+  function startHtml() {
+    const last = store.get(ROOM_KEY);
+    return `<section class="ww-card">
+      <h2>${esc(tr("title"))}</h2>
+      <p class="hint">${esc(tr("intro"))}</p>
+      ${nameField()}
+      ${last ? `<div class="ww-btns"><button class="ww-b gold" type="button" data-act="rejoin" data-code="${esc(last)}">${esc(tr("rejoin", { code: last }))}</button></div>` : ""}
+      <div class="ww-btns"><button class="ww-b" type="button" data-act="create"${busy ? " disabled" : ""}>${esc(tr("create"))}</button></div>
+      <hr class="ww-hr">
+      <label class="av-field"><span>${esc(tr("code"))}</span><input id="av-code" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off"></label>
+      <div class="ww-btns"><button class="ww-b green" type="button" data-act="joinCode"${busy ? " disabled" : ""}>${esc(tr("join"))}</button></div>
+    </section>`;
+  }
+  function notInHtml() {
+    return `<section class="ww-card">
+      <h2>${esc(tr("room"))} ${esc(V.code)}</h2>
+      <p>${esc(V.status === "lobby" ? tr("notIn") : tr("started"))}</p>
+      ${V.status === "lobby" ? `${nameField()}<div class="ww-btns"><button class="ww-b green" type="button" data-act="join"${busy ? " disabled" : ""}>${esc(tr("joinThis"))}</button></div>` : ""}
+      <div class="ww-btns"><button class="ww-b sec" type="button" data-act="home">${esc(tr("home"))}</button></div>
+    </section>`;
+  }
+  function roleError(n, roles) {
+    const evil = EVIL_COUNT[n];
+    if (!evil) return "";
+    const good = roles.filter((r) => ROLES[r].team === "good").length;
+    const bad = roles.filter((r) => ROLES[r].team === "evil").length + (roles.includes("merlin") ? 1 : 0);
+    return good > n - evil || bad > evil ? tr("tooMany", { n, g: n - evil, e: evil }) : "";
+  }
+  function lobbyHtml() {
+    const n = V.n;
+    const set = V.settings || DEFAULT_SETTINGS;
+    const roles = set.roles || [];
+    const host = V.host;
+    const err = n >= 5 ? roleError(n, roles) : "";
+    const seats = V.seats.map((s) => `<li class="av-li">
+        <span class="av-li-no">${s.seat + 1}</span><b>${esc(s.name)}</b>${s.me ? ` <small class="av-tag">${esc(tr("you"))}</small>` : ""}${s.host ? ` <small class="av-tag gold">${esc(tr("host"))}</small>` : ""}
+        ${host ? `<span class="av-li-act"><button class="ww-chip" type="button" data-act="move" data-seat="${s.seat}" data-dir="-1"${s.seat === 0 ? " disabled" : ""} aria-label="↑">${tr("up")}</button><button class="ww-chip" type="button" data-act="move" data-seat="${s.seat}" data-dir="1"${s.seat === n - 1 ? " disabled" : ""} aria-label="↓">${tr("down")}</button>${s.me ? "" : `<button class="ww-chip" type="button" data-act="kick" data-seat="${s.seat}">${esc(tr("kick"))}</button>`}</span>` : ""}
+      </li>`).join("");
+    const chip = (on, a, arg, label) => `<button type="button" class="ww-chip${on ? " on" : ""}" data-act="${a}" data-arg="${esc(arg)}"${host ? "" : " disabled"}>${label}</button>`;
+    return `<section class="ww-card av-roomcard">
+      <p class="hint">${esc(tr("room"))}</p>
+      <p class="av-code">${esc(V.code)}</p>
+      <div class="ww-btns"><button class="ww-b sec" type="button" data-act="share">${esc(tr("share"))}</button></div>
+    </section>
+    <section class="ww-card">
+      <h2>${esc(tr("players", { n }))}</h2>
+      ${EVIL_COUNT[n] ? `<p class="ww-counts">${esc(tr("sides", { g: n - EVIL_COUNT[n], e: EVIL_COUNT[n] }))}</p>` : ""}
+      <ol class="av-list">${seats}</ol>
+    </section>
+    <section class="ww-card">
+      <p class="hint">${esc(tr("roles"))}</p>
+      <div class="ww-palette">${OPTIONAL.map((r) => chip(roles.includes(r), "role", r, `${ROLES[r].icon} ${esc(roleName(r))}${r === "merlin" ? ` + ${ROLES.assassin.icon} ${esc(roleName("assassin"))}` : ""}`)).join("")}</div>
+      <p class="hint">${esc(tr("rolesHint"))}</p>
+      ${err ? `<p class="bad">${esc(err)}</p>` : ""}
+      <p class="hint">${esc(tr("lady"))}</p>
+      <div class="ww-palette">${chip(set.lady, "lady", "1", esc(tr("ladyOn")))}${chip(!set.lady, "lady", "0", esc(tr("ladyOff")))}</div>
+      <p class="hint">${esc(tr("ladyHint"))}</p>
+      ${host ? `<div class="ww-btns"><button class="ww-b green" type="button" data-act="start"${n < 5 || n > 10 || err || busy ? " disabled" : ""}>${esc(tr("start"))}</button></div>`
+        : `<p class="av-wait">⏳ ${esc(tr("waitHost"))}</p>`}
+      <div class="ww-btns">${host ? `<button class="ww-b sec" type="button" data-act="close">${esc(tr("close"))}</button>` : ""}<button class="ww-b sec" type="button" data-act="leave">${esc(tr("leave"))}</button></div>
+    </section>`;
+  }
+
+  // The quest track, the rejection track, the leader and the Lady.
+  function boardHtml() {
+    const st = V.state;
+    const q = st.sizes.map((k, i) => {
+      const r = st.results[i];
+      const two = i === 3 && st.twoFails;
+      const cls = r ? (r.ok ? "ok" : "bad") : i === st.quest && V.status === "playing" ? "cur" : "";
+      return `<span class="av-q ${cls}" title="${two ? esc(tr("needTwo")) : ""}"><b>${r ? (r.ok ? "✓" : "✗") : k}</b>${two ? "<i>★</i>" : ""}</span>`;
+    }).join("");
+    const rj = Array.from({ length: 5 }, (_, i) => `<span class="av-rj${i < st.rejects ? " on" : ""}"></span>`).join("");
+    return `<section class="ww-card av-board">
+      <div class="av-track"><span class="av-lbl">${esc(tr("questTrack"))}</span>${q}</div>
+      <div class="av-track"><span class="av-lbl">${esc(tr("rejectTrack"))}</span>${rj}</div>
+      ${V.status === "playing" ? `<p class="av-who">👑 ${esc(tr("leader"))}：<b>${esc(seatName(st.leader))}</b>${st.lady != null ? ` · ${esc(tr("ladyHolder", { s: seatName(st.lady) }))}` : ""}</p>` : ""}
+    </section>`;
+  }
+  // My role: hidden until tapped, so a neighbour can't read it off the screen.
+  function roleHtml() {
+    const me = V.me;
+    const r = me.role;
+    if (!r) return "";
+    if (!ui.showRole) return `<section class="ww-card"><button class="ww-b purple av-reveal" type="button" data-act="showRole">${esc(tr("tapShow"))}</button></section>`;
+    const evil = ROLES[r].team === "evil";
+    const k = me.knows || [];
+    const seats = k.map((x) => x.seat);
+    const lines = [];
+    if (r === "merlin") {
+      lines.push(seats.length ? tr("seeEvil", { list: list(seats) }) : tr("seeEvilNone"));
+      if ((V.settings.roles || []).includes("mordred")) lines.push(tr("mordredHidden"));
+    } else if (r === "percival") lines.push(seats.length > 1 ? tr("seeMerlin", { list: list(seats) }) : seats.length ? tr("seeMerlin1", { list: list(seats) }) : tr("seeNothing"));
+    else if (r === "oberon") lines.push(tr("oberonAlone"));
+    else if (evil) {
+      lines.push(seats.length ? tr("seeMates", { list: list(seats) }) : tr("seeMatesNone"));
+      if ((V.settings.roles || []).includes("oberon")) lines.push(tr("oberonExists"));
+    } else lines.push(tr("seeNothing"));
+    for (const l of me.lady || []) lines.push(tr("ladySaw", { seat: seatName(l.seat), team: tr(l.team) }));
+    return `<section class="ww-card av-role ${evil ? "is-evil" : "is-good"}">
+      <h2>${esc(tr("myRole"))} · ${esc(seatName(me.seat))}</h2>
+      <p class="av-role-icon">${ROLES[r].icon}</p>
+      <p class="big"><b>${esc(tr("youAre", { icon: "", role: roleName(r) }))}</b> <span class="${evil ? "bad" : "av-good"}">（${esc(tr(evil ? "teamEvil" : "teamGood"))}）</span></p>
+      ${lines.map((l) => `<p class="av-know">${esc(l)}</p>`).join("")}
+      <div class="ww-btns"><button class="ww-b sec" type="button" data-act="hideRole">${esc(tr("tapHide"))}</button></div>
+    </section>`;
+  }
+  const seatGrid = (opts) =>
+    `<div class="ww-grid">${V.seats.map((s) => {
+      const o = opts(s.seat) || {};
+      return `<button type="button" class="ww-seat${o.cls ? " " + o.cls : ""}" ${o.attrs || ""}${o.disabled ? " disabled" : ""}><span class="no">${s.seat + 1}</span><span class="rl">${esc(o.label ?? s.name)}</span>${o.tag ? `<span class="tags">${o.tag}</span>` : ""}</button>`;
+    }).join("")}</div>`;
+  const tagsOf = (i) => {
+    const st = V.state;
+    return [i === st.leader && V.status === "playing" ? "👑" : "", st.lady === i && V.status === "playing" ? "🌊" : "", V.me.seat === i ? "🙋" : ""].join("");
+  };
+
+  function gameHtml() {
+    const st = V.state;
+    const me = V.me;
+    const n = V.n;
+    let main = "";
+    if (V.status === "over") main = overHtml();
+    else if (st.phase === "team") {
+      const size = st.sizes[st.quest];
+      if (st.leader === me.seat) {
+        const key = `${st.quest}-${st.history.length}`;
+        if (ui.pickKey !== key) { ui.pickKey = key; ui.pick = []; }
+        main = `<section class="ww-card"><h2>${esc(tr("pickTeam", { n: size }))}</h2>
+          ${seatGrid((i) => ({ cls: ui.pick.includes(i) ? "sel" : "", attrs: `data-act="pick" data-seat="${i}"`, tag: tagsOf(i) }))}
+          <p class="hint">${esc(tr("picked", { k: ui.pick.length, n: size }))}</p>
+          <div class="ww-btns"><button class="ww-b green" type="button" data-act="propose"${ui.pick.length !== size || busy ? " disabled" : ""}>${esc(tr("propose"))}</button></div></section>`;
+      } else {
+        main = `<section class="ww-card"><p class="av-wait">⏳ ${esc(tr("waitTeam", { s: seatName(st.leader), n: size }))}</p>
+          ${seatGrid((i) => ({ disabled: true, tag: tagsOf(i) }))}</section>`;
+      }
+    } else if (st.phase === "vote") {
+      const mine = me.vote;
+      main = `<section class="ww-card"><h2>${esc(tr("team", { list: list(st.team) }))}</h2>
+        ${seatGrid((i) => ({ disabled: true, cls: st.team.includes(i) ? "sel" : "dim", tag: tagsOf(i) + (V.voted.includes(i) ? "✔️" : "") }))}
+        <p>${esc(tr("voteNow"))}</p>
+        <div class="ww-btns"><button class="ww-b green${mine === true ? " av-on" : ""}" type="button" data-act="vote" data-arg="1"${busy ? " disabled" : ""}>${esc(tr("approve"))}</button><button class="ww-b red${mine === false ? " av-on" : ""}" type="button" data-act="vote" data-arg="0"${busy ? " disabled" : ""}>${esc(tr("reject"))}</button></div>
+        ${mine != null ? `<p class="hint">${esc(tr("yourVote", { v: tr(mine ? "approve" : "reject") }))}</p>` : ""}
+        <p class="hint">${esc(tr("votedN", { k: V.voted.length, n }))}</p></section>`;
+    } else if (st.phase === "quest") {
+      const onTeam = st.team.includes(me.seat);
+      const good = ROLES[me.role].team === "good";
+      main = `<section class="ww-card"><h2>${esc(tr("team", { list: list(st.team) }))}</h2>
+        ${onTeam && me.card == null ? `<p>${esc(tr("questNow"))}</p>
+          <div class="ww-btns av-pick"><button class="ww-b green" type="button" data-act="card" data-arg="1"${busy ? " disabled" : ""}>${esc(tr("success"))}</button><button class="ww-b red" type="button" data-act="card" data-arg="0"${good || busy ? " disabled" : ""}>${esc(tr("fail"))}</button></div>
+          ${good ? `<p class="hint">${esc(tr("goodOnly"))}</p>` : ""}`
+          : onTeam ? `<p class="av-wait">✅ ${esc(tr("played"))}</p>` : ""}
+        <p class="hint">${esc(tr("waitQuest", { k: V.played, n: st.team.length }))}</p></section>`;
+    } else if (st.phase === "lady") {
+      main = st.lady === me.seat
+        ? `<section class="ww-card"><h2>${esc(tr("ladyNow"))}</h2>
+            ${seatGrid((i) => ({ disabled: (st.ladyUsed || []).includes(i) || i === me.seat, attrs: `data-act="ladyPick" data-seat="${i}"`, tag: tagsOf(i) }))}</section>`
+        : `<section class="ww-card"><p class="av-wait">⏳ ${esc(tr("waitLady", { s: seatName(st.lady) }))}</p></section>`;
+    } else if (st.phase === "assassin") {
+      main = me.role === "assassin"
+        ? `<section class="ww-card"><h2>${esc(tr("assassinNow"))}</h2>
+            ${seatGrid((i) => ({ disabled: i === me.seat, attrs: `data-act="stab" data-seat="${i}"`, tag: tagsOf(i) }))}</section>`
+        : `<section class="ww-card"><p class="av-wait">⏳ ${esc(tr("waitAssassin"))}</p></section>`;
+    }
+    return boardHtml() + main + lastHtml() + (V.status === "over" ? "" : roleHtml());
+  }
+  // The latest vote and quest, so everyone sees how it went.
+  function lastHtml() {
+    const st = V.state;
+    const h = st.history[st.history.length - 1];
+    const r = st.results[st.results.length - 1];
+    if (!h && !r) return "";
+    const out = [];
+    if (r) out.push(`<p class="${r.ok ? "av-good" : "bad"}"><b>${esc(tr("lastQuest", { q: r.quest + 1, res: tr(r.ok ? "qOk" : "qBad"), f: r.fails }))}</b></p>`);
+    if (h) out.push(`<p><b>${esc(tr("lastVote", { who: seatName(h.leader), team: list(h.team), res: tr(h.ok ? "passed" : "rejected") }))}</b></p>
+      <p class="hint">${esc(tr("yesList", { list: list(h.yes) }))}<br>${esc(tr("noList", { list: list(h.no) }))}</p>`);
+    return `<section class="ww-card">${out.join("")}</section>`;
+  }
+  function overHtml() {
+    const st = V.state;
+    const why = st.why === "quests" && st.winner === "evil" ? tr("evilWhyQuests") : tr("why_" + st.why, { s: st.target != null ? seatName(st.target) : "" });
+    const roles = V.seats.map((s) => {
+      const r = s.role && ROLES[s.role];
+      return `<li class="av-li"><span class="av-li-no">${s.seat + 1}</span><b>${esc(s.name)}</b> <span class="${r && r.team === "evil" ? "bad" : "av-good"}">${r ? r.icon + " " + esc(roleName(s.role)) : ""}</span></li>`;
+    }).join("");
+    return `<section class="ww-card av-over ${st.winner === "evil" ? "is-evil" : "is-good"}">
+      <h2>${esc(tr(st.winner === "evil" ? "winEvil" : "winGood"))}</h2>
+      <p>${esc(why)}</p>
+      <p class="hint">${esc(tr("allRoles"))}</p>
+      <ol class="av-list">${roles}</ol>
+      ${"scoreId" in st ? (st.scoreId ? `<div class="ww-btns"><a class="ww-b sec av-link" href="score.html?game=avalon#records">${esc(tr("recSaved"))}</a></div>` : `<p class="hint">${esc(tr("recFailed"))}</p>`) : ""}
+      ${V.host ? `<div class="ww-btns"><button class="ww-b green" type="button" data-act="restart"${busy ? " disabled" : ""}>${esc(tr("again"))}</button></div>
+        <div class="ww-btns"><button class="ww-b sec" type="button" data-act="close">${esc(tr("close"))}</button></div>`
+        : `<p class="av-wait">⏳ ${esc(tr("waitAgain"))}</p><div class="ww-btns"><button class="ww-b sec" type="button" data-act="leave">${esc(tr("leave"))}</button></div>`}
+    </section>`;
+  }
+  function logHtml() {
+    const st = V.state;
+    const rows = [];
+    let r = 0;
+    let l = 0;
+    st.history.forEach((h) => {
+      rows.push(`<li>${esc(tr("logVote", { q: h.quest + 1, s: seatName(h.leader), team: list(h.team), res: tr(h.ok ? "passed" : "rejected") }))}<br><small>${esc(tr("yesList", { list: list(h.yes) }))} · ${esc(tr("noList", { list: list(h.no) }))}</small></li>`);
+      if (h.ok) {
+        const res = st.results[r];
+        if (res && res.quest === h.quest) {
+          rows.push(`<li class="${res.ok ? "av-good" : "bad"}"><b>${esc(tr("logQuest", { q: res.quest + 1, res: tr(res.ok ? "qOk" : "qBad"), f: res.fails }))}</b></li>`);
+          r++;
+          while (st.ladyLog && st.ladyLog[l] && st.ladyLog[l].after === res.quest) {
+            rows.push(`<li>${esc(tr("logLady", { a: seatName(st.ladyLog[l].from), b: seatName(st.ladyLog[l].to) }))}</li>`);
+            l++;
+          }
+        }
+      }
+    });
+    return `<section class="ww-card"><ol class="ww-log av-log">${rows.join("") || `<li class="hint">${esc(tr("logEmpty"))}</li>`}</ol></section>`;
+  }
+
+  // ---------- actions ----------
+  const nameValue = () => {
+    const el = $("av-name");
+    const v = el ? el.value.trim() : "";
+    if (v) store.set(NAME_KEY, v);
+    return v;
+  };
+  async function create() {
+    const name = nameValue();
+    if (!name) return void ((msg = { text: tr("needName"), ok: false }), render());
+    busy = true;
+    msg = null;
+    render();
+    try {
+      const c = await HVLoans.avRoomCreate(name, DEFAULT_SETTINGS);
+      setCode(c);
+      V = null;
+      busy = false;
+      await refresh();
+    } catch (e) {
+      busy = false;
+      msg = { text: errText(e), ok: false };
+    }
+    render();
+  }
+  async function join(c) {
+    const name = nameValue();
+    if (!name) return void ((msg = { text: tr("needName"), ok: false }), render());
+    if (!/^\d{4}$/.test(c || "")) return void ((msg = { text: tr("needCode"), ok: false }), render());
+    setCode(c);
+    ui.gone = false;
+    await act("join", { name });
+    if (!V) await refresh();
+  }
+  async function copyShare() {
+    const url = `${location.origin}${location.pathname}?room=${V.code}`;
+    const text = tr("shareText", { code: V.code, url });
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const t = document.createElement("textarea");
+      t.value = text;
+      document.body.appendChild(t);
+      t.select();
+      try { document.execCommand("copy"); } catch {}
+      t.remove();
+    }
+    msg = { text: tr("copied"), ok: true };
+    render();
+  }
+
+  $("app").addEventListener("click", (e) => {
+    const b = e.target.closest("button, [data-act]");
+    if (!b || b.disabled) return;
+    if (b.dataset.tab) { ui.tab = b.dataset.tab; return render(); }
+    const a = b.dataset.act;
+    const seat = b.dataset.seat != null ? Number(b.dataset.seat) : null;
+    const set = (V && V.settings) || DEFAULT_SETTINGS;
+    switch (a) {
+      case "create": return create();
+      case "joinCode": return join(($("av-code") || {}).value?.trim());
+      case "rejoin": return join(b.dataset.code);
+      case "join": return join(code);
+      case "home": setCode(null); V = null; ui.gone = false; msg = null; return render();
+      case "share": return copyShare();
+      case "move": return act("move", { seat, dir: Number(b.dataset.dir) });
+      case "kick": {
+        const s = V.seats.find((x) => x.seat === seat);
+        if (s && confirm(tr("kickAsk", { name: s.name }))) act("kick", { seat });
+        return;
+      }
+      case "leave":
+        if (confirm(tr("leaveAsk"))) act("leave").then(() => { setCode(null); V = null; render(); });
+        return;
+      case "close":
+        if (confirm(tr("closeAsk"))) act("close");
+        return;
+      case "role": {
+        const r = b.dataset.arg;
+        const roles = set.roles.includes(r) ? set.roles.filter((x) => x !== r) : [...set.roles, r];
+        return act("settings", { roles, lady: set.lady });
+      }
+      case "lady": return act("settings", { roles: set.roles, lady: b.dataset.arg === "1" });
+      case "start": ui.showRole = false; ui.tab = "game"; return act("start");
+      case "restart": ui.showRole = false; return act("restart");
+      case "showRole": ui.showRole = true; return render();
+      case "hideRole": ui.showRole = false; return render();
+      case "pick": {
+        const size = V.state.sizes[V.state.quest];
+        if (ui.pick.includes(seat)) ui.pick = ui.pick.filter((x) => x !== seat);
+        else if (ui.pick.length < size) ui.pick = [...ui.pick, seat];
+        return render();
+      }
+      case "propose": return act("propose", { team: ui.pick });
+      case "vote": return act("vote", { approve: b.dataset.arg === "1" });
+      case "card": return act("quest", { success: b.dataset.arg === "1" });
+      case "ladyPick": return act("lady", { seat });
+      case "stab": return act("assassin", { seat });
+    }
+  });
+  $("app").addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" || !e.target.matches("#av-code, #av-name")) return;
+    e.preventDefault();
+    if ($("av-code") && $("av-code").value.trim()) join($("av-code").value.trim());
+  });
+  $("lang-toggle").addEventListener("click", () => HVI18n.toggle());
+  if (window.HVI18n) HVI18n.onChange(render);
+
+  // ---------- start ----------
+  render();
+  if (window.HVLoans && HVLoans.enabled && HVLoans.userId) {
+    if (!store.get(NAME_KEY))
+      HVLoans.profile(HVLoans.userId).then((p) => {
+        if (p && p.name && !store.get(NAME_KEY)) {
+          store.set(NAME_KEY, p.name);
+          if ($("av-name") && !$("av-name").value) $("av-name").value = p.name;
+        }
+      }, () => {});
+    if (code) refresh();
+    poll();
+  }
+})();

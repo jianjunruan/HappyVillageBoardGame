@@ -54,6 +54,9 @@
   const STR = {
     zh: {
       title: "阿瓦隆法官",
+      roomTitle: "各用各的手机？",
+      roomHint: "开一个房间，每人用自己的账号在自己手机上加入：自动发身份，组队、投票、出任务牌都在自己手机上，不用传手机。",
+      roomOpen: "去开房 →",
       back: "← 返回桌游",
       toggle: "EN",
       toggleLabel: "Switch to English",
@@ -216,6 +219,9 @@
     },
     en: {
       title: "Avalon judge",
+      roomTitle: "Everyone on their own phone?",
+      roomHint: "Open a room and everyone joins on their own phone and account: roles are dealt automatically, and teams, votes and quest cards are all on your own phone. No passing the phone around.",
+      roomOpen: "Open a room →",
       back: "← Back to games",
       toggle: "中文",
       toggleLabel: "切换到中文",
@@ -611,7 +617,8 @@
       <p class="hint">${esc(tr("names"))}</p>
       <div class="av-names">${names}</div>
       <div class="ww-btns"><button class="ww-b" type="button" data-act="deal"${err ? " disabled" : ""}>${esc(tr("deal"))}</button></div>
-    </section>`;
+    </section>
+    <section class="ww-card"><h2>🌐 ${esc(tr("roomTitle"))}</h2><p class="hint">${esc(tr("roomHint"))}</p><div class="ww-btns"><a class="ww-b sec av-link" href="avalon-room.html">${esc(tr("roomOpen"))}</a></div></section>`;
   }
 
   // The quest track, the rejection track, the leader and the Lady.
