@@ -159,3 +159,12 @@
 .av-forcecard { border-color: #ff8a3d; }
 .av-car.force { background: rgba(255, 138, 61, 0.15); color: #ffb27a; border: 1px solid #ff8a3d; }
 .av-vrow.force { background: rgba(255, 138, 61, 0.1); color: #ffb27a; }
+/* Avalon rooms: 板子 (setups) and 石中剑 (Excalibur) */
+.av-boards { display: grid; gap: 8px; }
+.av-board-chip { display: grid; gap: 2px; text-align: left; padding: 8px 12px; border-radius: 12px; }
+.av-board-chip small { font-weight: 400; opacity: 0.8; font-size: 12px; }
+.av-stage.is-excalGive, .av-stage.is-excalUse, .av-table.is-excalGive, .av-table.is-excalUse { --c: #e0c068; }
+.av-excalcard { border-color: #e0c068; }
+.av-excal-log { color: #e0c068; }
+.av-steps { flex-wrap: wrap; }
+.av-steps.many li { flex: 1 0 30%; }

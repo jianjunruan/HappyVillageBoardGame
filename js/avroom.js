@@ -28,8 +28,20 @@
     minion: { team: "evil", icon: "😈", zh: "莫德雷德的爪牙", en: "Minion of Mordred" },
   };
   const OPTIONAL = ["merlin", "percival", "morgana", "mordred", "oberon"]; // 刺客 comes with 梅林
-  const EVIL_COUNT = { 5: 2, 6: 2, 7: 3, 8: 3, 9: 3, 10: 4 };
-  const DEFAULT_SETTINGS = { roles: ["merlin", "percival", "morgana"], lady: false };
+  const EVIL_COUNT = { 5: 2, 6: 2, 7: 3, 8: 3, 9: 3, 10: 4, 11: 4, 12: 5 };
+  // 板子: one tap sets the roles, the Lady and Excalibur for the player count (remaining seats are 忠臣 / 爪牙).
+  const STD_ROLES = { 5: ["merlin", "percival", "morgana"], 6: ["merlin", "percival", "morgana"], 7: ["merlin", "percival", "morgana", "oberon"],
+    8: ["merlin", "percival", "morgana"], 9: ["merlin", "percival", "morgana", "mordred"], 10: ["merlin", "percival", "morgana", "mordred", "oberon"],
+    11: ["merlin", "percival", "morgana", "mordred", "oberon"], 12: ["merlin", "percival", "morgana", "mordred", "oberon"] };
+  const boardsFor = (n) => {
+    const k = Math.min(12, Math.max(5, n));
+    return [
+      { id: "basic", roles: ["merlin"], lady: false, excal: false },
+      { id: "std", roles: STD_ROLES[k], lady: k >= 8, excal: false },
+      { id: "adv", roles: STD_ROLES[k], lady: true, excal: true },
+    ];
+  };
+  const DEFAULT_SETTINGS = { roles: ["merlin", "percival", "morgana"], lady: false, excal: false };
 
   const STR = {
     zh: {
@@ -54,7 +66,7 @@
       share: "📋 复制邀请链接",
       copied: "✓ 已复制，发到群里，大家点开就能加入",
       shareText: "来玩阿瓦隆！房间号 {code}：{url}",
-      players: "玩家 {n} 人（5–10 人才能开始）",
+      players: "玩家 {n} 人（5–12 人才能开始）",
       sides: "好人 {g} · 坏人 {e}",
       you: "我",
       host: "房主",
@@ -71,6 +83,16 @@
       lady: "湖中仙女",
       ladyOn: "🌊 用湖中仙女",
       ladyOff: "不用",
+      excal: "石中剑",
+      excalOn: "🗡️ 用石中剑",
+      excalHint: "每次车队出发前，队长把石中剑交给队伍里的另一名队员；大家出完任务牌后，持剑的人可以选一名其他队员翻转他的牌（成功↔失败），只有持剑的人看到那张牌原来是什么。谁对谁用了剑大家都看得到。",
+      boards: "选板子（按现在 {n} 人自动配好）",
+      boardsHint: "点一个板子就自动配好角色、湖中仙女和石中剑；之后也可以再单独改。人数变了要重新点一下。",
+      board_basic: "🌱 新手板",
+      board_std: "⭐ 标准板",
+      board_adv: "🏆 进阶板（+湖中仙女 +石中剑）",
+      boardSides: "{g} 好 {e} 坏",
+      big12: "11–12 人是民间扩展：7 好人，4 / 5 坏人；任务人数 3-4-5-6-6，第 4 个任务要 2 张失败。",
       ladyHint: "第 2、3、4 个任务后，拿湖中仙女的人查验一名玩家的阵营，然后把湖中仙女交给他。",
       tooMany: "特殊角色太多：{n} 人局只有 {g} 个好人、{e} 个坏人。",
       start: "▶︎ 开始游戏（发身份）",
@@ -100,6 +122,7 @@
       oberonAlone: "你是坏人，但不认识其他坏人，他们也不认识你。",
       seeNothing: "你没有额外信息。",
       ladySaw: "🌊 湖中仙女查验：{seat} 是{team}",
+      excalSaw: "🗡️ 第 {q} 个任务你用石中剑翻了 {seat} 的牌：他原来出的是「{card}」",
       good: "好人",
       evil: "坏人",
       questTrack: "任务",
@@ -123,6 +146,8 @@
       st_draft: "🚗 提前车",
       st_vote: "🗳️ 正式投票",
       st_quest: "⚔️ 执行任务",
+      st_excalGive: "🗡️ 交石中剑",
+      st_excalUse: "🗡️ 石中剑",
       st_lady: "🌊 湖中仙女",
       st_assassin: "🗡️ 刺杀梅林",
       stSub_team: "{s} 正在选队员",
@@ -138,6 +163,16 @@
       stSub_draft: "{s} 发了提前车，大家讨论中（还不是投票）",
       stSub_vote: "所有人投赞成或反对，投完才公开",
       stSub_quest: "队员暗出任务牌",
+      stSub_excalGive: "{s} 把石中剑交给一名其他队员",
+      stSub_excalUse: "任务牌都出完了：{s} 决定要不要用石中剑翻一张牌",
+      excalGiveNow: "车队出发！把 🗡️ 石中剑交给一名其他队员（不能给自己）",
+      excalGiveWait: "等待 👑 {s} 把石中剑交给一名队员…",
+      excalUseNow: "任务牌都出完了。你拿着 🗡️ 石中剑：可以选一名其他队员，翻转他的牌（成功↔失败），只有你会看到原来是什么。",
+      excalUseWait: "任务牌都出完了，等待 🗡️ {s} 决定要不要用石中剑…",
+      excalPick: "🗡️ 翻 {s} 的牌",
+      excalSkip: "不用石中剑",
+      excalPickFirst: "先点一名队员，或者选「不用石中剑」。",
+      swordHolder: "🗡️ 石中剑：{s}",
       stSub_lady: "{s} 正在查验一名玩家的阵营",
       stSub_assassin: "刺客正在找出梅林",
       logDrafts: "（提前车 {n} 版）",
@@ -205,6 +240,8 @@
       logVote: "第 {q} 个任务 · 👑 {s} 组队 {team}",
       logQuest: "📜 第 {q} 个任务{res}：{f} 张失败",
       logLady: "🌊 {a} 用湖中仙女查验了 {b}",
+      logExcal: "🗡️ {a} 用石中剑翻了 {b} 的牌",
+      logExcalNo: "🗡️ {a} 拿着石中剑，没有用",
       seat: "{n}号",
       none: "无",
       errNet: "网络出错：{msg}",
@@ -213,9 +250,9 @@
       e_HVA03: "刚才开房的人太多，请一分钟后再试。",
       e_HVA04: "没有这个房间。",
       e_HVA05: "游戏已经开始或已经结束，现在不能这样做。",
-      e_HVA06: "房间满了（最多 10 人）。",
+      e_HVA06: "房间满了（最多 12 人）。",
       e_HVA07: "只有房主能这样做。",
-      e_HVA09: "要 5–10 人才能开始。",
+      e_HVA09: "要 5–12 人才能开始。",
       e_HVA10: "特殊角色太多了。",
       e_HVA11: "你不在这个房间里。",
       e_HVA12: "还没轮到你。",
@@ -250,7 +287,7 @@
       share: "📋 Copy invite link",
       copied: "✓ Copied: send it to the group, everyone taps it to join",
       shareText: "Let's play Avalon! Room {code}: {url}",
-      players: "{n} players (5–10 to start)",
+      players: "{n} players (5–12 to start)",
       sides: "Good {g} · Evil {e}",
       you: "me",
       host: "host",
@@ -267,6 +304,16 @@
       lady: "Lady of the Lake",
       ladyOn: "🌊 Use the Lady",
       ladyOff: "No",
+      excal: "Excalibur",
+      excalOn: "🗡️ Use Excalibur",
+      excalHint: "When a team sets off, the leader gives Excalibur to another team member; once all cards are played its holder may flip one other member's card (success ↔ fail), and only they see what it was. Who used it on whom is public.",
+      boards: "Pick a setup (for the {n} players now)",
+      boardsHint: "A setup sets the roles, the Lady and Excalibur in one tap; you can still change them after. Tap again if the player count changes.",
+      board_basic: "🌱 Beginner",
+      board_std: "⭐ Standard",
+      board_adv: "🏆 Advanced (+Lady +Excalibur)",
+      boardSides: "{g} good, {e} evil",
+      big12: "11–12 players is a fan extension: 7 good, 4 / 5 evil; quests 3-4-5-6-6, the 4th needs 2 fails.",
       ladyHint: "After quests 2, 3 and 4, whoever holds the Lady checks one player's side, then hands the Lady to them.",
       tooMany: "Too many special roles: {n} players means {g} good and {e} evil.",
       start: "▶︎ Start (deal roles)",
@@ -296,6 +343,7 @@
       oberonAlone: "You are evil but don't know the others, and they don't know you.",
       seeNothing: "You know nothing more.",
       ladySaw: "🌊 Lady of the Lake: {seat} is {team}",
+      excalSaw: "🗡️ Quest {q}: you flipped {seat}'s card with Excalibur; it was \"{card}\"",
       good: "good",
       evil: "evil",
       questTrack: "Quests",
@@ -319,6 +367,8 @@
       st_draft: "🚗 Draft team",
       st_vote: "🗳️ Vote",
       st_quest: "⚔️ Quest",
+      st_excalGive: "🗡️ Give Excalibur",
+      st_excalUse: "🗡️ Excalibur",
       st_lady: "🌊 Lady of the Lake",
       st_assassin: "🗡️ Find Merlin",
       stSub_team: "{s} is picking the team",
@@ -334,6 +384,16 @@
       stSub_draft: "{s} showed a draft team; talk it over (not the vote yet)",
       stSub_vote: "Everyone approves or rejects; shown once all have voted",
       stSub_quest: "The team plays quest cards in secret",
+      stSub_excalGive: "{s} gives Excalibur to another team member",
+      stSub_excalUse: "All cards are in: {s} decides whether to flip one with Excalibur",
+      excalGiveNow: "The team sets off! Give 🗡️ Excalibur to another team member (not yourself)",
+      excalGiveWait: "Waiting for 👑 {s} to give Excalibur to a team member…",
+      excalUseNow: "All cards are in. You hold 🗡️ Excalibur: you may flip one other team member's card (success ↔ fail); only you see what it was.",
+      excalUseWait: "All cards are in; waiting for 🗡️ {s} to decide on Excalibur…",
+      excalPick: "🗡️ Flip {s}'s card",
+      excalSkip: "Don't use Excalibur",
+      excalPickFirst: "Tap a team member first, or choose not to use it.",
+      swordHolder: "🗡️ Excalibur: {s}",
       stSub_lady: "{s} is checking a player's side",
       stSub_assassin: "The Assassin is looking for Merlin",
       logDrafts: "({n} draft versions)",
@@ -401,6 +461,8 @@
       logVote: "Quest {q} · 👑 {s} picked {team}",
       logQuest: "📜 Quest {q} {res}: {f} fail cards",
       logLady: "🌊 {a} checked {b} with the Lady",
+      logExcal: "🗡️ {a} flipped {b}'s card with Excalibur",
+      logExcalNo: "🗡️ {a} held Excalibur and didn't use it",
       seat: "#{n}",
       none: "none",
       errNet: "Network error: {msg}",
@@ -409,9 +471,9 @@
       e_HVA03: "Too many rooms opened just now; try again in a minute.",
       e_HVA04: "No such room.",
       e_HVA05: "The game has started or ended; you can't do that now.",
-      e_HVA06: "The room is full (10 players).",
+      e_HVA06: "The room is full (12 players).",
       e_HVA07: "Only the host can do that.",
-      e_HVA09: "5–10 players are needed.",
+      e_HVA09: "5–12 players are needed.",
       e_HVA10: "Too many special roles.",
       e_HVA11: "You are not in this room.",
       e_HVA12: "It's not your turn.",
@@ -438,7 +500,7 @@
   let msg = null; // { text, ok }
   let busy = false;
   const ui = { tab: "game", showRole: false, pick: [], pickKey: "", gone: false, as: null, ask: undefined };
-  const GAME_MOVES = ["draft", "propose", "vote", "quest", "lady", "assassin"];
+  const GAME_MOVES = ["draft", "propose", "vote", "quest", "lady", "assassin", "excalGive", "excal"];
   const store = {
     get: (k) => { try { return localStorage.getItem(k) || ""; } catch { return ""; } },
     set: (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch {} },
@@ -627,6 +689,10 @@
         ${host ? `<span class="av-li-act"><button class="ww-chip" type="button" data-act="move" data-seat="${s.seat}" data-dir="-1"${s.seat === 0 ? " disabled" : ""} aria-label="↑">${tr("up")}</button><button class="ww-chip" type="button" data-act="move" data-seat="${s.seat}" data-dir="1"${s.seat === n - 1 ? " disabled" : ""} aria-label="↓">${tr("down")}</button>${s.self ? "" : `<button class="ww-chip" type="button" data-act="kick" data-seat="${s.seat}">${esc(tr("kick"))}</button>`}</span>` : ""}
       </li>`).join("");
     const chip = (on, a, arg, label) => `<button type="button" class="ww-chip${on ? " on" : ""}" data-act="${a}" data-arg="${esc(arg)}"${host ? "" : " disabled"}>${label}</button>`;
+    const k = Math.min(12, Math.max(5, n));
+    const same = (b) => b.lady === !!set.lady && b.excal === !!set.excal && b.roles.length === roles.length && b.roles.every((r) => roles.includes(r));
+    const boards = boardsFor(n).map((b) => `<button type="button" class="ww-chip av-board-chip${same(b) ? " on" : ""}" data-act="board" data-arg="${b.id}"${host ? "" : " disabled"}>
+        <b>${esc(tr("board_" + b.id))}</b><small>${esc(b.roles.map((r) => roleName(r)).concat(b.roles.includes("merlin") ? [roleName("assassin")] : []).join("、"))}</small></button>`).join("");
     return `<section class="ww-card av-roomcard">
       <p class="hint">${esc(tr("room"))}</p>
       <p class="av-code">${esc(V.code)}</p>
@@ -636,7 +702,14 @@
       <h2>${esc(tr("players", { n }))}</h2>
       ${EVIL_COUNT[n] ? `<p class="ww-counts">${esc(tr("sides", { g: n - EVIL_COUNT[n], e: EVIL_COUNT[n] }))}</p>` : ""}
       <ol class="av-list">${seats}</ol>
-      ${V.admin ? `<div class="ww-btns"><button class="ww-b purple" type="button" data-act="addBot"${n >= 10 || busy ? " disabled" : ""}>${esc(tr("addBot"))}</button></div><p class="hint">${esc(tr("botHint"))}</p>` : ""}
+      ${V.admin ? `<div class="ww-btns"><button class="ww-b purple" type="button" data-act="addBot"${n >= 12 || busy ? " disabled" : ""}>${esc(tr("addBot"))}</button></div><p class="hint">${esc(tr("botHint"))}</p>` : ""}
+    </section>
+    <section class="ww-card">
+      <h2>${esc(tr("boards", { n: k }))}</h2>
+      <p class="ww-counts">${esc(tr("boardSides", { g: k - EVIL_COUNT[k], e: EVIL_COUNT[k] }))}</p>
+      <div class="av-boards">${boards}</div>
+      <p class="hint">${esc(tr("boardsHint"))}</p>
+      ${k >= 11 ? `<p class="hint">${esc(tr("big12"))}</p>` : ""}
     </section>
     <section class="ww-card">
       <p class="hint">${esc(tr("roles"))}</p>
@@ -646,7 +719,10 @@
       <p class="hint">${esc(tr("lady"))}</p>
       <div class="ww-palette">${chip(set.lady, "lady", "1", esc(tr("ladyOn")))}${chip(!set.lady, "lady", "0", esc(tr("ladyOff")))}</div>
       <p class="hint">${esc(tr("ladyHint"))}</p>
-      ${host ? `<div class="ww-btns"><button class="ww-b green" type="button" data-act="start"${n < 5 || n > 10 || err || busy ? " disabled" : ""}>${esc(tr("start"))}</button></div>`
+      <p class="hint">${esc(tr("excal"))}</p>
+      <div class="ww-palette">${chip(set.excal, "excal", "1", esc(tr("excalOn")))}${chip(!set.excal, "excal", "0", esc(tr("ladyOff")))}</div>
+      <p class="hint">${esc(tr("excalHint"))}</p>
+      ${host ? `<div class="ww-btns"><button class="ww-b green" type="button" data-act="start"${n < 5 || n > 12 || err || busy ? " disabled" : ""}>${esc(tr("start"))}</button></div>`
         : `<p class="av-wait">⏳ ${esc(tr("waitHost"))}</p>`}
       <div class="ww-btns">${host ? `<button class="ww-b sec" type="button" data-act="close">${esc(tr("close"))}</button>` : ""}<button class="ww-b sec" type="button" data-act="leave">${esc(tr("leave"))}</button></div>
     </section>`;
@@ -666,7 +742,7 @@
     return `<section class="ww-card av-board">
       <div class="av-track"><span class="av-lbl">${esc(tr("questTrack"))}</span>${q}</div>
       <div class="av-track"><span class="av-lbl">${esc(tr("rejectTrack"))}</span>${rj}</div>
-      ${V.status === "playing" ? `<p class="av-who">👑 ${esc(tr("leader"))}：<b>${esc(seatName(st.leader))}</b>${st.lady != null ? ` · ${esc(tr("ladyHolder", { s: seatName(st.lady) }))}` : ""}</p>` : ""}
+      ${V.status === "playing" ? `<p class="av-who">👑 ${esc(tr("leader"))}：<b>${esc(seatName(st.leader))}</b>${st.lady != null ? ` · ${esc(tr("ladyHolder", { s: seatName(st.lady) }))}` : ""}${st.sword != null && ["quest", "excalUse"].includes(st.phase) ? ` · ${esc(tr("swordHolder", { s: seatName(st.sword) }))}` : ""}</p>` : ""}
     </section>`;
   }
   // My role: hidden until tapped, so a neighbour can't read it off the screen.
@@ -688,7 +764,10 @@
       lines.push(seats.length ? tr("seeMates", { list: list(seats) }) : tr("seeMatesNone"));
       if ((V.settings.roles || []).includes("oberon")) lines.push(tr("oberonExists"));
     } else lines.push(tr("seeNothing"));
-    for (const l of me.lady || []) lines.push(tr("ladySaw", { seat: seatName(l.seat), team: tr(l.team) }));
+    for (const l of me.lady || []) {
+      if (l.kind === "excal") lines.push(tr("excalSaw", { q: l.quest + 1, seat: seatName(l.seat), card: tr(l.card ? "success" : "fail") }));
+      else lines.push(tr("ladySaw", { seat: seatName(l.seat), team: tr(l.team) }));
+    }
     return `<section class="ww-card av-role ${evil ? "is-evil" : "is-good"}">
       <h2>${esc(tr("myRole"))} · ${esc(seatName(me.seat))}</h2>
       <p class="av-role-icon">${ROLES[r].icon}</p>
@@ -709,7 +788,7 @@
     if (!V || V.status !== "playing") return [];
     const st = V.state;
     if (st.phase === "team") return st.leader === V.me.seat ? ui.pick : draftOf(st) || [];
-    return st.phase === "vote" || st.phase === "quest" ? st.team : [];
+    return ["vote", "quest", "excalGive", "excalUse"].includes(st.phase) ? st.team : [];
   }
   function seatGrid(opts) {
     const n = V.seats.length;
@@ -746,7 +825,7 @@
   }
   const tagsOf = (i) => {
     const st = V.state;
-    return [i === st.leader && V.status === "playing" ? "👑" : "", st.lady === i && V.status === "playing" ? "🌊" : "", V.me.seat === i ? "🙋" : ""].join("");
+    return [i === st.leader && V.status === "playing" ? "👑" : "", st.lady === i && V.status === "playing" ? "🌊" : "", st.sword === i && V.status === "playing" && ["quest", "excalUse"].includes(st.phase) ? "🗡️" : "", V.me.seat === i ? "🙋" : ""].join("");
   };
 
   // Where the round is, in big letters: 👑 队长选人 → 🚗 提前车 → 🗳️ 正式投票 → ⚔️ 执行任务 (→ 🌊 湖中仙女 / 🗡️ 刺杀梅林).
@@ -764,13 +843,14 @@
     if (V.status !== "playing") return "";
     const st = V.state;
     const cur = stageOf(st);
-    const at = STAGES.indexOf(cur);
-    const steps = cur === "force" ? ["force", "quest"] : [...STAGES, ...(cur === "lady" || cur === "assassin" ? [cur] : [])];
+    const base = st.excal ? ["team", "draft", "vote", "excalGive", "quest", "excalUse"] : STAGES;
+    const steps = cur === "force" ? ["force", ...(st.excal ? ["excalGive"] : []), "quest", ...(st.excal ? ["excalUse"] : [])] : [...base, ...(cur === "lady" || cur === "assassin" ? [cur] : [])];
+    const at = steps.indexOf(cur);
     return `<section class="av-stage is-${cur}" aria-live="polite">
       <p class="av-stage-q">${esc(tr("phQuest", { n: st.quest + 1 - (cur === "lady" ? 1 : 0) }))}${st.rejects ? ` · ${esc(tr("rejectsN", { n: st.rejects }))}` : ""}</p>
       <p class="av-stage-now">${esc(tr("st_" + cur))}</p>
-      <p class="av-stage-sub">${esc(tr("stSub_" + cur, { s: seatName(cur === "lady" ? st.lady : st.leader) }))}</p>
-      <ol class="av-steps">${steps.map((k, i) => `<li class="${k === cur ? "on" : at >= 0 && i < at ? "done" : ""}">${esc(tr("st_" + k))}</li>`).join("")}</ol>
+      <p class="av-stage-sub">${esc(tr("stSub_" + cur, { s: seatName(cur === "lady" ? st.lady : cur === "excalUse" ? st.sword : st.leader) }))}</p>
+      <ol class="av-steps${steps.length > 4 ? " many" : ""}">${steps.map((k, i) => `<li class="${k === cur ? "on" : at >= 0 && i < at ? "done" : ""}">${esc(tr("st_" + k))}</li>`).join("")}</ol>
     </section>`;
   }
   function gameHtml() {
@@ -838,6 +918,20 @@
           ${good ? `<p class="hint">${esc(tr("goodOnly"))}</p>` : ""}`
           : onTeam ? `<p class="av-voted ${me.card === false ? "no" : "yes"}">🔒 ${esc(tr("yourCard", { v: tr(me.card === false ? "fail" : "success") }))}</p><p class="av-wait">${esc(tr("played"))}</p>` : ""}
         <p class="hint">${esc(tr("waitQuest", { k: V.played, n: st.team.length }))}</p></section>`;
+    } else if (st.phase === "excalGive") {
+      main = st.leader === me.seat
+        ? `<section class="ww-card av-excalcard"><h2>${esc(tr("excalGiveNow"))}</h2>
+            ${seatGrid((i) => ({ disabled: !st.team.includes(i) || i === me.seat, cls: st.team.includes(i) ? "" : "dim", attrs: `data-act="excalGive" data-seat="${i}"`, tag: tagsOf(i) }))}</section>`
+        : `<section class="ww-card av-excalcard"><p class="av-wait">⏳ ${esc(tr("excalGiveWait", { s: seatName(st.leader) }))}</p></section>`;
+    } else if (st.phase === "excalUse") {
+      if (st.sword === me.seat) {
+        const t = ui.excal;
+        main = `<section class="ww-card av-excalcard"><h2>🗡️ ${esc(tr("st_excalUse").replace(/^🗡️\s*/, ""))}</h2>
+            <p class="av-draftnow">${esc(tr("excalUseNow"))}</p>
+            ${seatGrid((i) => ({ disabled: !st.team.includes(i) || i === me.seat, cls: i === t ? "sel" : st.team.includes(i) ? "" : "dim", attrs: `data-act="excalSel" data-seat="${i}"`, tag: tagsOf(i) }))}
+            <div class="ww-btns"><button class="ww-b red" type="button" data-act="excalUse"${t == null || busy ? " disabled" : ""}>${esc(t == null ? tr("excalPickFirst") : tr("excalPick", { s: seatName(t) }))}</button>
+              <button class="ww-b sec" type="button" data-act="excalNo"${busy ? " disabled" : ""}>${esc(tr("excalSkip"))}</button></div></section>`;
+      } else main = `<section class="ww-card av-excalcard"><p class="av-wait">⏳ ${esc(tr("excalUseWait", { s: seatName(st.sword) }))}</p></section>`;
     } else if (st.phase === "lady") {
       main = st.lady === me.seat
         ? `<section class="ww-card"><h2>${esc(tr("ladyNow"))}</h2>
@@ -859,6 +953,8 @@
     if (!h && !r) return "";
     const out = [];
     if (r) out.push(`<p class="${r.ok ? "av-good" : "bad"}"><b>${esc(tr("lastQuest", { q: r.quest + 1, res: tr(r.ok ? "qOk" : "qBad"), f: r.fails }))}</b></p>`);
+    const x = r && (st.excalLog || []).find((e) => e.quest === r.quest);
+    if (x) out.push(`<p class="av-excal-log">${esc(x.to != null ? tr("logExcal", { a: seatName(x.by), b: seatName(x.to) }) : tr("logExcalNo", { a: seatName(x.by) }))}</p>`);
     if (h) out.push(`<p><b>${esc(tr("lastVote", { who: seatName(h.leader), team: list(h.team) }))}</b> ${h.forced ? `<span class="av-car force">${esc(tr("forceTag"))}</span>` : carBadge(h.ok)}</p>${h.forced ? "" : voteRows(h)}`);
     return `<section class="ww-card">${out.join("")}</section>`;
   }
@@ -891,6 +987,9 @@
       if (h.ok) {
         const res = st.results[r];
         if (res && res.quest === h.quest) {
+          for (const x of (st.excalLog || []).filter((e) => e.quest === res.quest)) {
+            rows.push(`<li class="av-excal-log">${esc(x.to != null ? tr("logExcal", { a: seatName(x.by), b: seatName(x.to) }) : tr("logExcalNo", { a: seatName(x.by) }))}</li>`);
+          }
           rows.push(`<li class="${res.ok ? "av-good" : "bad"}"><b>${esc(tr("logQuest", { q: res.quest + 1, res: tr(res.ok ? "qOk" : "qBad"), f: res.fails }))}</b></li>`);
           r++;
           while (st.ladyLog && st.ladyLog[l] && st.ladyLog[l].after === res.quest) {
@@ -983,15 +1082,21 @@
       case "role": {
         const r = b.dataset.arg;
         const roles = set.roles.includes(r) ? set.roles.filter((x) => x !== r) : [...set.roles, r];
-        return act("settings", { roles, lady: set.lady });
+        return act("settings", { roles, lady: set.lady, excal: set.excal });
       }
-      case "lady": return act("settings", { roles: set.roles, lady: b.dataset.arg === "1" });
+      case "lady": return act("settings", { roles: set.roles, lady: b.dataset.arg === "1", excal: set.excal });
+      case "excal": return act("settings", { roles: set.roles, lady: set.lady, excal: b.dataset.arg === "1" });
+      case "board": {
+        const bd = boardsFor(V.n).find((x) => x.id === b.dataset.arg);
+        return bd && act("settings", { roles: bd.roles, lady: bd.lady, excal: bd.excal });
+      }
       case "start": ui.showRole = false; ui.tab = "game"; return act("start");
       case "restart": ui.showRole = false; return act("restart");
       case "addBot": return act("addBot");
       case "askAs": ui.ask = b.dataset.seat === "" ? null : Number(b.dataset.seat); return render();
       case "askNo": ui.ask = undefined; return render();
       case "askYes":
+        ui.excal = null;
         ui.as = ui.ask;
         ui.ask = undefined;
         ui.showRole = false;
@@ -1024,6 +1129,15 @@
         return act("quest", { success });
       }
       case "ladyPick": return act("lady", { seat });
+      case "excalGive": return act("excalGive", { seat });
+      case "excalSel": ui.excal = seat; return render();
+      case "excalUse": {
+        const t = ui.excal;
+        if (t == null || !confirm(tr("excalPick", { s: seatName(t) }) + "？")) return;
+        ui.excal = null;
+        return act("excal", { seat: t });
+      }
+      case "excalNo": ui.excal = null; return act("excal", {});
       case "stab": return act("assassin", { seat });
     }
   });
