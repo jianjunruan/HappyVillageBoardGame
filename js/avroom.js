@@ -50,7 +50,7 @@
     { id: "p12h", size: 12, roles: [...MPM, "mordred", "oberon", "hunzi"], tag: "hunzi" },
   ];
   const FORCE = ["round3", "round5", "game5", "game7"];
-  const DEFAULT_SETTINGS = { roles: MPM, lady: false, excal: false, board: "p5", size: 5, openVotes: true, prefs: false, randomLeader: true, force: "round3" };
+  const DEFAULT_SETTINGS = { roles: MPM, lady: false, excal: false, board: "p5", size: 5, openVotes: true, prefs: false, randomLeader: false, force: "round3" };
 
   const STR = {
     zh: {
@@ -842,7 +842,7 @@
       ${preset && !okN ? `<p class="bad">${esc(tr("sizeWrong", { k: size, n }))}</p>` : ""}
       ${err && okN ? `<p class="bad">${esc(err)}</p>` : ""}
       ${size === 2 ? `<p class="hint">${esc(tr("test2"))}</p>` : k >= 11 ? `<p class="hint">${esc(tr("big12"))}</p>` : ""}
-      <div class="av-sws">${sw("lady", !!set.lady)}${sw("excal", !!set.excal)}${sw("openVotes", set.openVotes !== false)}${sw("prefs", prefOn)}${sw("randomLeader", set.randomLeader !== false)}
+      <div class="av-sws">${sw("lady", !!set.lady)}${sw("excal", !!set.excal)}${sw("openVotes", set.openVotes !== false)}${sw("prefs", prefOn)}${sw("randomLeader", !!set.randomLeader)}
         <div class="av-sw av-sw-force"><span class="av-sw-txt"><b>${esc(tr("forceRule"))}</b><small>${esc(tr("forceHint_" + force))}</small></span>
           <div class="av-seg two">${FORCE.map((f) => `<button type="button" class="${force === f ? "on" : ""}" data-act="force" data-arg="${f}"${host ? "" : " disabled"}>${esc(tr("force_" + f))}</button>`).join("")}</div></div>
       </div>
@@ -1253,7 +1253,7 @@
       }
       case "sw": {
         const key = b.dataset.arg;
-        const on = key === "openVotes" || key === "randomLeader" ? set[key] !== false : !!set[key];
+        const on = key === "openVotes" ? set[key] !== false : !!set[key];
         return act("settings", { ...set, [key]: !on });
       }
       case "force": return act("settings", { ...set, force: b.dataset.arg });
