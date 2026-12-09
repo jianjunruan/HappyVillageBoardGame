@@ -642,11 +642,53 @@
       <div class="ww-btns"><button class="ww-b sec" type="button" data-act="hideRole">${esc(tr("tapHide"))}</button></div>
     </section>`;
   }
-  const seatGrid = (opts) =>
-    `<div class="ww-grid">${V.seats.map((s) => {
+  // The seats round a table, like sitting at it: seat 1 at the top, then clockwise. The team on the table right now
+  // (the leader's picks, the draft team 提前车, or the team voted on / on the quest) lights up, with a line from the
+  // leader to each of them. opts(seat) → { cls, attrs, disabled, label, tag } as for buttons.
+  const hue = (name) => {
+    let h = 2166136261;
+    for (const c of String(name)) h = Math.imul(h ^ c.codePointAt(0), 16777619) >>> 0;
+    return (h % 24) * 15; // 24 clearly different colours
+  };
+  function onTable() {
+    if (!V || V.status !== "playing") return [];
+    const st = V.state;
+    if (st.phase === "team") return st.leader === V.me.seat ? ui.pick : draftOf(st) || [];
+    return st.phase === "vote" || st.phase === "quest" ? st.team : [];
+  }
+  function seatGrid(opts) {
+    const n = V.seats.length;
+    const st = V.state || {};
+    const team = onTable();
+    const stage = V.status === "playing" ? stageOf(st) : "";
+    const pos = (i) => {
+      const a = (-90 + (360 / n) * i) * (Math.PI / 180);
+      return [50 + 39 * Math.cos(a), 50 + 39 * Math.sin(a)];
+    };
+    const lines = team.filter((i) => i !== st.leader && st.leader != null).map((i) => {
+      const [x1, y1] = pos(st.leader);
+      const [x2, y2] = pos(i);
+      return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
+    }).join("");
+    const seats = V.seats.map((s) => {
       const o = opts(s.seat) || {};
-      return `<button type="button" class="ww-seat${o.cls ? " " + o.cls : ""}" ${o.attrs || ""}${o.disabled ? " disabled" : ""}><span class="no">${s.seat + 1}</span><span class="rl">${esc(o.label ?? s.name)}</span>${o.tag ? `<span class="tags">${o.tag}</span>` : ""}</button>`;
-    }).join("")}</div>`;
+      const [x, y] = pos(s.seat);
+      const lit = team.includes(s.seat) || /\bsel\b/.test(o.cls || "");
+      const cls = ["av-seat", lit ? "lit" : team.length || (o.disabled && o.attrs) ? "off" : "", s.seat === st.leader && V.status === "playing" ? "lead" : "",
+        (o.cls || "").replace(/\b(sel|dim)\b/g, "")].filter(Boolean).join(" ");
+      const name = o.label ?? s.name;
+      return `<button type="button" class="${cls}" style="left:${x}%;top:${y}%;--h:${hue(s.name)}" ${o.attrs || ""}${o.disabled ? " disabled" : ""} aria-pressed="${lit}">
+        <span class="av-ava">${esc([...String(s.name)][0] || "?")}<i>${s.seat + 1}</i></span>
+        <span class="av-nm">${esc(name)}</span>${o.tag ? `<span class="av-tags">${o.tag}</span>` : ""}</button>`;
+    }).join("");
+    const mid = stage ? `<span class="av-mid-ic">${esc(tr("st_" + stage).split(" ")[0])}</span><span>${esc(tr("st_" + stage).split(" ").slice(1).join(" "))}</span>${team.length ? `<b>${team.length}/${st.sizes ? st.sizes[st.quest] : ""}</b>` : ""}` : "";
+    return `<div class="av-table is-${stage || "none"}">
+      <div class="av-felt"></div>
+      <svg class="av-lines" viewBox="0 0 100 100" aria-hidden="true">${lines}</svg>
+      <div class="av-mid">${mid}</div>
+      ${seats}
+    </div>`;
+  }
   const tagsOf = (i) => {
     const st = V.state;
     return [i === st.leader && V.status === "playing" ? "👑" : "", st.lady === i && V.status === "playing" ? "🌊" : "", V.me.seat === i ? "🙋" : ""].join("");
