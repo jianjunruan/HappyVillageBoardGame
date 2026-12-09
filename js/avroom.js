@@ -773,6 +773,9 @@
   document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
 
   // ---------- rendering ----------
+  // 提前车 is a horse-drawn carriage (images/avalon/carriage.svg) wherever the text says 🚗.
+  const CART = `<img class="av-cart" src="images/avalon/carriage.svg" alt="">`;
+  const cart = (h) => h.replaceAll("🚗", CART);
   function render() {
     document.documentElement.lang = lang() === "zh" ? "zh-CN" : "en";
     document.title = `${tr("title")} · ${lang() === "zh" ? "欢乐小镇桌游" : "Happy Village Board Games"}`;
@@ -782,7 +785,7 @@
     $("lang-toggle").textContent = tr("toggle");
     $("lang-toggle").setAttribute("aria-label", tr("toggleLabel"));
     const st = V && V.state;
-    $("av-phase").textContent = !V ? "" : V.status === "lobby" ? tr("phLobby") : V.status === "over" ? tr("phOver") : tr("st_" + stageOf(st));
+    $("av-phase").innerHTML = cart(esc(!V ? "" : V.status === "lobby" ? tr("phLobby") : V.status === "over" ? tr("phOver") : tr("st_" + stageOf(st))));
     $("av-phase").className = `ww-phase${V && V.status === "playing" ? " day" : ""}`;
     const m = msg ? `<p class="${msg.ok ? "ok" : "bad"} av-msg" role="status">${esc(msg.text)}</p>` : "";
     let body;
@@ -797,7 +800,7 @@
         <div class="ww-btns"><button class="ww-b sec" type="button" data-act="${HVLoans.userId ? "leave" : "home"}">${esc(tr("leave"))}</button></div></section>`;
       body = asBarHtml() + watch + tabs + (ui.tab === "log" ? logHtml() : gameHtml());
     }
-    $("app").innerHTML = m + body + (askHtml() || lancePopHtml());
+    $("app").innerHTML = cart(m + body + (askHtml() || lancePopHtml()));
   }
 
   // Admins with simulated players: whose eyes the page shows. Switching always asks first (it shows that player's role).
