@@ -676,7 +676,8 @@ window.HVLoans = (() => {
     // the room (see avalon_room_view in schema.sql), or null when there is no such room.
     avRoomCreate: (name, settings) =>
       request("/rest/v1/rpc/avalon_room_create", { method: "POST", admin: true, body: { p_name: name, p_settings: settings } }),
-    avRoomView: (code) => request("/rest/v1/rpc/avalon_room_view", { method: "POST", admin: true, body: { p_code: code } }),
+    // as: an admin looks at the room as one of the simulated players (模拟玩家; their seat number).
+    avRoomView: (code, as = null) => request("/rest/v1/rpc/avalon_room_view", { method: "POST", admin: true, body: { p_code: code, p_as: as } }),
     avRoomAct: (code, action, args = {}) =>
       request("/rest/v1/rpc/avalon_room_act", { method: "POST", admin: true, body: { p_code: code, p_action: action, p_args: args } }),
     // Anyone (the browser's secret, and the account when signed in, let them change or delete it later). Returns the new id.
