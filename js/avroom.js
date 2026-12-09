@@ -109,7 +109,31 @@
       needTwo: "需要 2 张失败才失败",
       pickTeam: "你是队长：选 {n} 名队员（可以选自己）",
       picked: "已选 {k}/{n}",
-      propose: "✅ 提交队伍，开始投票",
+      propose: "✅ 用选好的人发起投票",
+      proposeDraft: "✅ 就用这辆提前车，发起投票",
+      draftSend: "🚗 先发提前车（大家讨论）",
+      draftAgain: "🚗 改好了，重新发提前车",
+      draftSent: "🚗 提前车已发出（改人后可以重新发）",
+      prevKept: "已帮你选好上一辆车（{s} 的队伍），可以直接用，也可以改。",
+      draftHint: "提前车：先让大家看到你想带谁、讨论一下。提前车会一直保留：不用改就直接点「发起投票」；要改就点人修改，可以重新发，次数不限。也可以不发提前车，直接发起投票。",
+      draftNow: "已发的提前车（第 {n} 版）：{list}",
+      draftChanged: "· 你改过了，还没重新发",
+      draftTitle: "提前车（第 {n} 版）· 讨论中",
+      draftOthers: "这是 👑 {s} 先给大家看的队伍，还不是投票。队长可能还会改，发起投票后才投票。",
+      rejectsN: "已否决 {n} 次",
+      st_team: "👑 队长选人",
+      st_draft: "🚗 提前车",
+      st_vote: "🗳️ 正式投票",
+      st_quest: "⚔️ 执行任务",
+      st_lady: "🌊 湖中仙女",
+      st_assassin: "🗡️ 刺杀梅林",
+      stSub_team: "{s} 正在选队员",
+      stSub_draft: "{s} 发了提前车，大家讨论中（还不是投票）",
+      stSub_vote: "所有人投赞成或反对，投完才公开",
+      stSub_quest: "队员暗出任务牌",
+      stSub_lady: "{s} 正在查验一名玩家的阵营",
+      stSub_assassin: "刺客正在找出梅林",
+      logDrafts: "（提前车 {n} 版）",
       waitTeam: "等待 👑 {s} 选队员（{n} 人）…",
       team: "队伍：{list}",
       voteNow: "你同意这个队伍出任务吗？（全部人投完才公开）",
@@ -262,7 +286,31 @@
       needTwo: "Fails only with 2 fail cards",
       pickTeam: "You lead: pick {n} players (you can pick yourself)",
       picked: "{k}/{n} picked",
-      propose: "✅ Send the team to a vote",
+      propose: "✅ Put this team to the vote",
+      proposeDraft: "✅ Put this draft team to the vote",
+      draftSend: "🚗 Show a draft team first (to discuss)",
+      draftAgain: "🚗 Show the changed draft",
+      draftSent: "🚗 Draft shown (change players to show it again)",
+      prevKept: "The last team ({s}'s) is already picked: use it as it is or change it.",
+      draftHint: "Draft team: let everyone see who you'd take and talk it over. The draft stays: if it's fine, just put it to the vote; to change it, tap players and show it again, as often as you like. You can also skip the draft.",
+      draftNow: "Draft shown (version {n}): {list}",
+      draftChanged: "· changed, not shown yet",
+      draftTitle: "Draft team (version {n}) · discussing",
+      draftOthers: "👑 {s} is showing this team to talk about; it isn't the vote yet. The leader may still change it before putting it to the vote.",
+      rejectsN: "{n} rejected",
+      st_team: "👑 Leader picks",
+      st_draft: "🚗 Draft team",
+      st_vote: "🗳️ Vote",
+      st_quest: "⚔️ Quest",
+      st_lady: "🌊 Lady of the Lake",
+      st_assassin: "🗡️ Find Merlin",
+      stSub_team: "{s} is picking the team",
+      stSub_draft: "{s} showed a draft team; talk it over (not the vote yet)",
+      stSub_vote: "Everyone approves or rejects; shown once all have voted",
+      stSub_quest: "The team plays quest cards in secret",
+      stSub_lady: "{s} is checking a player's side",
+      stSub_assassin: "The Assassin is looking for Merlin",
+      logDrafts: "({n} draft versions)",
       waitTeam: "Waiting for 👑 {s} to pick {n} players…",
       team: "Team: {list}",
       voteNow: "Do you approve this team? (Shown once everyone has voted)",
@@ -352,7 +400,7 @@
   let msg = null; // { text, ok }
   let busy = false;
   const ui = { tab: "game", showRole: false, pick: [], pickKey: "", gone: false, as: null, ask: undefined };
-  const GAME_MOVES = ["propose", "vote", "quest", "lady", "assassin"];
+  const GAME_MOVES = ["draft", "propose", "vote", "quest", "lady", "assassin"];
   const store = {
     get: (k) => { try { return localStorage.getItem(k) || ""; } catch { return ""; } },
     set: (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch {} },
@@ -434,7 +482,7 @@
     $("lang-toggle").textContent = tr("toggle");
     $("lang-toggle").setAttribute("aria-label", tr("toggleLabel"));
     const st = V && V.state;
-    $("av-phase").textContent = !V ? "" : V.status === "lobby" ? tr("phLobby") : V.status === "over" ? tr("phOver") : tr("phQuest", { n: st.quest + 1 });
+    $("av-phase").textContent = !V ? "" : V.status === "lobby" ? tr("phLobby") : V.status === "over" ? tr("phOver") : tr("st_" + stageOf(st));
     $("av-phase").className = `ww-phase${V && V.status === "playing" ? " day" : ""}`;
     const m = msg ? `<p class="${msg.ok ? "ok" : "bad"} av-msg" role="status">${esc(msg.text)}</p>` : "";
     let body;
@@ -604,6 +652,24 @@
     return [i === st.leader && V.status === "playing" ? "👑" : "", st.lady === i && V.status === "playing" ? "🌊" : "", V.me.seat === i ? "🙋" : ""].join("");
   };
 
+  // Where the round is, in big letters: 👑 队长选人 → 🚗 提前车 → 🗳️ 正式投票 → ⚔️ 执行任务 (→ 🌊 湖中仙女 / 🗡️ 刺杀梅林).
+  const STAGES = ["team", "draft", "vote", "quest"];
+  // The current leader's draft team (提前车), or null. A draft stays until the next quest; only the leader's own counts.
+  const draftOf = (st) => (st.phase === "team" && st.draft && st.draftBy === st.leader ? st.draft : null);
+  const stageOf = (st) => (draftOf(st) ? "draft" : st.phase);
+  function stageHtml() {
+    if (V.status !== "playing") return "";
+    const st = V.state;
+    const cur = stageOf(st);
+    const at = STAGES.indexOf(cur);
+    const steps = [...STAGES, ...(cur === "lady" || cur === "assassin" ? [cur] : [])];
+    return `<section class="av-stage is-${cur}" aria-live="polite">
+      <p class="av-stage-q">${esc(tr("phQuest", { n: st.quest + 1 - (cur === "lady" ? 1 : 0) }))}${st.rejects ? ` · ${esc(tr("rejectsN", { n: st.rejects }))}` : ""}</p>
+      <p class="av-stage-now">${esc(tr("st_" + cur))}</p>
+      <p class="av-stage-sub">${esc(tr("stSub_" + cur, { s: seatName(cur === "lady" ? st.lady : st.leader) }))}</p>
+      <ol class="av-steps">${steps.map((k, i) => `<li class="${k === cur ? "on" : at >= 0 && i < at ? "done" : ""}">${esc(tr("st_" + k))}</li>`).join("")}</ol>
+    </section>`;
+  }
   function gameHtml() {
     const st = V.state;
     const me = V.me;
@@ -613,12 +679,27 @@
     else if (st.phase === "team") {
       const size = st.sizes[st.quest];
       if (st.leader === me.seat) {
-        const key = `${st.quest}-${st.history.length}`;
-        if (ui.pickKey !== key) { ui.pickKey = key; ui.pick = []; }
+        const draft = draftOf(st);
+        // Start from my draft; else from the last team put to the vote in this quest (a rejected one), to keep or change.
+        const prev = [...st.history].reverse().find((h) => h.quest === st.quest);
+        const key = `${st.quest}-${st.history.length}-${me.seat}`;
+        if (ui.pickKey !== key) { ui.pickKey = key; ui.pick = draft ? [...draft] : prev ? [...prev.team] : []; }
+        const full = ui.pick.length === size;
+        const same = draft && full && ui.pick.every((x) => draft.includes(x));
+        const samePrev = !draft && prev && full && ui.pick.every((x) => prev.team.includes(x));
         main = `<section class="ww-card"><h2>${esc(tr("pickTeam", { n: size }))}</h2>
+          ${draft ? `<p class="av-draftnow">🚗 ${esc(tr("draftNow", { n: st.draftN, list: list(draft) }))}${same ? "" : ` <b class="av-changed">${esc(tr("draftChanged"))}</b>`}</p>`
+            : samePrev ? `<p class="av-draftnow">↩︎ ${esc(tr("prevKept", { s: seatName(prev.leader) }))}</p>` : ""}
           ${seatGrid((i) => ({ cls: ui.pick.includes(i) ? "sel" : "", attrs: `data-act="pick" data-seat="${i}"`, tag: tagsOf(i) }))}
           <p class="hint">${esc(tr("picked", { k: ui.pick.length, n: size }))}</p>
-          <div class="ww-btns"><button class="ww-b green" type="button" data-act="propose"${ui.pick.length !== size || busy ? " disabled" : ""}>${esc(tr("propose"))}</button></div></section>`;
+          <div class="ww-btns"><button class="ww-b gold" type="button" data-act="draft"${!full || same || busy ? " disabled" : ""}>${esc(tr(draft ? (same ? "draftSent" : "draftAgain") : "draftSend"))}</button></div>
+          <div class="ww-btns"><button class="ww-b green" type="button" data-act="propose"${!full || busy ? " disabled" : ""}>${esc(tr(same ? "proposeDraft" : "propose"))}</button></div>
+          <p class="hint">${esc(tr("draftHint"))}</p></section>`;
+      } else if (draftOf(st)) {
+        main = `<section class="ww-card av-draftcard"><h2>🚗 ${esc(tr("draftTitle", { n: st.draftN }))}</h2>
+          <p class="big">${esc(list(st.draft))}</p>
+          ${seatGrid((i) => ({ disabled: true, cls: st.draft.includes(i) ? "sel" : "dim", tag: tagsOf(i) }))}
+          <p class="hint">${esc(tr("draftOthers", { s: seatName(st.leader) }))}</p></section>`;
       } else {
         main = `<section class="ww-card"><p class="av-wait">⏳ ${esc(tr("waitTeam", { s: seatName(st.leader), n: size }))}</p>
           ${seatGrid((i) => ({ disabled: true, tag: tagsOf(i) }))}</section>`;
@@ -651,7 +732,7 @@
             ${seatGrid((i) => ({ disabled: i === me.seat, attrs: `data-act="stab" data-seat="${i}"`, tag: tagsOf(i) }))}</section>`
         : `<section class="ww-card"><p class="av-wait">⏳ ${esc(tr("waitAssassin"))}</p></section>`;
     }
-    return boardHtml() + main + lastHtml() + (V.status === "over" ? "" : roleHtml());
+    return stageHtml() + boardHtml() + main + lastHtml() + (V.status === "over" ? "" : roleHtml());
   }
   // The latest vote and quest, so everyone sees how it went.
   function lastHtml() {
@@ -690,7 +771,7 @@
     let r = 0;
     let l = 0;
     st.history.forEach((h) => {
-      rows.push(`<li>${esc(tr("logVote", { q: h.quest + 1, s: seatName(h.leader), team: list(h.team), res: tr(h.ok ? "passed" : "rejected") }))}<br><small>${esc(tr("yesList", { list: list(h.yes) }))} · ${esc(tr("noList", { list: list(h.no) }))}</small></li>`);
+      rows.push(`<li>${esc(tr("logVote", { q: h.quest + 1, s: seatName(h.leader), team: list(h.team), res: tr(h.ok ? "passed" : "rejected") }))}${h.drafts ? ` <small>${esc(tr("logDrafts", { n: h.drafts }))}</small>` : ""}<br><small>${esc(tr("yesList", { list: list(h.yes) }))} · ${esc(tr("noList", { list: list(h.no) }))}</small></li>`);
       if (h.ok) {
         const res = st.results[r];
         if (res && res.quest === h.quest) {
@@ -810,6 +891,7 @@
         else if (ui.pick.length < size) ui.pick = [...ui.pick, seat];
         return render();
       }
+      case "draft": return act("draft", { team: ui.pick });
       case "propose": return act("propose", { team: ui.pick });
       case "vote": return act("vote", { approve: b.dataset.arg === "1" });
       case "card": return act("quest", { success: b.dataset.arg === "1" });
