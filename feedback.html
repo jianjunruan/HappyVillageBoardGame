@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>全部反馈 · 欢乐小镇桌游</title>
+  <meta name="description" content="欢乐小镇桌游：管理员查看所有活动反馈。Happy Village Board Games: all event feedback (admins).">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="images/favicon-48.png" type="image/png">
+  <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/style.css?v=1.8.3">
+  <link rel="stylesheet" href="css/events.css?v=1.8.3">
+</head>
+<body>
+  <!-- Admins: every event feedback answer in one place, unread ones marked; see js/feedback.js -->
+  <header class="site-header">
+    <div class="wrap">
+      <div class="title-row">
+        <h1><a class="ev-home" href="index.html"><img class="logo" src="images/logo.png" alt="" width="56" height="56"></a>
+          <span id="fb-title"></span></h1>
+        <div class="header-actions">
+          <a id="fb-back" class="admin-btn" href="index.html"></a>
+          <a id="account-link" class="admin-btn" href="account.html">登录 / 注册</a>
+          <button id="lang-toggle" class="lang-toggle" type="button">EN</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap ev-main" id="fb-main" aria-live="polite"></main>
+
+  <script src="js/config.js?v=1.8.3"></script>
+  <script src="js/i18n.js?v=1.8.3"></script>
+  <script src="js/loans.js?v=1.8.3"></script>
+  <script src="js/avatar.js?v=1.8.3"></script>
+  <script src="js/feedback.js?v=1.8.3"></script>
+  <script src="js/account-link.js?v=1.8.3"></script>
+</body>
+</html>

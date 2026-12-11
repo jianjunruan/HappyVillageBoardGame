@@ -1184,12 +1184,13 @@ create table if not exists public.event_wishes (
   user_id uuid references auth.users (id) on delete set null  -- the account that suggested it; never readable
 );
 -- 'open' (待定), 'watching' (关注中: an admin has seen it and is considering it, not decided yet), 'adopted' (已采纳)
--- or 'rejected' (未采纳). (The first version had no 'rejected'; 'watching' came later.)
+-- or 'rejected' (未采纳), or 'ongoing' (进行中: it's already happening, so there's nothing to adopt or decline).
+-- (The first version had no 'rejected'; 'watching' and 'ongoing' came later.)
 -- The name is optional: an empty name means the wish was suggested anonymously (匿名).
 alter table public.event_wishes drop constraint if exists event_wishes_name_check;
 alter table public.event_wishes add constraint event_wishes_name_check check (char_length(trim(name)) <= 30);
 alter table public.event_wishes drop constraint if exists event_wishes_status_check;
-alter table public.event_wishes add constraint event_wishes_status_check check (status in ('open', 'watching', 'adopted', 'rejected'));
+alter table public.event_wishes add constraint event_wishes_status_check check (status in ('open', 'watching', 'adopted', 'rejected', 'ongoing'));
 -- The suggesting browser's secret (like event sign-ups); never readable. Lets them change or delete it.
 alter table public.event_wishes add column if not exists token text;
 -- How many "+1" votes it has (kept up to date by toggle_event_wish_vote).
@@ -2347,6 +2348,8 @@ create table if not exists public.event_feedback (
 -- like_other: what they wrote when they picked "other" among the things they liked.
 alter table public.event_feedback add column if not exists name text not null default '' check (char_length(name) <= 30);
 alter table public.event_feedback add column if not exists like_other text not null default '' check (char_length(like_other) <= 200);
+-- When an admin read it (全部反馈 page, or an event's feedback): null = unread. Changing an answer makes it unread again.
+alter table public.event_feedback add column if not exists read_at timestamptz;
 alter table public.event_feedback enable row level security;  -- no policies: only the functions below
 revoke all on public.event_feedback from anon, authenticated;
 
@@ -2385,7 +2388,7 @@ begin
           case when 'other' = any(coalesce(p_likes, '{}')) then trim(coalesce(p_like_other, '')) else '' end)
   on conflict (event_id, token) do update
   set rating = excluded.rating, likes = excluded.likes, again = excluded.again, improve = excluded.improve,
-      name = excluded.name, like_other = excluded.like_other, updated_at = now();
+      name = excluded.name, like_other = excluded.like_other, updated_at = now(), read_at = null;
 end;
 $$;
 
@@ -2429,6 +2432,53 @@ as $$
   group by f.event_id;
 $$;
 
+-- Admins only: every answer for every event (全部反馈 page), newest first, with the event and whether it was read.
+create or replace function public.admin_all_feedback()
+returns table (id bigint, event_id bigint, event_title text, event_date date, rating smallint, likes text[], again text,
+  improve text, name text, like_other text, created_at timestamptz, updated_at timestamptz, is_read boolean)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select f.id, f.event_id, e.title, e.event_date, f.rating, f.likes, f.again, f.improve, f.name, f.like_other,
+    f.created_at, f.updated_at, f.read_at is not null
+  from public.event_feedback f join public.events e on e.id = f.event_id
+  where public.is_admin()
+  order by f.updated_at desc;
+$$;
+
+-- Admins only: how many answers nobody has read yet (the bubble on the home page).
+create or replace function public.admin_feedback_unread()
+returns integer
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select case when public.is_admin() then (select count(*)::int from public.event_feedback where read_at is null) else 0 end;
+$$;
+
+-- Admins only: marks answers read: those of one event (p_event) or all of them, given or changed up to p_before (what
+-- the admin's page has loaded, so an answer that arrives meanwhile stays unread).
+create or replace function public.admin_mark_feedback_read(p_event bigint default null, p_before timestamptz default now())
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if not public.is_admin() then raise exception 'Admins only' using errcode = '42501'; end if;
+  update public.event_feedback set read_at = now()
+  where read_at is null and updated_at <= coalesce(p_before, now()) and (p_event is null or event_id = p_event);
+end;
+$$;
+revoke execute on function public.admin_all_feedback() from public, anon;
+revoke execute on function public.admin_feedback_unread() from public, anon;
+revoke execute on function public.admin_mark_feedback_read(bigint, timestamptz) from public, anon;
+grant execute on function public.admin_all_feedback() to authenticated;
+grant execute on function public.admin_feedback_unread() to authenticated;
+grant execute on function public.admin_mark_feedback_read(bigint, timestamptz) to authenticated;
 revoke execute on function public.submit_event_feedback(bigint, text, integer, text[], text, text, text, text) from public;
 revoke execute on function public.my_event_feedback(bigint, text) from public;
 revoke execute on function public.admin_event_feedback(bigint) from public, anon;

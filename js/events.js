@@ -296,6 +296,11 @@
       wishRejected: "未采纳",
       wishAdopt: "✓ 采纳",
       wishReject: "✕ 不采纳",
+      wishOngoing: "▶ 进行中",
+      wishOngoingBtn: "▶ 已在进行中",
+      wishOngoingTip: "这个活动已经在进行中了，欢迎直接来参加。",
+      wishNoteOngoing: "标为进行中：{title}",
+      wishNotePhOngoing: "例如：每周六下午已经有这个活动，欢迎来玩",
       wishReopen: "改回待定",
       wishDelete: "删除",
       wishEdit: "修改",
@@ -825,6 +830,11 @@
       wishRejected: "Declined",
       wishAdopt: "✓ Adopt",
       wishReject: "✕ Decline",
+      wishOngoing: "▶ Already on",
+      wishOngoingBtn: "▶ Already on",
+      wishOngoingTip: "This is already happening: come along and join in.",
+      wishNoteOngoing: "Mark as already on: {title}",
+      wishNotePhOngoing: "e.g. We already do this every Saturday afternoon",
       wishReopen: "Back to undecided",
       wishDelete: "Delete",
       wishEdit: "Edit",
@@ -1449,7 +1459,8 @@
     const voted = wishVoted.has(w.id);
     const badge = st === "adopted" ? `<span class="ev-wish-badge">${esc(tr("wishAdopted"))}</span>`
       : st === "watching" ? `<span class="ev-wish-badge is-watch" title="${esc(tr("wishWatchingTip"))}">${esc(tr("wishWatching"))}</span>`
-      : st === "rejected" ? `<span class="ev-wish-badge is-no">${esc(tr("wishRejected"))}</span>` : "";
+      : st === "rejected" ? `<span class="ev-wish-badge is-no">${esc(tr("wishRejected"))}</span>`
+      : st === "ongoing" ? `<span class="ev-wish-badge is-ongoing">${esc(tr("wishOngoing"))}</span>` : "";
     const pollTag = polls.some((p) => p.wish_id === w.id && !p.closed) ? `<span class="ev-wish-badge is-poll">${esc(tr("pollOpenTag"))}</span>` : "";
     // A declined wish keeps its votes but takes no new ones (taking a vote back still works).
     const canVote = st !== "rejected" || voted;
@@ -1458,6 +1469,7 @@
       ? [st !== "watching" && st !== "adopted" && `<button class="link-btn" type="button" data-wish-status="watching" data-id="${w.id}">${esc(tr("wishWatch"))}</button>`,
          st !== "adopted" && `<button class="link-btn" type="button" data-wish-note-for="adopted" data-id="${w.id}">${esc(tr("wishAdopt"))}</button>`,
          st !== "rejected" && `<button class="link-btn" type="button" data-wish-note-for="rejected" data-id="${w.id}">${esc(tr("wishReject"))}</button>`,
+         st !== "ongoing" && `<button class="link-btn" type="button" data-wish-note-for="ongoing" data-id="${w.id}">${esc(tr("wishOngoingBtn"))}</button>`,
          st !== "open" && `<button class="link-btn" type="button" data-wish-status="open" data-id="${w.id}">${esc(tr("wishReopen"))}</button>`,
          `<button class="link-btn" type="button" data-wish-note-for="" data-id="${w.id}">${esc(tr("wishNoteBtn"))}</button>`,
          `<button class="link-btn" type="button" data-poll-add="${w.id}">${esc(tr("pollAdd"))}</button>`]
@@ -1467,12 +1479,13 @@
     const locked = st === "adopted";
     const own = mineW && !locked ? `<button class="link-btn" type="button" data-wish-edit="${w.id}">${esc(tr("wishEdit"))}</button>` : "";
     const del = (mineW && !locked) || isAdmin ? `<button class="link-btn" type="button" data-wish-delete="${w.id}">${esc(tr("wishDelete"))}</button>` : "";
-    return `<article class="ev-wish${st === "adopted" ? " is-adopted" : st === "watching" ? " is-watching" : st === "rejected" ? " is-rejected" : ""}${mineW ? " is-mine" : ""}">
+    return `<article class="ev-wish${st === "adopted" ? " is-adopted" : st === "watching" ? " is-watching" : st === "rejected" ? " is-rejected" : st === "ongoing" ? " is-ongoing" : ""}${mineW ? " is-mine" : ""}">
       <div class="ev-wish-top"><h3>${esc(w.title)}</h3>${badge}${pollTag}${mineW ? `<span class="ev-wish-mine">${esc(tr("wishMine"))}</span>` : ""}</div>
       ${st === "adopted" && w.event ? `<p class="ev-wish-event"><a href="events.html?id=${w.event.id}">${esc(tr("wishEventLink", { title: w.event.title, date: fmtDate(w.event.event_date) }))}</a></p>`
         : st === "adopted" ? `<p class="wish-soon">${esc(tr("wishSoon"))}</p>` : ""}
       ${locked && mineW ? `<p class="ev-hint">${esc(tr("wishLocked"))}</p>` : ""}
       ${st === "watching" ? `<p class="ev-wish-watch">${esc(tr("wishWatchingTip"))}</p>` : ""}
+      ${st === "ongoing" ? `<p class="ev-wish-ongoing">${esc(tr("wishOngoingTip"))}</p>` : ""}
       ${w.admin_note ? `<p class="wish-admin-note">${esc(tr("wishAdminNote", { note: w.admin_note }))}</p>` : ""}
       ${w.description ? `<p class="ev-wish-desc">${esc(w.description)}</p>` : ""}
       <p class="ev-wish-by">${w.name ? ava(w.name) : ""}${esc(w.name ? tr("wishBy", { name: w.name, date: fmtDate(w.created_at.slice(0, 10)) }) : tr("wishByAnon", { date: fmtDate(w.created_at.slice(0, 10)) }))}</p>
@@ -1630,7 +1643,7 @@
   }
   // 期望中: wishes not yet made into an event, adopted first, then by votes (the server's order), declined ones at the end.
   // 已采纳: every adopted wish, those made into an event (关联活动) included.
-  const wishRank = (w) => (w.status === "adopted" ? 0 : w.status === "rejected" ? 2 : 1);
+  const wishRank = (w) => (w.status === "adopted" ? 0 : w.status === "rejected" ? 3 : w.status === "ongoing" ? 2 : 1); // 进行中 after the undecided ones
   const wishOrder = (list) =>
     list.map((w, i) => [w, i]).sort((a, b) => wishRank(a[0]) - wishRank(b[0]) || a[1] - b[1]).map((x) => x[0]);
   const wishesOpen = () => (wishes || []).filter((w) => !w.event_id);
@@ -2090,7 +2103,9 @@
     openDialog({ mode: "fbview", rows: null, err: "" });
     const state = D;
     try {
+      const loadedAt = new Date().toISOString();
       state.rows = await HVLoans.eventFeedback(ev.id);
+      HVLoans.markFeedbackRead(ev.id, loadedAt).catch(() => {}); // seen now (the 💬 bubble on the home page)
     } catch (err) {
       state.err = errText(err);
     }
@@ -3039,10 +3054,10 @@
   function renderWishNoteForm() {
     const w = (wishes || []).find((x) => x.id === D.id);
     if (!w) return closeDialog();
-    const k = D.status === "adopted" ? "wishNoteAdopt" : D.status === "rejected" ? "wishNoteReject" : "wishNoteEdit";
+    const k = D.status === "adopted" ? "wishNoteAdopt" : D.status === "rejected" ? "wishNoteReject" : D.status === "ongoing" ? "wishNoteOngoing" : "wishNoteEdit";
     dlg.innerHTML = `${head(tr(k, { title: w.title }))}
       <form class="ev-form" data-wishnote-form novalidate>
-        <label class="ev-field"><span>${esc(tr("wishNoteField"))}</span><textarea name="wnote" rows="3" maxlength="300" placeholder="${esc(tr(D.status === "rejected" ? "wishNotePhReject" : "wishNotePhAdopt"))}" autofocus>${esc(D.note)}</textarea></label>
+        <label class="ev-field"><span>${esc(tr("wishNoteField"))}</span><textarea name="wnote" rows="3" maxlength="300" placeholder="${esc(tr(D.status === "rejected" ? "wishNotePhReject" : D.status === "ongoing" ? "wishNotePhOngoing" : "wishNotePhAdopt"))}" autofocus>${esc(D.note)}</textarea></label>
         ${errLine()}
         <div class="form-actions"><button class="btn ghost" type="button" data-close>${esc(tr("cancel"))}</button><button class="btn" type="submit"${busy ? " disabled" : ""}>${esc(busy ? tr("saving") : tr("wishNoteSave"))}</button></div>
       </form>`;
