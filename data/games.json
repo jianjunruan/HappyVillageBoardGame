@@ -4302,6 +4302,301 @@
           "url": "https://boardgamegeek.com/boardgame/244841/maximum-apocalypse-gothic-horrors"
         }
       ]
+    },
+    {
+      "id": "la-famiglia",
+      "name": {
+        "zh": "浴血家族",
+        "en": "La Famiglia: The Great Mafia War"
+      },
+      "description": {
+        "zh": "1920 年代的西西里，四个黑手党家族两两结盟火并：固定 2 对 2 组队。每轮先在计划阶段招募家族成员、建设和抢夺资源（偏德式），再进入打斗阶段，在西西里地图上争夺各个区域（偏美式对抗，战斗结果基本可以算出来，没有骰子运气）。队友之间要配合分工，一方控制足够多的区域就获胜。配件大、画风鲜明。设计师：Maximilian Maria Thiel（2022），2024 年获法国金A奖（As d'Or）。（BGA 在线版也有 2 人模式：每人控制一整队。）\n\n适合：4 个人、喜欢组队对抗和区域控制的玩家。",
+        "en": "Sicily in the 1920s: four Mafia families fight it out in two fixed teams of two. Each round has a planning phase, where you recruit family members and gather and fight over resources (euro-style), and a fighting phase, where you battle for regions across the map (mostly deterministic, no dice). Teammates must work together, and a team that controls enough regions wins. Big components and bold art. Designed by Maximilian Maria Thiel (2022); won the French As d'Or in 2024. (Board Game Arena also has a 2-player mode where each player runs a whole team.)\n\nGreat for: exactly four players who like team battles and area control."
+      },
+      "players": "4",
+      "playtime": "30",
+      "age": "14",
+      "category": "euro",
+      "weight": 3.5,
+      "tags": [
+        "Strategy",
+        "Team",
+        "War Game",
+        "Euro"
+      ],
+      "links": [
+        {
+          "label": {
+            "zh": "在 YouTube 搜索教学视频",
+            "en": "Find how-to-play videos on YouTube"
+          },
+          "url": "https://www.youtube.com/results?search_query=la+famiglia+great+mafia+war+how+to+play"
+        },
+        {
+          "label": {
+            "zh": "在 BGA 上在线玩",
+            "en": "Play online on Board Game Arena"
+          },
+          "url": "https://boardgamearena.com/gamepanel?game=lafamiglia"
+        },
+        {
+          "label": {
+            "zh": "BoardGameGeek 页面",
+            "en": "BoardGameGeek page"
+          },
+          "url": "https://boardgamegeek.com/boardgame/367517/la-famiglia-the-great-mafia-war"
+        }
+      ]
+    },
+    {
+      "id": "flip-7-with-a-vengeance",
+      "name": {
+        "zh": "7连翻：冤家路窄（复仇合集版）",
+        "en": "Flip 7: With a Vengeance"
+      },
+      "description": {
+        "zh": "《7连翻》的续作，可以单独玩。玩法和原版一样：一张张翻牌，翻到重复的数字就爆掉，这一轮 0 分；凑齐 7 张不同的数字立刻结束这一轮，再加 15 分。新内容：数字 13 有两张可以保留不爆（第三张才爆）；行动牌更狠，可以偷别人的牌、逼别人多翻、砍别人的分数，互相坑的成分大大增加。共 108 张牌。设计师：Eric Olsen（2025）。\n\n适合：玩过《7连翻》、想要更多互相伤害的聚会。",
+        "en": "The follow-up to Flip 7, playable on its own. The core is the same: flip cards one by one, bust and score 0 if you repeat a number, and collect seven different numbers to end the round with a 15-point bonus. New: the Lucky 13 — you can keep a second 13 without busting (a third one busts), and much nastier action cards that steal cards, force others to flip or slash their scores. 108 cards. Designed by Eric Olsen (2025).\n\nGreat for: groups who liked Flip 7 and want more take-that."
+      },
+      "players": "3+",
+      "playtime": "5",
+      "age": "8",
+      "category": "card",
+      "weight": 1.1,
+      "series": "flip-7",
+      "tags": [
+        "Cards",
+        "Party"
+      ],
+      "links": [
+        {
+          "label": {
+            "zh": "在 YouTube 搜索教学视频",
+            "en": "Find how-to-play videos on YouTube"
+          },
+          "url": "https://www.youtube.com/results?search_query=flip+7+with+a+vengeance+how+to+play"
+        },
+        {
+          "label": {
+            "zh": "在 BoardGameGeek 搜索",
+            "en": "Search on BoardGameGeek"
+          },
+          "url": "https://boardgamegeek.com/geeksearch.php?action=search&objecttype=boardgame&q=flip+7+with+a+vengeance"
+        }
+      ]
+    },
+    {
+      "id": "magical-athlete",
+      "name": {
+        "zh": "胡闹运动会 1+2（魔法运动员）",
+        "en": "Magical Athlete"
+      },
+      "description": {
+        "zh": "搞笑的掷骰赛跑游戏。开局每人轮流挑 4 名选手，一共赛 4 场，每场派出一名。每位选手都有奇怪的技能，能改变移动规则、拖慢或推动别人。轮到你就掷一个骰子前进，先冲线的两名选手得分，后面的比赛分数更高，4 场后总分最高的人获胜。图板两面：普通赛道，以及满是前进、后退和奖励格的「狂野」赛道。原版 2003 年，2025 年新版由 Richard Garfield（《万智牌》作者）修订；「1+2」是基础版加第二弹选手，两盒可以混在一起玩，选手更多。\n\n适合：人多、想轻松大笑的聚会，5–6 人最好玩。",
+        "en": "A wacky roll-and-move race. Everyone drafts 4 racers, then over 4 races sends one racer each time. Every racer has an odd power that bends the movement rules or drags and pushes others. On your turn roll one die and move; the first two racers across the line score, later races are worth more, and the most points after 4 races wins. Two board sides: a plain track and the wild side full of forward, back and bonus spaces. Originally from 2003; the 2025 edition was refined by Richard Garfield (Magic: The Gathering). \"1+2\" is the base game plus the second set of racers; mix the boxes for more racers.\n\nGreat for: big groups who want light laughs; best with 5–6."
+      },
+      "players": "2–6",
+      "playtime": "5",
+      "age": "8",
+      "category": "party",
+      "weight": 1.2,
+      "tags": [
+        "Party",
+        "Dice",
+        "Family"
+      ],
+      "links": [
+        {
+          "label": {
+            "zh": "在 YouTube 搜索教学视频",
+            "en": "Find how-to-play videos on YouTube"
+          },
+          "url": "https://www.youtube.com/results?search_query=magical+athlete+how+to+play"
+        },
+        {
+          "label": {
+            "zh": "BoardGameGeek 页面",
+            "en": "BoardGameGeek page"
+          },
+          "url": "https://boardgamegeek.com/boardgame/454103/magical-athlete"
+        }
+      ]
+    },
+    {
+      "id": "heat-pedal-to-the-metal",
+      "name": {
+        "zh": "火爆狂飙 HEAT（热度）",
+        "en": "Heat: Pedal to the Metal"
+      },
+      "description": {
+        "zh": "1960 年代风格的赛车游戏。每人一套手牌代表自己的赛车：选好档位出牌前进，弯道有限速，超速要用「热量」牌顶上，热量用完就打滑。踩油门、跟在别人后面吸尾流、什么时候冷却引擎，都要算好。可以单场比赛，也可以打一整个赛季，逐步升级赛车。有 AI 对手，单人也能玩。设计师：Asger Harding Granerud、Daniel Skjold Pedersen（2022）。\n\n适合：喜欢赛车和手牌管理的玩家，规则不难，人多也很热闹。",
+        "en": "A 1960s-style racing game. Your hand of cards is your car: shift gears and play cards to move, respect the speed limit in corners or pay with Heat cards, and spin out when your engine can't take it. Push the pedal, slipstream behind others and pick your moment to cool down. Play a single race or a whole championship season with car upgrades; AI rivals make solo play possible. Designed by Asger Harding Granerud and Daniel Skjold Pedersen (2022).\n\nGreat for: anyone who likes racing and hand management; easy to learn and lively with a crowd."
+      },
+      "players": "1–6",
+      "playtime": "10",
+      "age": "10",
+      "category": "euro",
+      "weight": 2.2,
+      "series": "heat",
+      "tags": [
+        "Strategy",
+        "Cards",
+        "Family"
+      ],
+      "links": [
+        {
+          "label": {
+            "zh": "在 YouTube 搜索教学视频",
+            "en": "Find how-to-play videos on YouTube"
+          },
+          "url": "https://www.youtube.com/results?search_query=heat+pedal+to+the+metal+how+to+play"
+        },
+        {
+          "label": {
+            "zh": "在 BGA 上在线玩",
+            "en": "Play online on Board Game Arena"
+          },
+          "url": "https://boardgamearena.com/gamepanel?game=heat"
+        },
+        {
+          "label": {
+            "zh": "BoardGameGeek 页面",
+            "en": "BoardGameGeek page"
+          },
+          "url": "https://boardgamegeek.com/boardgame/366013/heat-pedal-to-the-metal"
+        }
+      ]
+    },
+    {
+      "id": "heat-heavy-rain",
+      "name": {
+        "zh": "火爆狂飙：暴雨（扩展）",
+        "en": "Heat: Heavy Rain"
+      },
+      "description": {
+        "zh": "《火爆狂飙》的扩展，需要基础版。加入天气和赛道状况（下雨、积水路段等），新赛道日本和墨西哥，可以降温的进气口升级卡，以及 1964 年赛季。支持第 7 名玩家。（2023）\n\n适合：玩熟了基础版、想要更多变化的车手。",
+        "en": "An expansion for Heat; needs the base game. Adds weather and road conditions (rain, flooded sections and more), new tracks in Japan and Mexico, Air Intake upgrade cards that help cool your car, and the 1964 season. Supports a 7th player. (2023)\n\nGreat for: players who know the base game and want more variety."
+      },
+      "players": "1–7",
+      "playtime": "10",
+      "age": "10",
+      "category": "euro",
+      "weight": 2.3,
+      "series": "heat",
+      "rulebookFrom": "heat-pedal-to-the-metal",
+      "tags": [
+        "Strategy",
+        "Cards",
+        "Expansion"
+      ],
+      "links": [
+        {
+          "label": {
+            "zh": "在 YouTube 搜索教学视频",
+            "en": "Find how-to-play videos on YouTube"
+          },
+          "url": "https://www.youtube.com/results?search_query=heat+heavy+rain+expansion"
+        },
+        {
+          "label": {
+            "zh": "在 BoardGameGeek 搜索",
+            "en": "Search on BoardGameGeek"
+          },
+          "url": "https://boardgamegeek.com/geeksearch.php?action=search&objecttype=boardgame&q=heat+heavy+rain"
+        }
+      ]
+    },
+    {
+      "id": "heat-tunnel-vision",
+      "name": {
+        "zh": "火爆狂飙：隧道（扩展）",
+        "en": "Heat: Tunnel Vision"
+      },
+      "description": {
+        "zh": "《火爆狂飙》的扩展，需要基础版。新赛道西班牙和荷兰：西班牙赛道有隧道，在隧道里不能弃手牌。加入强化尾流和贴身缠斗的前翼卡，以及 1965 年赛季。\n\n适合：经常玩《火爆狂飙》的车队。",
+        "en": "An expansion for Heat; needs the base game. New tracks in Spain and the Netherlands: Spain has tunnels, where you can't discard cards from your hand. Adds Front Wing cards that reward slipstreaming and close racing, plus the 1965 season.\n\nGreat for: groups who play Heat often."
+      },
+      "players": "1–6",
+      "playtime": "10",
+      "age": "10",
+      "category": "euro",
+      "weight": 2.3,
+      "series": "heat",
+      "rulebookFrom": "heat-pedal-to-the-metal",
+      "tags": [
+        "Strategy",
+        "Cards",
+        "Expansion"
+      ],
+      "links": [
+        {
+          "label": {
+            "zh": "在 YouTube 搜索教学视频",
+            "en": "Find how-to-play videos on YouTube"
+          },
+          "url": "https://www.youtube.com/results?search_query=heat+tunnel+vision+expansion"
+        },
+        {
+          "label": {
+            "zh": "在 BoardGameGeek 搜索",
+            "en": "Search on BoardGameGeek"
+          },
+          "url": "https://boardgamegeek.com/geeksearch.php?action=search&objecttype=boardgame&q=heat+tunnel+vision"
+        }
+      ]
+    },
+    {
+      "id": "werewolf-2026-old-opera",
+      "name": {
+        "zh": "狼人杀旧日歌剧 2026 限量版",
+        "en": "Werewolf: Old Opera 2026 Limited Edition"
+      },
+      "judge": "werewolf.html",
+      "scoring": {
+        "mode": "teams",
+        "teams": [
+          {
+            "key": "village",
+            "zh": "好人阵营",
+            "en": "Villagers",
+            "color": "#2e7d4f"
+          },
+          {
+            "key": "wolves",
+            "zh": "狼人阵营",
+            "en": "Werewolves",
+            "color": "#8e2b2b"
+          },
+          {
+            "key": "solo",
+            "zh": "第三方",
+            "en": "Others",
+            "color": "#8a6d3b"
+          }
+        ]
+      },
+      "description": {
+        "zh": "狼人杀 2026 限量版，「旧日歌剧」主题的身份推理聚会游戏。玩法和狼人杀相同：夜里狼人刀人、神职发动技能，白天发言投票放逐，好人找出狼人，狼人屠边或屠城。具体角色和人数以盒内说明为准。可以用网站的狼人杀法官记录器主持。\n\n适合：人多的聚会。",
+        "en": "The 2026 limited edition of Werewolf (狼人杀) with an \"Old Opera\" theme. It plays like Werewolf: wolves kill at night and special roles use their powers, then everyone talks and votes by day. Roles and player count as in the box. Run it with the site's Werewolf judge.\n\nGreat for: big groups."
+      },
+      "players": "8+",
+      "playtime": "5",
+      "category": "party",
+      "weight": 1,
+      "series": "werewolves-of-millers-hollow",
+      "tags": [
+        "Party",
+        "Social Deduction"
+      ],
+      "links": [
+        {
+          "label": {
+            "zh": "在 YouTube 搜索教学视频",
+            "en": "Find how-to-play videos on YouTube"
+          },
+          "url": "https://www.youtube.com/results?search_query=狼人杀+规则"
+        }
+      ]
     }
   ]
 }
