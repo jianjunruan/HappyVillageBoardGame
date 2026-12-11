@@ -27,6 +27,7 @@
   let info = {}; // sets per location by game id: { present, storage }; games not listed have 1 set, present
   let loansFailed = false;
   let loansLoaded = false;
+  let fbUnread = null; // admins: how many feedback answers nobody has read (null: not asked yet)
   let adminOK = false; // the signed-in account is an admin (player accounts can be signed in too)
 
   // Sections and difficulty bands (BGG weight, 1–5), in display order.
@@ -560,9 +561,18 @@
     els.adminBar.hidden = !show;
     if (!show) return void (els.adminBar.innerHTML = "");
     const who = HVLoans.user && esc(t("adminSignedIn", { email: HVLoans.user }));
+    // 💬 反馈: every event feedback answer (feedback.html), with a bubble counting the unread ones.
+    const fb = fbUnread ? `<span class="fb-bubble" aria-label="${esc(t("feedbackUnread", { n: fbUnread }))}">${fbUnread > 99 ? "99+" : fbUnread}</span>` : "";
     els.adminBar.innerHTML = adminOK
-      ? `<span class="admin-who" title="${who}">${who}</span><a class="admin-btn" href="admin/inventory.html">${esc(t("inventory"))}</a>`
+      ? `<span class="admin-who" title="${who}">${who}</span><a class="admin-btn fb-link" href="feedback.html">${esc(t("feedbackLink"))}${fb}</a><a class="admin-btn" href="admin/inventory.html">${esc(t("inventory"))}</a>`
       : `<button class="admin-btn" type="button" data-signin>${esc(t("adminLogin"))}</button>`;
+    if (adminOK && fbUnread == null) {
+      fbUnread = 0;
+      HVLoans.feedbackUnread().then((k) => {
+        fbUnread = k;
+        if (k) renderAdminBar();
+      }, () => {});
+    }
   }
 
   // Every game has a scoreboard (score.html?game=<id>), unless it has its own page (scorer), or isn't scored at all

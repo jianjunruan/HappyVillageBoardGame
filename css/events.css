@@ -409,3 +409,26 @@ p.ev-tpl { margin: 0; color: var(--muted); }
 .ev-wish-tab.is-on { border-color: var(--accent); background: var(--accent); color: #fff; }
 .ev-wish-event { margin: 8px 0 2px; }
 .ev-wish-event a { display: inline-block; padding: 4px 10px; border-radius: 12px; background: var(--ok); color: #fff; font-size: 0.85rem; font-weight: 700; text-decoration: none; }
+
+/* feedback.html (全部反馈): every answer, grouped by event; unread ones marked 「新」 */
+.fb-filters { margin: 8px 0 14px; }
+.fb-event { margin: 0 0 18px; }
+.fb-event-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 10px; margin-bottom: 8px; }
+.fb-event-head h3 { margin: 0; font-size: 1rem; }
+.fb-event-head small { color: var(--muted); }
+.fb-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.fb-item { padding: 10px 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); }
+.fb-item.is-new { border-color: #e5484d; box-shadow: 0 0 0 1px rgba(229, 72, 77, 0.25); }
+.fb-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.fb-stars { color: #f5a524; letter-spacing: 1px; }
+.fb-stars i { color: var(--border); font-style: normal; }
+.fb-new { font-size: 0.75rem; font-weight: 700; color: #fff; background: #e5484d; border-radius: 999px; padding: 1px 8px; }
+.fb-who { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: 0.9rem; }
+.fb-line { margin: 6px 0 0; font-size: 0.92rem; }
+.fb-text { margin: 6px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.fb-date { margin: 6px 0 0; font-size: 0.8rem; color: var(--muted); }
+/* 期望活动 进行中: it's already happening */
+.ev-wish.is-ongoing { outline: 2px solid #1f9d6b; }
+.ev-wish-badge.is-ongoing { background: #1f9d6b; color: #fff; }
+.ev-wish-ongoing { margin: 6px 0 0; color: #1f9d6b; font-size: 0.82rem; font-weight: 600; }
+@media (prefers-color-scheme: dark) { .ev-wish-badge.is-ongoing { background: #5fd3a2; color: #111; } .ev-wish-ongoing { color: #5fd3a2; } .ev-wish.is-ongoing { outline-color: #5fd3a2; } }

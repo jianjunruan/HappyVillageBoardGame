@@ -304,6 +304,17 @@ window.HVLoans = (() => {
     eventFeedback: (eventId) => request("/rest/v1/rpc/admin_event_feedback", { method: "POST", admin: true, body: { p_event: eventId } }),
     // Admins only: [{ event_id, answers, average }].
     feedbackSummary: () => request("/rest/v1/rpc/admin_feedback_summary", { method: "POST", admin: true, body: {} }),
+    // Admins only: every answer for every event, newest first (全部反馈 page): [{ id, event_id, event_title, event_date,
+    // rating, likes, again, improve, name, like_other, created_at, updated_at, is_read }].
+    allFeedback: () => request("/rest/v1/rpc/admin_all_feedback", { method: "POST", admin: true, body: {} }),
+    // Admins only: how many answers nobody has read yet.
+    async feedbackUnread() {
+      const n = await request("/rest/v1/rpc/admin_feedback_unread", { method: "POST", admin: true, body: {} });
+      return Number(n) || 0;
+    },
+    // Admins only: marks the answers of one event (or all, eventId null) read, up to `before` (an ISO time).
+    markFeedbackRead: (eventId, before) =>
+      request("/rest/v1/rpc/admin_mark_feedback_read", { method: "POST", admin: true, body: { p_event: eventId ?? null, p_before: before || new Date().toISOString() } }),
     myEventPlayerIds: (eventId) => request("/rest/v1/rpc/my_event_player_ids", { method: "POST", admin: true, body: { p_event: eventId } }),
     signOut() {
       if (session) {

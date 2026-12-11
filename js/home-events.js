@@ -108,6 +108,8 @@
       pollTip: "这个活动有投票正在进行，点进去参与投票。",
       watching: "👀 关注中",
       watchingTip: "管理员已经注意到了，还在观望，还没确定是否采纳。",
+      ongoing: "▶ 进行中",
+      ongoingTip: "这个活动已经在进行中了，欢迎直接来参加。",
       adminNote: "📝 {note}",
       by: "{name} 提议",
       byAnon: "匿名提议",
@@ -128,6 +130,8 @@
       pollTip: "There is an open poll on this event. Tap to vote.",
       watching: "👀 Watching",
       watchingTip: "The admins have seen this and are thinking about it; not decided yet.",
+      ongoing: "▶ Already on",
+      ongoingTip: "This is already happening: come along and join in.",
       adminNote: "📝 {note}",
       by: "by {name}",
       byAnon: "anonymous",
@@ -168,7 +172,7 @@
     // Declined ones and ones already made into an event (关联活动, shown under 已采纳 on the events page) are left out.
     const all = wishes.filter((w) => w.status !== "rejected" && !w.event_id); // already most votes first
     // Adopted first, then those with an open poll (so their "投票进行中" tag is always seen), then the rest.
-    const rank = (w) => (w.status === "adopted" ? 0 : polling.has(w.id) ? 1 : 2);
+    const rank = (w) => (w.status === "adopted" ? 0 : polling.has(w.id) ? 1 : w.status === "ongoing" ? 3 : 2); // 进行中 last
     const live = all.map((w, i) => [w, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map((x) => x[0]);
     if (!live.length) {
       box.className = "home-wishes is-empty";
@@ -183,9 +187,10 @@
         .map((w) => {
           const on = voted.has(w.id);
           const badge = w.status === "adopted" ? ` <span class="hw-badge">${esc(tr("adopted"))}</span>`
-            : w.status === "watching" ? ` <span class="hw-badge is-watch" title="${esc(tr("watchingTip"))}">${esc(tr("watching"))}</span>` : "";
+            : w.status === "watching" ? ` <span class="hw-badge is-watch" title="${esc(tr("watchingTip"))}">${esc(tr("watching"))}</span>`
+            : w.status === "ongoing" ? ` <span class="hw-badge is-ongoing" title="${esc(tr("ongoingTip"))}">${esc(tr("ongoing"))}</span>` : "";
           const pollTag = polling.has(w.id) ? ` <span class="hw-badge is-poll" title="${esc(tr("pollTip"))}">${esc(tr("poll"))}</span>` : "";
-          return `<li class="hw-item${w.status === "adopted" ? " is-adopted" : w.status === "watching" ? " is-watching" : ""}${polling.has(w.id) ? " is-polling" : ""}">
+          return `<li class="hw-item${w.status === "adopted" ? " is-adopted" : w.status === "watching" ? " is-watching" : w.status === "ongoing" ? " is-ongoing" : ""}${polling.has(w.id) ? " is-polling" : ""}">
           <a href="events.html#wishes"><span class="hw-title"><b>${esc(w.title)}</b>${badge}${pollTag}</span>
           ${w.status === "adopted" ? `<span class="wish-soon">${esc(tr("soon"))}</span>` : ""}
           ${w.admin_note ? `<span class="wish-admin-note">${esc(tr("adminNote", { note: w.admin_note }))}</span>` : ""}

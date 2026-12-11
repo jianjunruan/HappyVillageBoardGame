@@ -468,3 +468,11 @@ dialog.login { width: min(380px, calc(100vw - 24px)); }
 .hv-ava-l { width: 72px; height: 72px; font-size: 2rem; margin-right: 0; }
 .hv-ava-l.is-preset span { font-size: 2.3rem; }
 .hv-ava-m.is-preset span { font-size: 1.4rem; }
+/* Admins: 💬 反馈 in the header, with a red bubble counting unread feedback */
+.admin-btn.fb-link { position: relative; }
+.fb-bubble { position: absolute; top: -7px; right: -7px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: #e5484d; color: #fff;
+  font-size: 12px; font-weight: 700; line-height: 20px; text-align: center; box-shadow: 0 0 0 2px var(--surface); }
+/* 期望活动 进行中 on the home page */
+.hw-item.is-ongoing { outline: 2px solid #1f9d6b; outline-offset: -2px; }
+.hw-badge.is-ongoing { background: #1f9d6b; }
+@media (prefers-color-scheme: dark) { .hw-item.is-ongoing { outline-color: #5fd3a2; } .hw-badge.is-ongoing { background: #5fd3a2; color: #111; } }
