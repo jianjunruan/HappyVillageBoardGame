@@ -564,7 +564,7 @@
     // 💬 反馈: every event feedback answer (feedback.html), with a bubble counting the unread ones.
     const fb = fbUnread ? `<span class="fb-bubble" aria-label="${esc(t("feedbackUnread", { n: fbUnread }))}">${fbUnread > 99 ? "99+" : fbUnread}</span>` : "";
     els.adminBar.innerHTML = adminOK
-      ? `<span class="admin-who" title="${who}">${who}</span><a class="admin-btn fb-link" href="feedback.html">${esc(t("feedbackLink"))}${fb}</a><a class="admin-btn" href="admin/inventory.html">${esc(t("inventory"))}</a>`
+      ? `<span class="admin-who" title="${who}">${who}</span><a class="admin-btn fb-link" href="feedback.html">${esc(t("feedbackLink"))}${fb}</a><a class="admin-btn" href="sop.html">${esc(t("sopLink"))}</a><a class="admin-btn" href="admin/inventory.html">${esc(t("inventory"))}</a>`
       : `<button class="admin-btn" type="button" data-signin>${esc(t("adminLogin"))}</button>`;
     if (adminOK && fbUnread == null) {
       fbUnread = 0;
